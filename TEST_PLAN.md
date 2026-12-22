@@ -97,4 +97,8 @@ installable et liste de contrôle sur appareil.
 
 Résultats sur émulateur Android 15 (x86_64) : P1-1 à P1-5 et P1-7 conformes, avec une couverture
 factice importée pour la lecture du texte (P1-4). P1-6 vérifié avec 100 Mo seulement. Durées de
-l'émulateur non représentatives : OCR 16 à 18 s, ZIP 9 Mo/s. **L'Oppo reste à tester.**
+l'émulateur non représentatives : OCR 16 à 18 s, ZIP 9 Mo/s.
+
+Sur l'Oppo Reno (Android 13), APK 0.1.0 : l'utilisateur déclare que tous les essais ont fonctionné.
+Durées de lecture de texte, débits ZIP, textes reconnus et modèle exact non communiqués : à relever
+avant la phase 3 bis (ZIP) et la phase 5 (OCR).
