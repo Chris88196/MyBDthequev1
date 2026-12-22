@@ -8,7 +8,7 @@ Versions relevées sur npm le 22 décembre 2026.
 | Exigence | Verdict | Conséquence |
 |---|---|---|
 | Expo, TypeScript, Expo Router, SQLite | Faisable | Les versions retenues se résolvent ensemble |
-| Expo Go | Insuffisant | L'OCR exige du code natif : development build dès la phase 1 |
+| Expo Go | Insuffisant | L'OCR exige du code natif : APK autonome dès la phase 1 |
 | Recherche sans accents, 10 000 éditions | Faisable | FTS5 activé par défaut dans expo-sqlite |
 | Recadrage de couverture | Faisable avec ajout | Sur iOS, l'éditeur d'`expo-image-picker` impose un carré : écran de recadrage maison + `expo-image-manipulator` |
 | Scan ISBN en direct | Faisable | `expo-camera`, EAN-13 |
@@ -36,8 +36,8 @@ Minimum : Android 7, iOS 16.4, Xcode 26.4.
 | Dépendance | Raison | Phase |
 |---|---|---|
 | `expo-crypto` | UUID et empreintes SHA-256 | 1 |
+| `expo-symbols` | Exigé par les onglets natifs d'Expo Router pour les icônes Android | 1 |
 | `expo-image-manipulator` | Redimensionnement, vignettes, recadrage | 1 |
-| `expo-dev-client` | Development build | 1 |
 | `react-native-gesture-handler`, `react-native-reanimated`, `react-native-worklets` | Fournis par le modèle Expo ; utiles au recadrage | 1 |
 | `@hookform/resolvers` | Relie Zod à React Hook Form | 2 |
 | `@react-native-community/datetimepicker` | Saisie des dates | 2 |
@@ -45,14 +45,15 @@ Minimum : Android 7, iOS 16.4, Xcode 26.4.
 | `expo-notifications` | Notifications **locales** seulement. Embarque la bibliothèque Firebase Messaging sur Android ; aucun jeton push n'est demandé | 4 |
 | `expo-secure-store` | Clé API éventuelle, hors base et hors sauvegarde | 4 |
 | `fast-xml-parser` | Réponses XML de la BnF | 4 |
-| `fflate` | ZIP en flux, JavaScript pur | 6 |
-| `expo-sharing` | Remise du fichier exporté à l'utilisateur | 6 |
+| `fflate` | ZIP en flux, JavaScript pur | 1 (prototype), 3 bis |
+| `expo-sharing` | Remise du fichier exporté à l'utilisateur | 3 bis |
 
 Développement : `jest` 30, `jest-expo` 58, `test-renderer` 1, `typescript` 6.0,
 `eslint-config-expo` 58.
 
 Choix écartés :
 
+- **`expo-dev-client`** : il impose de relier le téléphone au Codespace. L'APK autonome suffit.
 - **Vitest** : `jest-expo` est la voie prise en charge par Expo.
 - **ORM (Drizzle)** : FTS5, triggers et vues demandent du SQL natif de toute façon.
 - **Gestionnaire d'état global** : SQLite est la source de vérité ; un signal d'invalidation
@@ -151,8 +152,10 @@ export interface SeriesProgress {
 }
 
 // --- Données
+export interface Tx { run(sql: string, params?: (string | number | null)[]): Promise<{ changes: number }> }
 export interface TransactionRunner {
-  run<T>(task: () => Promise<T>): Promise<T>;
+  /** `Tx` est exigé par toute méthode d'écriture : oublier la transaction ne compile pas. */
+  run<T>(task: (tx: Tx) => Promise<T>): Promise<T>;
 }
 export interface Page<T> { items: T[]; nextCursor: string | null }
 export interface CollectionQuery {
@@ -233,6 +236,10 @@ export interface BackupService {
   merge(uri: string, decisions: ReadonlyMap<UUID, MergeDecision>): Promise<void>;
 }
 ```
+
+**Archives** : l'écriture utilise `fflate` ; la lecture passe par la table centrale du ZIP
+(`src/services/archive/zipReader.ts`), car la lecture en flux de `fflate` recherche les
+limites de fichiers octet par octet et était nettement plus lente à l'essai.
 
 ## 6. Photographie et OCR
 

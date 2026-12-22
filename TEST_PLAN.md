@@ -1,6 +1,6 @@
 # TEST_PLAN.md — Plan de tests
 
-Appareil de référence : Oppo Reno (modèle et version d'Android à préciser). Les lignes iOS restent
+Appareil de référence : Oppo Reno, Android 13 (modèle exact à préciser). Les lignes iOS restent
 ouvertes tant qu'A1 reporte iOS.
 
 ## 1. Niveaux
@@ -14,8 +14,8 @@ ouvertes tant qu'A1 reporte iOS.
 | Sur appareil | Manuel, liste signée par phase | Caméra, OCR, fichiers, tâche de fond, performances |
 
 Les tests de base passent par la même interface que l'application, mais avec un autre pilote
-que celui d'expo-sqlite (3.53.3) : un écran de diagnostic, en development build seulement,
-rejoue les migrations et contrôles sur l'appareil.
+que celui d'expo-sqlite (3.53.3) : l'écran Paramètres → Diagnostic
+affiche la version du schéma et le résultat des contrôles d'intégrité sur l'appareil.
 
 Règles : une fonctionnalité sans test n'est pas terminée ; tout bug corrigé reçoit un test ;
 une étape non testée est déclarée comme telle.
@@ -82,3 +82,19 @@ contraste AA dans les deux thèmes, statuts jamais signalés par la seule couleu
 
 Vérification des types, ESLint et Jest à chaque push. Avant chaque fin de phase : build
 installable et liste de contrôle sur appareil.
+
+## 6. Liste de contrôle sur appareil, phase 1
+
+| Id | Action | Attendu |
+|---|---|---|
+| P1-1 | Installer l'APK et l'ouvrir | Cinq onglets, textes accentués corrects |
+| P1-2 | Paramètres → Sombre, fermer complètement, rouvrir | Thème sombre conservé |
+| P1-3 | Diagnostic → Base de données | Schéma 4, relations actives, intégrité correcte |
+| P1-4 | **En mode avion**, photographier une couverture | Texte reconnu, vignette affichée |
+| P1-5 | Fermer complètement, rouvrir Diagnostic | Vignettes toujours présentes |
+| P1-6 | Archive ZIP, 100 Mo puis 1 Go | Débits affichés, pas de fermeture brutale |
+| P1-7 | Refuser l'accès à l'appareil photo | Message clair |
+
+Résultats sur émulateur Android 15 (x86_64) : P1-1 à P1-5 et P1-7 conformes, avec une couverture
+factice importée pour la lecture du texte (P1-4). P1-6 vérifié avec 100 Mo seulement. Durées de
+l'émulateur non représentatives : OCR 16 à 18 s, ZIP 9 Mo/s. **L'Oppo reste à tester.**

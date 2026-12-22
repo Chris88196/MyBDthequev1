@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Ma Bibliothèque",
+    "slug": "ma-bibliotheque",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "mabibliotheque",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios", "android"],
+    "ios": { "bundleIdentifier": "fr.mabibliotheque.app", "supportsTablet": false },
+    "android": {
+      "package": "fr.mabibliotheque.app",
+      "versionCode": 1,
+      "allowBackup": false,
+      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"],
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-image",
+      "expo-status-bar",
+      ["expo-splash-screen", { "backgroundColor": "#8A3B12", "image": "./assets/images/splash-icon.png", "imageWidth": 76 }],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Photographier les couvertures de vos livres.",
+          "photosPermission": "Choisir une image de couverture.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "experiments": { "typedRoutes": true, "reactCompiler": true }
+  }
+}

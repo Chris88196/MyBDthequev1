@@ -1,0 +1,28 @@
+import { first, type SqlDriver } from '../driver';
+import type { Tx } from '../transaction';
+
+export interface AppSettings {
+  libraryId: string;
+  theme: 'system' | 'light' | 'dark';
+}
+
+export interface SettingsRepository {
+  get<K extends keyof AppSettings>(key: K): Promise<AppSettings[K] | null>;
+  set<K extends keyof AppSettings>(tx: Tx, key: K, value: AppSettings[K]): Promise<void>;
+}
+
+export function createSettingsRepository(db: SqlDriver, now: () => string): SettingsRepository {
+  return {
+    async get(key) {
+      const row = await first<{ value: string }>(db, 'SELECT value FROM app_settings WHERE key = ?', [key]);
+      return row ? JSON.parse(row.value) : null;
+    },
+    async set(tx, key, value) {
+      await tx.run(
+        `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+        [key, JSON.stringify(value), now()],
+      );
+    },
+  };
+}
