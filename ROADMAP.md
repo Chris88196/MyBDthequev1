@@ -1,0 +1,73 @@
+# ROADMAP.md — Plan de réalisation
+
+Phase 0 validée le 22 décembre 2026. Chaque phase se termine par une présentation des
+résultats et votre accord avant la suivante.
+
+## 1. Phases
+
+| Phase | Contenu | Terminée quand |
+|---|---|---|
+| **0. Conception** | Ces quatre documents | Arbitrages A1 à A8 tranchés |
+| **1. Socle** | Projet Expo SDK 58, navigation, thème clair/sombre, base et migrations, stockage des images, tests, intégration continue. **Prototypes jetables** : OCR et ZIP de 1 Go | L'application s'installe sur un vrai téléphone, garde ses données après redémarrage ; les deux prototypes sont mesurés |
+| **2. Catalogue** | Œuvres, éditions, exemplaires, auteurs, éditeurs, séries, tomes manquants, recherche, filtres | Recherche fluide sur 10 000 éditions, sur appareil |
+| **3. Gestion personnelle** | Lectures, notes, souhaits, prêts, emprunteurs, tableau de bord | Scénarios Lectures et Prêts validés |
+| **3 bis. Sauvegarde complète** | Export complet et restauration | Restauration sur appareil vierge sans perte |
+| **4. Suivi des séries** | Connecteurs BnF, Wikidata, Open Library ; actualisation, validation des doutes, notifications | Nouveau tome détecté sans doublon |
+| **5. Photographie** | Capture, recadrage, OCR, scan ISBN, fiche préremplie | Ajout possible même sans aucune reconnaissance |
+| **6. Sauvegarde, suite** | Exports partiels, fusion | Fusion de deux sauvegardes sans doublon ; Android vers iOS dès qu'un iPhone est disponible |
+| **7. Finalisation** | Performances, accessibilité, documentation, installation | Recette complète sur les deux plateformes |
+
+**Ordre retenu (A7)** : l'export complet et la restauration forment une phase 3 bis, avant le
+suivi des séries. La phase 6 garde les exports partiels et la fusion. La vraie collection peut
+ainsi être saisie plus tôt sans risque.
+
+## 2. Arbitrages
+
+Tous validés. Contexte de A1 : téléphone Android Oppo Reno disponible, pas de Mac.
+
+| N° | Question | Décision |
+|---|---|---|
+| **A1** | Comment installer sur iPhone ? | Reporter iOS : code gardé compatible, mais non testé ; Android d'abord (§3) |
+| **A2** | Rattacher les tomes aux œuvres plutôt qu'à une édition unique ? | Oui, avec table de couverture des intégrales |
+| **A3** | Accepter un suivi des nouveautés limité par les sources gratuites ? | Oui : BnF + Wikidata + saisie manuelle, sans scraping |
+| **A4** | Accepter ML Kit sur Android malgré ses métriques envoyées à Google ? | Oui, avec information dans l'application. Sinon : pas d'OCR sur Android, scan ISBN conservé |
+| **A5** | Où placer l'écran d'accueil ? | En tête de l'onglet Collection |
+| **A6** | Valider les dépendances ajoutées ? | Oui, liste dans `ARCHITECTURE.md` §2 |
+| **A7** | Avancer la sauvegarde complète après la phase 3 ? | Oui |
+| **A8** | Compter les hors-séries dans les manquants ? | Non, compteur séparé |
+
+Choix faits sans attendre, à contester si besoin : la note affichée est celle de la dernière
+lecture notée ; une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un
+tome « publié » ; « abandonné » signifie que la publication est arrêtée.
+
+## 3. Installation et coûts
+
+**iOS.** Le livrable 3 (application installable) et le principe 8 (aucun abonnement)
+s'opposent sur la distribution, pas sur le fonctionnement :
+
+| Voie | Coût | Contrainte |
+|---|---|---|
+| Programme développeur Apple | 99 $/an | Installation durable, sans Mac grâce à EAS Build |
+| Compte Apple gratuit | 0 | Mac avec Xcode obligatoire, réinstallation tous les 7 jours |
+| Reporter iOS | 0 | Code compatible, mais **non testé** sur iPhone |
+
+**Android.** Un APK s'installe directement. Google étend en 2027 la vérification des
+développeurs aux applications hors Play Store ; l'installation par ADB et un parcours avancé
+restent annoncés. À revérifier en phase 7.
+
+**Environnement.** Le Codespace permet d'écrire le code et de lancer les tests automatisés,
+pas d'exécuter un simulateur iOS. Les essais se font sur vos téléphones.
+
+## 4. Risques
+
+| Risque | Niveau | Réponse |
+|---|---|---|
+| Nouveautés BD mal couvertes | Élevé | Connecteurs remplaçables, saisie manuelle de premier rang |
+| iOS jamais testé tant qu'il est reporté | Élevé | Aucune dépendance propre à Android ; la recette iOS reste ouverte et signalée |
+| ColorOS (Oppo) limite les tâches de fond | Moyen | Vérification à l'ouverture comme mécanisme principal |
+| ZIP trop lent ou trop gourmand | Moyen | Prototype en phase 1 ; repli : module ZIP natif |
+| OCR peu fiable sur titres stylisés | Moyen | Scan ISBN mis en avant, correction manuelle |
+| Évolution du catalogue BnF | Moyen | Réponses réelles enregistrées comme jeux de test |
+| Faux manquants ou doublons | Moyen | Validation humaine, contraintes d'unicité |
+| Perte de données lors d'une migration | Faible, grave | Copie préalable, transaction, tests depuis chaque version |
+| Montée de version d'Expo | Faible | SDK figé pendant le projet, mise à jour en phase dédiée |

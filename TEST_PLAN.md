@@ -1,0 +1,84 @@
+# TEST_PLAN.md — Plan de tests
+
+Appareil de référence : Oppo Reno (modèle et version d'Android à préciser). Les lignes iOS restent
+ouvertes tant qu'A1 reporte iOS.
+
+## 1. Niveaux
+
+| Niveau | Outil | Portée |
+|---|---|---|
+| Unitaire | Jest | ISBN, normalisation, numéros de tomes, rapprochement, extraction OCR |
+| Base de données | Jest + `node:sqlite` (Node 24) | Vraies migrations, repositories, contraintes, recherche |
+| Composants | React Native Testing Library | Formulaires, états vides, erreurs, confirmations |
+| Connecteurs | Jest + réponses enregistrées | Aucun appel réseau en intégration continue |
+| Sur appareil | Manuel, liste signée par phase | Caméra, OCR, fichiers, tâche de fond, performances |
+
+Les tests de base passent par la même interface que l'application, mais avec un autre pilote
+que celui d'expo-sqlite (3.53.3) : un écran de diagnostic, en development build seulement,
+rejoue les migrations et contrôles sur l'appareil.
+
+Règles : une fonctionnalité sans test n'est pas terminée ; tout bug corrigé reçoit un test ;
+une étape non testée est déclarée comme telle.
+
+## 2. Recette (§14)
+
+| Id | Scénario | Résultat attendu | Niveau |
+|---|---|---|---|
+| CAT-1 | Œuvre avec 2 éditions et 3 exemplaires | Comptes exacts | Base |
+| CAT-2 | Modifier puis relire une fiche | Valeurs et index de recherche à jour | Base, composants |
+| CAT-3 | Supprimer une fiche avec exemplaires | Refus, impact affiché, puis suppression confirmée | Base, composants |
+| CAT-4 | Chercher « asterix », « coeur », « cœur » | Trouve « Astérix » et « Cœur » | Base |
+| CAT-5 | Chercher par ISBN-10, ISBN-13, avec tirets | Même édition | Unitaire, base |
+| CAT-6 | Renommer un auteur puis le chercher | Nouveau nom trouvé, ancien absent | Base |
+| SER-1 | Tomes 1 à 4 publiés, 1 possédé, 5 annoncé | 3 manquants, 1 à venir | Base |
+| SER-2 | Ajouter une intégrale couvrant 2 et 3 | 1 manquant | Base |
+| SER-3 | Posséder une réédition du tome 1 | Tome 1 possédé | Base |
+| SER-4 | Ajouter un hors-série, un tome double, réordonner | Ordre respecté, compteur séparé | Base |
+| SER-5 | Actualiser deux fois avec la même réponse | Aucun doublon | Connecteurs |
+| SER-6 | Correspondance incertaine | Mise en attente, rien d'ajouté | Connecteurs |
+| SER-7 | Date de sortie modifiée | Ancienne valeur dans l'historique | Base |
+| SER-8 | Hors ligne, délai dépassé, quota, réponse invalide | Message clair, base intacte | Connecteurs |
+| LEC-1 | À lire, Lu, note 4,5, commentaire | Enregistrés | Base, composants |
+| LEC-2 | Notes 4,3 et 5,5 | Refusées | Base |
+| LEC-3 | Plusieurs lectures, puis remise en « À lire » | Historique conservé | Base |
+| PRE-1 | Prêter puis rendre | LOANED puis AVAILABLE, historique conservé | Base |
+| PRE-2 | Prêter deux fois le même exemplaire | Refus | Base |
+| PRE-3 | Désactiver un emprunteur ayant un prêt actif | Refus | Base |
+| SOU-1 | Acquérir une édition souhaitée | Exemplaire créé, souhait historisé | Base |
+| PHO-1 | Photographier, recadrer | Image droite, cadrage respecté | Appareil |
+| PHO-2 | OCR en mode avion, dès l'installation | Texte obtenu | Appareil |
+| PHO-3 | Scanner un ISBN, puis un code non-livre | Reconnu, puis ignoré | Unitaire, appareil |
+| PHO-4 | Plusieurs correspondances, puis aucune | Choix proposé, puis saisie manuelle, photo conservée | Composants |
+| SAU-1 | Exporter puis restaurer sur appareil vierge | Contenu et images identiques (SHA-256) | Base, appareil |
+| SAU-2 | Android vers iOS, puis retour | Aucune perte | Appareil |
+| SAU-3 | ZIP tronqué, JSON invalide, relation cassée, `../`, taille mensongère | Refus, bibliothèque intacte | Unitaire, base |
+| SAU-4 | Arrêt forcé pendant une restauration | Ancienne bibliothèque intacte au redémarrage | Appareil |
+| SAU-5 | Fusionner deux fois la même sauvegarde | Second passage sans effet | Base |
+| SAU-6 | Même ISBN, UUID différents | Signalé, jamais fusionné seul | Base |
+| SAU-7 | Export avec clé API configurée | Clé absente de l'archive | Base |
+| CMP-1 | Toutes les fonctions du §13.1 en mode avion | Utilisables | Appareil |
+| CMP-2 | Fermer et redémarrer | Données intactes | Appareil |
+| CMP-3 | Migrer depuis chaque version publiée | Données conservées, contrôles réussis | Base |
+| CMP-4 | Migration qui échoue | Retour à la version précédente | Base |
+
+## 3. Performances, sur appareil
+
+Jeu généré de 10 000 éditions et 2 000 images. Seuils proposés, à confirmer sur votre
+téléphone le plus ancien :
+
+| Mesure | Seuil |
+|---|---|
+| Recherche, de la frappe au résultat | 200 ms |
+| Ouverture à froid jusqu'à la collection | 3 s |
+| Défilement de la grille | Sans saccade visible |
+| Export complet | Interface utilisable, mémoire stable |
+
+## 4. Accessibilité
+
+Libellés pour lecteur d'écran, zones tactiles d'au moins 44 pt, texte agrandi à 200 %,
+contraste AA dans les deux thèmes, statuts jamais signalés par la seule couleur.
+
+## 5. Intégration continue
+
+Vérification des types, ESLint et Jest à chaque push. Avant chaque fin de phase : build
+installable et liste de contrôle sur appareil.
