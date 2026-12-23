@@ -4,24 +4,48 @@ import { useState } from 'react';
 import { Field } from '@/components/form';
 import { Body, Button, Card, Screen } from '@/components/ui';
 import { parseIsbn } from '@/services/isbn/isbn';
+import { readIsbnFromCamera } from '@/services/ocr/isbnPhoto';
+import { errorMessage } from '@/utils/errors';
 
 export default function AddScreen() {
   const router = useRouter();
   const [text, setText] = useState('');
   const [error, setError] = useState<string>();
+  const [reading, setReading] = useState(false);
+  const [photoError, setPhotoError] = useState<string>();
+  const open = (isbn: string) => {
+    setText('');
+    setError(undefined);
+    router.push({ pathname: '/books/new', params: { isbn } });
+  };
+  const photograph = async () => {
+    setPhotoError(undefined);
+    try {
+      const photo = await readIsbnFromCamera(() => setReading(true));
+      if (photo.kind === 'found') open(photo.isbn);
+      if (photo.kind === 'unreadable') {
+        setPhotoError('Aucun ISBN lu. Reprenez la photo de plus près, bien nette et à l’endroit, ou tapez le numéro.');
+      }
+    } catch (cause) {
+      setPhotoError(errorMessage(cause));
+    } finally {
+      setReading(false);
+    }
+  };
   const search = () => {
     // Le pavé numérique n'a pas de X, dernier caractère de certains ISBN anciens.
     const isbn = parseIsbn(text) ?? parseIsbn(`${text}X`);
     if (!isbn) return setError('ISBN incorrect : vérifiez les chiffres.');
-    setText('');
-    router.push({ pathname: '/books/new', params: { isbn } });
+    open(isbn);
   };
   return (
     <Screen title="Ajouter">
       <Card title="Avec l’ISBN">
-        <Body tone="muted">Le numéro près du code-barres, au dos du livre. S’il finit par X, ne tapez pas le X.</Body>
+        <Body tone="muted">Le numéro près du code-barres, au dos du livre. La photo est effacée après la lecture.</Body>
+        <Button label={reading ? 'Lecture en cours…' : 'Photographier l’ISBN'} busy={reading} onPress={photograph} />
+        {photoError ? <Body tone="danger">{photoError}</Body> : null}
         <Field
-          label="ISBN"
+          label="Ou tapez l’ISBN (sans le X final)"
           value={text}
           onChangeText={(value) => {
             setText(value);
@@ -31,7 +55,7 @@ export default function AddScreen() {
           autoCapitalize="characters"
           error={error}
         />
-        <Button label="Rechercher" onPress={search} />
+        <Button label="Rechercher" selected={false} onPress={search} />
       </Card>
       <Button label="Saisir à la main" selected={false} onPress={() => router.push('/books/new')} />
     </Screen>

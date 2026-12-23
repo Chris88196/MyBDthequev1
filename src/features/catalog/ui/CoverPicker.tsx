@@ -5,6 +5,7 @@ import { StyleSheet } from 'react-native';
 
 import { useContainer } from '@/bootstrap/AppProvider';
 import { Body, Button, Card } from '@/components/ui';
+import { takePhoto } from '@/services/images/camera';
 import type { CoverChange, ImageRef } from '@/types/catalog';
 import { errorMessage } from '@/utils/errors';
 
@@ -22,16 +23,11 @@ export function CoverPicker({ current, change, onChange }: Props) {
   const pick = async (source: 'camera' | 'library') => {
     setError(null);
     try {
-      if (source === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
-        setError("L'accès à l'appareil photo est refusé. Autorisez-le dans les réglages du téléphone.");
-        return;
-      }
-      const result =
+      const picked =
         source === 'camera'
-          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'] })
-          : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
-      const asset = result.assets?.[0];
-      if (asset) onChange({ kind: 'replace', uri: asset.uri });
+          ? await takePhoto()
+          : (await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] })).assets?.[0]?.uri;
+      if (picked) onChange({ kind: 'replace', uri: picked });
     } catch (cause) {
       setError(errorMessage(cause));
     }

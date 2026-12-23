@@ -73,7 +73,7 @@ it('cherche l’ISBN reçu une seule fois, remplit la fiche et l’enregistre av
   expect(mockLookup).toHaveBeenCalledTimes(1);
 });
 
-it('garde ce qui est déjà saisi et explique une recherche sans résultat ou en échec', async () => {
+it('explique une recherche sans résultat ou en échec, puis remplace la saisie par ce qui est trouvé', async () => {
   await render(<NewBookScreen />);
   const search = () => fireEvent.press(screen.getByRole('button', { name: 'Remplir avec internet' }));
   await search();
@@ -82,6 +82,7 @@ it('garde ce qui est déjà saisi et explique une recherche sans résultat ou en
   await fireEvent.changeText(screen.getByLabelText('ISBN'), '2-205-05925-4');
   await fireEvent.changeText(screen.getByLabelText('Titre'), 'Mon titre');
   await fireEvent.changeText(screen.getByLabelText('Série (facultatif)'), 'Ma série');
+  await fireEvent.changeText(screen.getByLabelText('Résumé'), 'Mon résumé');
   mockLookup.mockResolvedValueOnce(null);
   await search();
   expect(await screen.findByText(/Aucun livre trouvé/)).toBeOnTheScreen();
@@ -92,5 +93,6 @@ it('garde ce qui est déjà saisi et explique une recherche sans résultat ou en
   await search();
   expect(await screen.findByText('Fiche trouvée, sans couverture. Vérifiez puis enregistrez.')).toBeOnTheScreen();
   const value = (label: string) => screen.getByLabelText(label).props.value;
-  expect([value('Titre'), value('Série (facultatif)'), value('Tome'), value('Éditeur')]).toEqual(['Mon titre', 'Ma série', '', 'Dargaud']);
+  expect([value('Titre'), value('Série (facultatif)'), value('Tome'), value('Éditeur')]).toEqual(['Âme rouge', 'Blacksad', '3', 'Dargaud']);
+  expect(value('Résumé')).toBe('Mon résumé'); // absent d'internet : la saisie reste
 });

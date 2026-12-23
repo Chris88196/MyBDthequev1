@@ -9,11 +9,11 @@ résultats et votre accord avant la suivante.
 |---|---|---|
 | **0. Conception** | Ces quatre documents | Arbitrages A1 à A8 tranchés |
 | **1. Socle** | Projet Expo SDK 58, navigation, thème clair/sombre, base et migrations, stockage des images, tests, intégration continue. **Prototypes jetables** : OCR et ZIP de 1 Go | L'application s'installe sur un vrai téléphone, garde ses données après redémarrage ; les deux prototypes sont mesurés |
-| **2. Catalogue** | Œuvres, éditions, exemplaires, auteurs, éditeurs, séries, tomes manquants, recherche, filtres | Recherche fluide sur 10 000 éditions, sur appareil |
+| **2. Catalogue** | Œuvres, éditions, exemplaires, auteurs, éditeurs, séries, tomes manquants, recherche, lecture de l'ISBN sur photo | Recherche fluide sur 10 000 éditions, sur appareil |
 | **3. Gestion personnelle** | Lectures, notes, souhaits, prêts, emprunteurs, tableau de bord | Scénarios Lectures et Prêts validés |
 | **3 bis. Sauvegarde complète** | Export complet et restauration | Restauration sur appareil vierge sans perte |
 | **4. Suivi des séries** | Connecteurs BnF, Wikidata, Open Library ; actualisation, validation des doutes, notifications | Nouveau tome détecté sans doublon |
-| **5. Photographie** | Capture, recadrage, OCR, scan ISBN, fiche préremplie | Ajout possible même sans aucune reconnaissance |
+| **5. Photographie** | Recadrage, lecture du titre sur la couverture (la lecture de l'ISBN est faite en phase 2, A14) | Ajout possible même sans aucune reconnaissance |
 | **6. Sauvegarde, suite** | Exports partiels, fusion | Fusion de deux sauvegardes sans doublon ; Android vers iOS dès qu'un iPhone est disponible |
 | **7. Finalisation** | Performances, accessibilité, documentation, installation | Recette complète sur les deux plateformes |
 
@@ -39,6 +39,8 @@ Tous validés. Contexte de A1 : téléphone Android Oppo Reno disponible, pas de
 | **A10** | Quelles informations pour une série ? (23 décembre 2026) | Son nom et le numéro de tome, saisis dans la fiche du livre. Les tomes manquants sont déduits des numéros possédés |
 | **A11** | Avancer la recherche en ligne par ISBN ? (23 décembre 2026) | Oui, dès la phase 2 : BnF puis Open Library, couverture comprise |
 | **A12** | Nom de l'application (23 décembre 2026) | Bulleo. L'identifiant Android ne change pas, pour garder les données |
+| **A13** | Ajouter des filtres à la collection ? (23 décembre 2026) | Non en phase 2 : la recherche et les tris suffisent. À revoir avec les prêts et les lectures |
+| **A14** | Lire l'ISBN sur une photo dès la phase 2 ? (23 décembre 2026) | Oui, par reconnaissance de texte sur le téléphone. La photo est effacée après la lecture |
 
 Choix faits sans attendre, à contester si besoin : la note affichée est celle de la dernière
 lecture notée ; une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un

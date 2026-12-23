@@ -488,6 +488,8 @@ La recherche doit être rapide et insensible à la casse et aux accents.
 
 ## 4.3 Filtres
 
+Reportés : voir la décision A13 de `ROADMAP.md`.
+
 Prévoir :
 - Type de publication.
 - Série.

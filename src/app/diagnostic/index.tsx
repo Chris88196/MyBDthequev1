@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { useContainer, type Container } from '@/bootstrap/AppProvider';
 import { Body, Button, Card, Screen } from '@/components/ui';
 import { runZipBenchmark } from '@/services/archive/zipBenchmark';
+import { measureLargeCatalog } from '@/services/library/catalogBenchmarkDatabase';
 import { localTextRecognition } from '@/services/ocr/textRecognition';
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -14,6 +15,7 @@ export default function DiagnosticScreen() {
   return (
     <Screen>
       <DatabaseCard />
+      <SpeedCard />
       <OcrCard />
       <ZipCard />
     </Screen>
@@ -42,6 +44,40 @@ function DatabaseCard() {
           </Body>
         </>
       ) : null}
+    </Card>
+  );
+}
+
+const BOOKS = 10_000;
+const TARGET_MS = 200;
+
+function SpeedCard() {
+  const [progress, setProgress] = useState<string | null>(null);
+  const [result, setResult] = useState<{ text: string; failed: boolean } | null>(null);
+  const run = async () => {
+    setResult(null);
+    setProgress('Préparation');
+    try {
+      const timings = await measureLargeCatalog(BOOKS, setProgress);
+      const failed = timings.some(({ milliseconds }) => milliseconds > TARGET_MS);
+      setResult({
+        text:
+          timings.map(({ label, milliseconds }) => `${label} : ${milliseconds} ms`).join('\n') +
+          `\nObjectif de ${TARGET_MS} ms ${failed ? 'dépassé' : 'respecté'}.`,
+        failed,
+      });
+    } catch (cause) {
+      setResult({ text: messageOf(cause), failed: true });
+    } finally {
+      setProgress(null);
+    }
+  };
+  return (
+    <Card title="Vitesse avec 10 000 livres">
+      <Body tone="muted">Utilise une base temporaire de livres inventés, puis l’efface. Vos livres ne sont pas touchés.</Body>
+      <Button label="Mesurer la vitesse" busy={progress !== null} onPress={run} />
+      {progress ? <Body>{progress}</Body> : null}
+      {result ? <Body tone={result.failed ? 'danger' : 'default'}>{result.text}</Body> : null}
     </Card>
   );
 }

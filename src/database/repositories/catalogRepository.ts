@@ -234,26 +234,28 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       db.all('SELECT id, title FROM editions WHERE isbn13 = ? ORDER BY created_at', [toIsbn13(isbn)]),
     list({ search, sort }, offset, limit) {
       const { where, params } = filter(search);
-      return readItems(where, `${ORDER[sort]} LIMIT ? OFFSET ?`, [...params, limit, offset]);
+      // La page est choisie d'abord : sinon SQLite prépare auteurs et séries de tous les livres avant de trier.
+      const page = `SELECT e.id FROM editions e JOIN search_documents d ON d.edition_id = e.id ${where}
+        ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`;
+      return readItems(`WHERE e.id IN (${page})`, ORDER[sort], [...params, limit, offset]);
     },
     seriesBooks: (seriesId) =>
       readItems('WHERE se.series_id = ?', 'se.sort_order, d.titles, e.id', [seriesId]),
     async listSeries() {
-      const rows = await db.all<{ id: string; name: string; volume: number | null; books: number }>(
-        `SELECT s.id, s.name, se.volume_number AS volume, count(*) AS books
+      const rows = await db.all<{ id: string; name: string; books: number; volumes: string }>(
+        `SELECT s.id, s.name, count(*) AS books,
+           json_group_array(DISTINCT se.volume_number) FILTER (WHERE se.volume_number IS NOT NULL) AS volumes
          FROM series s JOIN series_entries se ON se.series_id = s.id JOIN edition_coverage ec ON ec.series_entry_id = se.id
-         GROUP BY se.id ORDER BY s.id, se.sort_order`,
+         GROUP BY s.id`,
       );
-      const byId = new Map<string, SeriesSummary>();
-      for (const { id, name, volume, books } of rows) {
-        const series = byId.get(id) ?? { id, name, books: 0, volumes: [] };
-        series.books += books;
-        if (volume !== null) series.volumes.push(volume);
-        byId.set(id, series);
-      }
       // SQLite ne classe pas les lettres accentuées comme en français.
-      const key = (series: SeriesSummary) => normalizeText(series.name);
-      return [...byId.values()].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+      return rows
+        .map(({ volumes, ...series }) => ({
+          series: { ...series, volumes: (JSON.parse(volumes) as number[]).sort((a, b) => a - b) },
+          key: normalizeText(series.name),
+        }))
+        .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+        .map(({ series }) => series);
     },
     async count(search) {
       const { where, params } = filter(search);

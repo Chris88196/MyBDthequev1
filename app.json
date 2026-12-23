@@ -2,7 +2,7 @@
   "expo": {
     "name": "Bulleo",
     "slug": "bulleo",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "bulleo",
@@ -11,7 +11,7 @@
     "ios": { "bundleIdentifier": "fr.mabibliotheque.app", "supportsTablet": false },
     "android": {
       "package": "fr.mabibliotheque.app",
-      "versionCode": 4,
+      "versionCode": 5,
       "allowBackup": false,
       "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"],
       "adaptiveIcon": {
@@ -30,7 +30,7 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Photographier les couvertures de vos livres.",
+          "cameraPermission": "Photographier la couverture ou l’ISBN de vos livres.",
           "photosPermission": "Choisir une image de couverture.",
           "microphonePermission": false
         }

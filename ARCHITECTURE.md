@@ -260,6 +260,11 @@ Chaîne : capture → recadrage → JPEG 1 200 px + vignette 300 px → OCR → 
 tome, éditeurs connus ; le plus grand texte est candidat titre) → recherche → choix → fiche
 modifiable. Chaque étape peut échouer sans bloquer la saisie manuelle ni perdre la photo.
 
+**Lecture de l'ISBN (A14, en service)** : `src/services/ocr/isbnPhoto.ts` photographie, lit le texte
+puis efface la photo, même après un échec. Elle ne passe ni par la galerie ni par la bibliothèque. Si
+Android ferme l'application pendant la prise de vue, le cache est vidé au démarrage suivant.
+`src/services/isbn/findIsbn.ts` ne retient qu'un numéro dont la clé de contrôle est juste.
+
 ## 7. Sources bibliographiques
 
 Essais réels du 22 décembre 2026, peu nombreux : ils indiquent une tendance, pas un taux de
@@ -278,8 +283,8 @@ annonces reposeront en grande partie sur la saisie manuelle.
 
 Règles : délai d'attente, une requête à la fois par source, cache, arrêt sur 429.
 Dans la recherche par ISBN (`src/services/lookup`), la BnF est prioritaire et Open Library complète
-les champs vides ; la couverture vient de la première source qui en a une. Seuls les champs vides de
-la fiche sont remplis. Essai du 23 décembre 2026 sur 14 ISBN choisis au hasard ou de mémoire, certains
+les champs vides ; la couverture vient de la première source qui en a une. Ce qui est
+trouvé remplace la saisie, couverture comprise ; ce qui ne l'est pas la laisse intacte. Essai du 23 décembre 2026 sur 14 ISBN choisis au hasard ou de mémoire, certains
 peut-être inexistants : fiche trouvée pour 10, couverture pour 9.
 Seuls un ISBN, un titre, un auteur, un éditeur ou un identifiant de série sont envoyés.
 L'en-tête `User-Agent` nomme l'application sans coordonnées personnelles.

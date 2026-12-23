@@ -154,3 +154,22 @@ importée ; R-6 vérifié à l'écran pour l'ajout récent, par les tests automa
 Résultats sur émulateur Android 15 (x86_64) : S-1 à S-6 conformes. S-1 a utilisé le code JavaScript de
 la 0.3.0 dans un APK x86_64. S-7 est couvert par les tests automatisés, et à l'écran pour l'ajout d'une
 série à un livre existant. **L'Oppo reste à tester.**
+
+## 10. Liste de contrôle sur appareil, version 0.5.0 (fin de la phase 2)
+
+| Id | Action | Attendu |
+|---|---|---|
+| T-1 | Installer par-dessus la version précédente | Livres déjà saisis conservés |
+| T-2 | Ajouter → Photographier l'ISBN, au dos d'un livre | ISBN lu, fiche remplie |
+| T-3 | Ouvrir la galerie du téléphone | La photo de l'ISBN n'y est pas |
+| T-4 | Photographier une page sans ISBN | Message clair, saisie possible |
+| T-5 | Annuler la prise de vue | Retour à l'onglet Ajouter, sans message |
+| T-6 | Photographier un ISBN en mode avion | ISBN lu, puis message sur la connexion |
+| T-7 | Modifier un livre avec couverture : « Remplir avec internet », puis enregistrer | Textes et couverture trouvés remplacent les anciens ; le reste est gardé |
+| T-8 | Paramètres → Diagnostic → Mesurer la vitesse | « Objectif de 200 ms respecté » |
+
+Résultats sur émulateur Android 15 (x86_64) : T-1 (depuis la 0.4.0), T-2, T-3, T-5, T-7 et T-8 conformes.
+L'ISBN a été lu sur un dos de livre fabriqué pour l'essai, placé devant la caméra virtuelle ; après la
+lecture, la photo n'était ni dans le cache ni dans la galerie. T-4 est couvert par les tests automatisés,
+T-6 n'a pas été essayé. Vitesse (T-8) : recherche 60 ms, tris 75 ms, 1 200 livres affichés 146 ms, séries
+197 ms. **L'Oppo reste à tester** : la phase 2 sera close après cet essai.

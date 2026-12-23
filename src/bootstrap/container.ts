@@ -9,6 +9,7 @@ import { createImageRepository } from '@/database/repositories/imageRepository';
 import { createSettingsRepository, type AppSettings } from '@/database/repositories/settingsRepository';
 import { createTransactionRunner } from '@/database/transaction';
 import { createCatalogService } from '@/features/catalog/services/catalogService';
+import { clearTemporaryPhotos } from '@/services/images/camera';
 import { createLibraryFiles, createThumbnailCache, expoImageProcessor } from '@/services/images/expoImages';
 import { createImageStorage } from '@/services/images/imageStorage';
 import { createBookLookup } from '@/services/lookup/bookLookup';
@@ -19,6 +20,7 @@ import { createChangeSignal } from '@/utils/changeSignal';
 const now = () => new Date().toISOString();
 
 export async function createContainer() {
+  clearTemporaryPhotos();
   const library = locateActiveLibrary(randomUUID);
   const driver = await openExpoDriver('library.db', toNativePath(library.root.uri));
   await initializeDatabase(driver, {

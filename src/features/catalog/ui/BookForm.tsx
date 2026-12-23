@@ -31,7 +31,7 @@ export function BookForm({ defaults, cover, searchIsbn, onSubmit }: Props) {
   const [searching, setSearching] = useState(false);
   const [notice, setNotice] = useState<{ text: string; failed: boolean } | null>(null);
 
-  /** Ne remplit que les champs vides : ce qui est déjà saisi n'est jamais remplacé. */
+  /** Ce qui est trouvé remplace la saisie, couverture comprise ; ce qui ne l'est pas la laisse intacte. */
   const search = async () => {
     const isbn = parseIsbn(form.getValues('isbn'));
     if (!isbn) return setNotice({ text: 'ISBN incorrect : vérifiez les chiffres.', failed: true });
@@ -41,15 +41,14 @@ export function BookForm({ defaults, cover, searchIsbn, onSubmit }: Props) {
       const found = await lookup(isbn);
       if (!found) return setNotice({ text: 'Aucun livre trouvé pour cet ISBN. Remplissez la fiche à la main.', failed: true });
       const values = bookToForm({ ...found.book, isbn });
-      const current = form.getValues();
-      const hasSeries = Boolean(current.series.trim() || current.volume.trim());
       for (const name of Object.keys(values) as (keyof BookFormValues)[]) {
-        if (hasSeries && (name === 'series' || name === 'volume')) continue;
-        if (!current[name].trim() && values[name]) form.setValue(name, values[name], { shouldDirty: true, shouldValidate: true });
+        // Le tome suit sa série : l'ancien numéro n'a pas de sens dans une autre série.
+        const replace = name === 'volume' ? values.series || values.volume : values[name];
+        if (replace) form.setValue(name, values[name], { shouldDirty: true, shouldValidate: true });
       }
       const { coverUri } = found;
-      if (coverUri && !cover) setChange((now) => (now.kind === 'keep' ? { kind: 'replace', uri: coverUri } : now));
-      setNotice({ text: `Fiche trouvée${coverUri || cover ? '' : ', sans couverture'}. Vérifiez puis enregistrez.`, failed: false });
+      if (coverUri) setChange({ kind: 'replace', uri: coverUri });
+      setNotice({ text: `Fiche trouvée${coverUri ? '' : ', sans couverture'}. Vérifiez puis enregistrez.`, failed: false });
     } catch (cause) {
       setNotice({ text: errorMessage(cause), failed: true });
     } finally {
