@@ -73,7 +73,7 @@ function OcrCard() {
           : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
       const asset = picked.assets?.[0];
       if (picked.canceled || !asset) return;
-      const image = await images.storeCover(asset.uri);
+      const image = await images.storeCover(asset.uri, { attach: async (_tx, stored) => stored });
       await refresh();
       const start = performance.now();
       const blocks = await localTextRecognition.recognize(images.uri(image));

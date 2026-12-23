@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from './theme';
@@ -8,19 +8,21 @@ export function Screen({ title, children }: { title?: string; children: ReactNod
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={[
-        styles.screen,
-        { paddingTop: title ? insets.top + 16 : 16, paddingBottom: insets.bottom + 32 },
-      ]}>
-      {title ? (
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-          {title}
-        </Text>
-      ) : null}
-      {children}
-    </ScrollView>
+    <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: theme.background }]}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.screen,
+          { paddingTop: title ? insets.top + 16 : 16, paddingBottom: insets.bottom + 32 },
+        ]}>
+        {title ? (
+          <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+            {title}
+          </Text>
+        ) : null}
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -36,10 +38,16 @@ export function Card({ title, children }: { title: string; children: ReactNode }
   );
 }
 
-export function Body({ children, tone = 'default' }: { children: ReactNode; tone?: 'default' | 'muted' | 'danger' }) {
+interface BodyProps {
+  children: ReactNode;
+  tone?: 'default' | 'muted' | 'danger';
+  strong?: boolean;
+}
+
+export function Body({ children, tone = 'default', strong = false }: BodyProps) {
   const theme = useTheme();
   const color = { default: theme.text, muted: theme.textMuted, danger: theme.danger }[tone];
-  return <Text style={[styles.body, { color }]}>{children}</Text>;
+  return <Text style={[styles.body, strong && styles.strong, { color }]}>{children}</Text>;
 }
 
 interface ButtonProps {
@@ -48,12 +56,15 @@ interface ButtonProps {
   busy?: boolean;
   disabled?: boolean;
   selected?: boolean;
+  tone?: 'primary' | 'danger';
 }
 
-export function Button({ label, onPress, busy = false, disabled = false, selected }: ButtonProps) {
+export function Button({ label, onPress, busy = false, disabled = false, selected, tone = 'primary' }: ButtonProps) {
   const theme = useTheme();
   const filled = selected !== false;
   const inactive = busy || disabled;
+  const accent = tone === 'danger' ? theme.danger : theme.primary;
+  const labelColor = filled ? theme.onPrimary : accent;
   return (
     <Pressable
       accessibilityRole="button"
@@ -64,18 +75,20 @@ export function Button({ label, onPress, busy = false, disabled = false, selecte
       style={({ pressed }) => [
         styles.button,
         {
-          backgroundColor: filled ? theme.primary : 'transparent',
-          borderColor: theme.primary,
+          backgroundColor: filled ? accent : 'transparent',
+          borderColor: accent,
           opacity: pressed || inactive ? 0.6 : 1,
         },
       ]}>
-      {busy ? <ActivityIndicator color={filled ? theme.onPrimary : theme.primary} /> : null}
-      <Text style={[styles.buttonLabel, { color: filled ? theme.onPrimary : theme.primary }]}>{label}</Text>
+      {busy ? <ActivityIndicator color={labelColor} /> : null}
+      <Text style={[styles.buttonLabel, { color: labelColor }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  strong: { fontWeight: '700' },
   screen: { paddingHorizontal: 16, gap: 16, flexGrow: 1 },
   title: { fontSize: 28, fontWeight: '700' },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 16, gap: 12 },

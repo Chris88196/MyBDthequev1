@@ -9,6 +9,6 @@ export interface SqlDriver {
   close(): Promise<void>;
 }
 
-export async function first<T>(db: Pick<SqlDriver, 'all'>, sql: string, params?: SqlValue[]) {
+export async function first<T>(db: Pick<SqlDriver, 'all'>, sql: string, params?: SqlValue[]): Promise<T | null> {
   return (await db.all<T>(sql, params))[0] ?? null;
 }

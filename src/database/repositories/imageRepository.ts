@@ -1,10 +1,13 @@
+import type { ImageRef } from '@/types/catalog';
 import type { StoredImage } from '@/types/image';
 
-import type { SqlDriver } from '../driver';
+import { first, type SqlDriver } from '../driver';
 import type { Tx } from '../transaction';
 
 export interface ImageRepository {
   insert(tx: Tx, image: StoredImage): Promise<void>;
+  delete(tx: Tx, id: string): Promise<void>;
+  coverOf(tx: Tx, editionId: string): Promise<ImageRef | null>;
   listRecent(limit: number): Promise<StoredImage[]>;
   listPaths(): Promise<string[]>;
 }
@@ -21,6 +24,16 @@ export function createImageRepository(db: SqlDriver): ImageRepository {
         [i.id, i.fileName, i.relativePath, i.mimeType, i.width, i.height, i.fileSize, i.imageType, i.createdAt, i.createdAt],
       );
     },
+    async delete(tx, id) {
+      await tx.run('DELETE FROM images WHERE id = ?', [id]);
+    },
+    coverOf: (tx, editionId) =>
+      first<ImageRef>(
+        tx,
+        `SELECT i.id, i.relative_path AS relativePath FROM editions e JOIN images i ON i.id = e.cover_image_id
+         WHERE e.id = ?`,
+        [editionId],
+      ),
     listRecent: (limit) =>
       db.all<StoredImage>(`SELECT ${COLUMNS} FROM images ORDER BY created_at DESC, id LIMIT ?`, [limit]),
     listPaths: async () =>

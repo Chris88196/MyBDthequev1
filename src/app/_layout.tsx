@@ -29,6 +29,12 @@ export default function RootLayout() {
       <AppProvider>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Retour' }} />
+          <Stack.Screen name="editions/new" options={{ title: 'Nouvelle fiche' }} />
+          <Stack.Screen name="editions/[id]/index" options={{ title: '' }} />
+          <Stack.Screen name="editions/[id]/edit" options={{ title: 'Modifier l’édition' }} />
+          <Stack.Screen name="works/[id]" options={{ title: 'Modifier l’œuvre' }} />
+          <Stack.Screen name="copies/new" options={{ title: 'Nouvel exemplaire' }} />
+          <Stack.Screen name="copies/[id]" options={{ title: 'Exemplaire' }} />
           <Stack.Screen name="diagnostic/index" options={{ title: 'Diagnostic' }} />
         </Stack>
       </AppProvider>

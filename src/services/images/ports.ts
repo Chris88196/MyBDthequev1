@@ -28,4 +28,5 @@ export interface LibraryFiles {
 export interface ThumbnailCache {
   find(imageId: string): string | null;
   save(imageId: string, sourceUri: string): Promise<string>;
+  delete(imageId: string): void;
 }

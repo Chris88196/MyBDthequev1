@@ -102,3 +102,20 @@ l'émulateur non représentatives : OCR 16 à 18 s, ZIP 9 Mo/s.
 Sur l'Oppo Reno (Android 13), APK 0.1.0 : l'utilisateur déclare que tous les essais ont fonctionné.
 Durées de lecture de texte, débits ZIP, textes reconnus et modèle exact non communiqués : à relever
 avant la phase 3 bis (ZIP) et la phase 5 (OCR).
+
+## 7. Liste de contrôle sur appareil, étapes 2.1 et 2.2
+
+| Id | Action | Attendu |
+|---|---|---|
+| P2-1 | Ajouter une BD : titre, auteurs, éditeur, date, couverture | La fiche s'ouvre, complète |
+| P2-2 | Enregistrer sans titre, ou avec un ISBN faux | Message sous le champ, rien n'est enregistré |
+| P2-3 | Commencer une saisie puis revenir en arrière | Confirmation avant l'abandon |
+| P2-4 | Corriger le titre de l'œuvre et l'accent d'un auteur | Fiche et collection à jour |
+| P2-5 | Ajouter un second exemplaire, puis une autre édition | Comptes exacts sur la fiche |
+| P2-6 | Ressaisir un ISBN déjà connu | Proposition d'ouvrir la fiche existante |
+| P2-7 | Passer en liste, fermer complètement, rouvrir | Données et affichage en liste conservés |
+| P2-8 | Supprimer un exemplaire, puis une édition | Conséquences annoncées, puis retour à la collection |
+
+Résultats sur émulateur Android 15 (x86_64), version 0.2.0 : P2-1 à P2-8 conformes, avec une
+couverture importée et des textes saisis sans accents ; la correction d'un accent est couverte par
+les tests automatisés. **L'Oppo reste à tester**, dont la prise de photo.

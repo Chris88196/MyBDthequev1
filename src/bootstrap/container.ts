@@ -4,12 +4,15 @@ import { File } from 'expo-file-system';
 import { initializeDatabase } from '@/database/client';
 import { openExpoDriver } from '@/database/expoDriver';
 import { checkIntegrity, getSchemaVersion } from '@/database/migrator';
+import { createCatalogRepository } from '@/database/repositories/catalogRepository';
 import { createImageRepository } from '@/database/repositories/imageRepository';
 import { createSettingsRepository, type AppSettings } from '@/database/repositories/settingsRepository';
 import { createTransactionRunner } from '@/database/transaction';
+import { createCatalogService } from '@/features/catalog/services/catalogService';
 import { createLibraryFiles, createThumbnailCache, expoImageProcessor } from '@/services/images/expoImages';
 import { createImageStorage } from '@/services/images/imageStorage';
 import { locateActiveLibrary, toNativePath } from '@/services/library/libraryLocator';
+import { createChangeSignal } from '@/utils/changeSignal';
 
 const now = () => new Date().toISOString();
 
@@ -40,7 +43,19 @@ export async function createContainer() {
     now,
   });
 
+  const changes = createChangeSignal();
+  const catalog = createCatalogService({
+    db: driver,
+    repository: createCatalogRepository(driver, randomUUID, now),
+    imageRepository,
+    images,
+    transactions,
+    onChange: changes.emit,
+  });
+
   return {
+    changes,
+    catalog,
     images,
     recentImages: (limit: number) => imageRepository.listRecent(limit),
     settings: {

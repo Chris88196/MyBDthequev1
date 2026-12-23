@@ -4,6 +4,7 @@ import type { Tx } from '../transaction';
 export interface AppSettings {
   libraryId: string;
   theme: 'system' | 'light' | 'dark';
+  collectionLayout: 'grid' | 'list';
 }
 
 export interface SettingsRepository {
