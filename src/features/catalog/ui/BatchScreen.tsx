@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Backdrop } from '@/components/Brand';
 import { useTheme } from '@/components/theme';
 import { Body, Button } from '@/components/ui';
 import { errorMessage } from '@/utils/errors';
@@ -42,33 +43,36 @@ export function BatchScreen<R extends Report>({ run, emptyText, summary, describ
 
   const state = running ? 'Recherche en cours' : total !== null && reports.length < total ? 'Recherche arrêtée' : 'Recherche terminée';
   return (
-    <FlatList
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
-      data={reports}
-      keyExtractor={(report) => report.id}
-      ListHeaderComponent={
-        <View style={styles.header}>
-          {error ? <Body tone="danger">{error}</Body> : null}
-          {total === 0 ? <Body>{emptyText}</Body> : null}
-          {total ? <Body strong>{`${state} : ${reports.length} sur ${total}, ${summary(reports)}`}</Body> : null}
-          {running && total ? <Button label="Arrêter" selected={false} onPress={() => (stopped.current = true)} /> : null}
-        </View>
-      }
-      renderItem={({ item }) => {
-        const { text, tone } = describe(item);
-        return (
-          <View style={[styles.report, { borderColor: theme.border }]}>
-            <Body strong>{item.title}</Body>
-            <Body tone={tone}>{text}</Body>
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+      <Backdrop />
+      <FlatList
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
+        data={reports}
+        keyExtractor={(report) => report.id}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            {error ? <Body tone="danger">{error}</Body> : null}
+            {total === 0 ? <Body>{emptyText}</Body> : null}
+            {total ? <Body strong>{`${state} : ${reports.length} sur ${total}, ${summary(reports)}`}</Body> : null}
+            {running && total ? <Button label="Arrêter" selected={false} onPress={() => (stopped.current = true)} /> : null}
           </View>
-        );
-      }}
-    />
+        }
+        renderItem={({ item }) => {
+          const { text, tone } = describe(item);
+          return (
+            <View style={[styles.report, { borderColor: theme.border }]}>
+              <Body strong>{item.title}</Body>
+              <Body tone={tone}>{text}</Body>
+            </View>
+          );
+        }}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   content: { padding: 16 },
   header: { gap: 12, paddingBottom: 12 },
   report: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 10 },

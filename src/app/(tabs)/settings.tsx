@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { applyTheme, useContainer } from '@/bootstrap/AppProvider';
+import { LogoPlate } from '@/components/Brand';
 import { Chip } from '@/components/form';
 import { Body, Button, Card, Screen } from '@/components/ui';
 import { DEFAULT_GRID_COLUMNS, type AppSettings } from '@/database/repositories/settingsRepository';
@@ -86,6 +87,7 @@ export default function SettingsScreen() {
         <Button label="Mettre à jour les séries" onPress={() => router.push('/series-update')} />
       </Card>
       <Card title="Application">
+        <LogoPlate />
         <Body>Version {Constants.expoConfig?.version ?? 'inconnue'}</Body>
         <Button label="Diagnostic et prototypes" onPress={() => router.push('/diagnostic')} />
       </Card>

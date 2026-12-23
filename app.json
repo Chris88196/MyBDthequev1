@@ -2,7 +2,7 @@
   "expo": {
     "name": "Bulleo",
     "slug": "bulleo",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "bulleo",
@@ -11,11 +11,11 @@
     "ios": { "bundleIdentifier": "fr.mabibliotheque.app", "supportsTablet": false },
     "android": {
       "package": "fr.mabibliotheque.app",
-      "versionCode": 9,
+      "versionCode": 10,
       "allowBackup": false,
       "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"],
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0D0E19",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -26,7 +26,18 @@
       "expo-sqlite",
       "expo-image",
       "expo-status-bar",
-      ["expo-splash-screen", { "backgroundColor": "#8A3B12", "image": "./assets/images/splash-icon.png", "imageWidth": 76 }],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/manrope/400Regular/Manrope_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/manrope/600SemiBold/Manrope_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf",
+            "./node_modules/@expo-google-fonts/manrope/800ExtraBold/Manrope_800ExtraBold.ttf"
+          ]
+        }
+      ],
+      ["expo-splash-screen", { "backgroundColor": "#0D0E19", "image": "./assets/images/splash-icon.png", "imageWidth": 150 }],
       [
         "expo-image-picker",
         {

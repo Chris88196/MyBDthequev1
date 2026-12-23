@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
 import { AppProvider } from '@/bootstrap/AppProvider';
-import { themes } from '@/components/theme';
+import { fonts, themes } from '@/components/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -18,16 +18,16 @@ export default function RootLayout() {
         ...base,
         colors: {
           ...base.colors,
-          primary: theme.primary,
+          primary: theme.accent,
           background: theme.background,
-          card: theme.surface,
+          card: theme.background,
           text: theme.text,
           border: theme.border,
         },
       }}>
       <StatusBar style="auto" />
       <AppProvider>
-        <Stack>
+        <Stack screenOptions={{ headerShadowVisible: false, headerTitleStyle: { fontFamily: fonts.bold, fontSize: 18 } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Retour' }} />
           <Stack.Screen name="books/new" options={{ title: 'Nouveau livre' }} />
           <Stack.Screen name="books/[id]/index" options={{ title: '' }} />

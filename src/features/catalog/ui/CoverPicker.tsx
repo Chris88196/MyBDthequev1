@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { useContainer } from '@/bootstrap/AppProvider';
+import { Touchable } from '@/components/Touchable';
 import { Body, Button, Card } from '@/components/ui';
 import { pickImage, takePhoto } from '@/services/images/camera';
 import type { CoverChange, ImageRef } from '@/types/catalog';
@@ -34,12 +35,12 @@ export function CoverPicker({ current, change, onChange }: Props) {
   return (
     <Card title="Photo de couverture (facultative)">
       {uri ? (
-        <Pressable
+        <Touchable
           accessibilityRole="imagebutton"
           accessibilityLabel="Agrandir la couverture"
           onPress={() => router.push({ pathname: '/cover', params: { uri } })}>
           <Image source={uri} style={styles.preview} contentFit="contain" accessible={false} />
-        </Pressable>
+        </Touchable>
       ) : null}
       <Button label={uri ? 'Reprendre une photo' : 'Prendre une photo'} selected={false} onPress={() => pick('camera')} />
       <Button label="Choisir une image" selected={false} onPress={() => pick('library')} />

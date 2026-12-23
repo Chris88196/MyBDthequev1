@@ -46,6 +46,7 @@ Minimum : Android 7, iOS 16.4, Xcode 26.4.
 | `expo-secure-store` | Clé API éventuelle, hors base et hors sauvegarde | 4 |
 | `fast-xml-parser` | Réponses XML de la BnF | 2 |
 | `fflate` | ZIP en flux, JavaScript pur | 1 (prototype), 3 bis |
+| `@expo-google-fonts/manrope` | Police de l'identité visuelle, intégrée à l'APK par `expo-font` | 2 |
 | `expo-sharing` | Remise du fichier exporté à l'utilisateur | 3 bis |
 
 Développement : `jest` 30, `jest-expo` 58, `test-renderer` 1, `typescript` 6.0,

@@ -1,9 +1,11 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { useContainer } from '@/bootstrap/AppProvider';
 import { CoverImage } from '@/components/CoverImage';
+import { Touchable } from '@/components/Touchable';
 import { Body, Button, Card, Screen } from '@/components/ui';
 import { seriesLabel } from '@/features/catalog/series';
 import { RatingStars } from '@/features/catalog/ui/RatingStars';
@@ -53,14 +55,16 @@ export default function BookScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: book.title }} />
-      <View style={styles.header}>
-        <Pressable
+      {/* Le livre qui vient d'être enregistré arrive en douceur. */}
+      <Animated.View entering={added ? FadeInDown.duration(250) : undefined} style={styles.header}>
+        <Touchable
           accessibilityRole="imagebutton"
           accessibilityLabel="Agrandir la couverture"
           disabled={!book.cover}
+          dimmed={false}
           onPress={() => book.cover && router.push({ pathname: '/cover', params: { uri: images.uri(book.cover) } })}>
           <CoverImage cover={book.cover} title={book.title} size="full" style={styles.cover} />
-        </Pressable>
+        </Touchable>
         <View style={styles.facts}>
           <Body strong>{book.title}</Body>
           {book.series ? <Body>{seriesLabel(book)}</Body> : null}
@@ -68,7 +72,7 @@ export default function BookScreen() {
           {book.publisher || book.year ? <Body>{[book.publisher, book.year].filter(Boolean).join(', ')}</Body> : null}
           {book.isbn ? <Body tone="muted">ISBN {book.isbn}</Body> : null}
         </View>
-      </View>
+      </Animated.View>
       <RatingStars rating={book.rating} onRate={rate} />
       {book.summary ? (
         <Card title="Résumé">

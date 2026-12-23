@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { useTheme } from './theme';
+import { brand, fonts, radius, useTheme } from './theme';
+import { Touchable } from './Touchable';
 
 export interface FieldProps extends Pick<TextInputProps, 'multiline' | 'keyboardType' | 'autoCapitalize' | 'placeholder' | 'onBlur'> {
   label: string;
@@ -14,6 +15,7 @@ export interface FieldProps extends Pick<TextInputProps, 'multiline' | 'keyboard
 
 export function Field({ label, value, onChangeText, error, suggest, onBlur, ...input }: FieldProps) {
   const theme = useTheme();
+  const [focused, setFocused] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const change = (text: string) => {
     onChangeText(text);
@@ -28,12 +30,17 @@ export function Field({ label, value, onChangeText, error, suggest, onBlur, ...i
         accessibilityHint={error}
         value={value}
         onChangeText={change}
-        onBlur={onBlur}
-        placeholderTextColor={theme.textMuted}
+        onFocus={() => setFocused(true)}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+        placeholderTextColor={theme.textFaint}
+        selectionColor={theme.accent}
         style={[
           styles.input,
           input.multiline && styles.multiline,
-          { color: theme.text, backgroundColor: theme.background, borderColor: error ? theme.danger : theme.border },
+          { color: theme.text, backgroundColor: theme.field, borderColor: error ? theme.danger : focused ? theme.accent : theme.border },
         ]}
         {...input}
       />
@@ -63,7 +70,7 @@ export function Field({ label, value, onChangeText, error, suggest, onBlur, ...i
 export function Chip(props: { label: string; selected?: boolean; onPress: () => void; accessibilityLabel?: string }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <Touchable
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       accessibilityState={{ selected: props.selected }}
@@ -71,20 +78,25 @@ export function Chip(props: { label: string; selected?: boolean; onPress: () => 
       hitSlop={4}
       style={[
         styles.chip,
-        { borderColor: theme.primary, backgroundColor: props.selected ? theme.primary : 'transparent' },
+        {
+          borderColor: props.selected ? brand.violet : theme.border,
+          backgroundColor: props.selected ? brand.violet : theme.surfaceAlt,
+        },
       ]}>
-      <Text style={[styles.chipLabel, { color: props.selected ? theme.onPrimary : theme.primary }]}>{props.label}</Text>
-    </Pressable>
+      <Text style={[styles.chipLabel, { color: props.selected ? brand.onBrand : theme.text }]}>{props.label}</Text>
+    </Touchable>
   );
 }
 
 const styles = StyleSheet.create({
   field: { gap: 6 },
-  label: { fontSize: 15, fontWeight: '600' },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
+  label: { fontSize: 15, fontFamily: fonts.semiBold },
+  input: {
+    minHeight: 50, borderWidth: 1, borderRadius: radius.field, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, fontFamily: fonts.regular,
+  },
   multiline: { minHeight: 96, textAlignVertical: 'top' },
-  error: { fontSize: 14 },
+  error: { fontSize: 14, fontFamily: fonts.regular },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 40, borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, justifyContent: 'center' },
-  chipLabel: { fontSize: 15 },
+  chipLabel: { fontSize: 15, fontFamily: fonts.semiBold },
 });

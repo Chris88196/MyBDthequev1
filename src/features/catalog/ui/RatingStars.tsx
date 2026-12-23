@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '@/components/form';
 import { useTheme } from '@/components/theme';
+import { Touchable } from '@/components/Touchable';
 import { Body } from '@/components/ui';
 
 import { MAX_RATING, ratingLabel } from '../rating';
@@ -18,15 +19,17 @@ export function RatingStars({ rating, onRate }: Props) {
     <View style={styles.block}>
       <View style={styles.row}>
         {Array.from({ length: MAX_RATING }, (_, i) => i + 1).map((value) => (
-          <Pressable
+          <Touchable
             key={value}
             accessibilityRole="button"
             accessibilityLabel={`Noter ${value} sur ${MAX_RATING}`}
             accessibilityState={{ selected: rating === value }}
             onPress={() => onRate(rating === value ? 0 : value)}
             style={styles.star}>
-            <Text style={[styles.symbol, { color: theme.primary }]}>{rating !== null && value <= rating ? '★' : '☆'}</Text>
-          </Pressable>
+            <Text style={[styles.symbol, { color: rating !== null && value <= rating ? theme.highlight : theme.textFaint }]}>
+              {rating !== null && value <= rating ? '★' : '☆'}
+            </Text>
+          </Touchable>
         ))}
       </View>
       <View style={styles.row}>

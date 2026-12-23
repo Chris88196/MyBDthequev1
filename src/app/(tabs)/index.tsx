@@ -1,13 +1,15 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useContainer } from '@/bootstrap/AppProvider';
+import { Backdrop, EmptyState, LogoMark } from '@/components/Brand';
 import { CoverImage } from '@/components/CoverImage';
 import { Chip } from '@/components/form';
-import { useTheme } from '@/components/theme';
-import { Body, Button } from '@/components/ui';
+import { fonts, useTheme } from '@/components/theme';
+import { Touchable } from '@/components/Touchable';
+import { Body, Button, Figure } from '@/components/ui';
 import { DEFAULT_GRID_COLUMNS, type AppSettings } from '@/database/repositories/settingsRepository';
 import { BookListItem, describe } from '@/features/catalog/ui/BookListItem';
 import { useCollection } from '@/features/catalog/ui/useCollection';
@@ -64,11 +66,14 @@ export default function CollectionScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top + 12 }]}>
+      <Backdrop />
       <View style={styles.searchBar}>
+        <LogoMark size={40} />
         <TextInput
           accessibilityLabel="Rechercher"
           placeholder="Titre, série, auteur, ISBN…"
           placeholderTextColor={theme.textMuted}
+          selectionColor={theme.accent}
           value={text}
           onChangeText={setText}
           autoCorrect={false}
@@ -104,7 +109,14 @@ export default function CollectionScreen() {
             </View>
             <View style={styles.summary}>
               <Body tone="muted">
-                {data ? `${data.total} ${data.search ? 'résultat' : 'livre'}${data.total > 1 ? 's' : ''}` : ' '}
+                {data ? (
+                  <>
+                    <Figure>{data.total}</Figure>
+                    {` ${data.search ? 'résultat' : 'livre'}${data.total > 1 ? 's' : ''}`}
+                  </>
+                ) : (
+                  ' '
+                )}
               </Body>
               <Chip label={layout === 'grid' ? 'Afficher en liste' : 'Afficher en grille'} onPress={toggleLayout} />
             </View>
@@ -119,10 +131,10 @@ export default function CollectionScreen() {
           ) : data?.search ? (
             <Body>Aucun livre ne correspond à « {data.search} ».</Body>
           ) : data ? (
-            <View style={styles.empty}>
+            <EmptyState>
               <Body>Aucun livre pour l’instant.</Body>
               <Button label="Ajouter un livre" onPress={() => router.push('/books/new')} />
-            </View>
+            </EmptyState>
           ) : undefined
         }
         renderItem={({ item }) =>
@@ -140,26 +152,26 @@ export default function CollectionScreen() {
 function GridItem({ item, width, columns, onPress }: { item: CollectionItem; width: number; columns: number; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={describe(item)} onPress={onPress} style={{ width }}>
+    <Touchable accessibilityRole="button" accessibilityLabel={describe(item)} onPress={onPress} style={{ width }}>
       {/* À deux colonnes, la petite image serait floue. */}
       <CoverImage cover={item.cover} title={item.title} size={columns === 2 ? 'full' : 'thumbnail'} />
       <Text numberOfLines={2} style={[styles.gridTitle, columns > 3 && styles.smallTitle, { color: theme.text }]}>
         {item.title}
       </Text>
-    </Pressable>
+    </Touchable>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 32, gap: 12 },
+  content: { paddingHorizontal: 16, paddingBottom: 32, gap: 16 },
   row: { gap: GAP },
   header: { gap: 12, paddingBottom: 4 },
   screen: { flex: 1 },
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
-  search: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 24, paddingHorizontal: 18, fontSize: 16 },
+  search: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 24, paddingHorizontal: 18, fontSize: 16, fontFamily: fonts.regular },
   summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   empty: { gap: 16, paddingTop: 24 },
-  gridTitle: { fontSize: 14, marginTop: 4 },
-  smallTitle: { fontSize: 12 },
+  gridTitle: { fontSize: 14, lineHeight: 19, marginTop: 8, fontFamily: fonts.semiBold },
+  smallTitle: { fontSize: 12, lineHeight: 16 },
 });
