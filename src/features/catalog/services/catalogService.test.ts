@@ -1,137 +1,128 @@
-import { copy, edition, setupCatalog, work } from '../../../../test/catalog';
+import { toMatch } from '@/database/search/searchQuery';
 
-const base = { edition: edition(), copy: copy(), coverUri: null };
+import { book, setupCatalog } from '../../../../test/catalog';
 
-it('crée une œuvre complète et la relit', async () => {
-  const { catalog, files, onChange } = await setupCatalog();
-  const id = await catalog.create({
-    work: { input: work() }, edition: edition({ isbn: '2205059254' }), copy: copy({ purchasePriceCents: 1450 }), coverUri: 'photo',
-  });
-  const details = (await catalog.getEdition(id))!;
-  expect(details.work).toEqual(work());
-  expect(details.edition).toEqual({ ...edition({ isbn: '2205059254' }), title: 'Âme rouge' });
-  expect(details.copies).toMatchObject([{ purchasePriceCents: 1450, availability: 'AVAILABLE' }]);
-  expect([...files]).toEqual([details.cover!.relativePath]);
+it('crée un livre complet et le relit', async () => {
+  const { catalog, files, count, onChange } = await setupCatalog();
+  const input = book({ isbn: '2205059254', summary: 'Une enquête.' });
+  const id = await catalog.create(input, 'photo');
+  const saved = (await catalog.get(id))!;
+  expect(saved).toEqual({ ...input, id, cover: expect.anything() });
+  expect([...files]).toEqual([saved.cover!.relativePath]);
+  expect(await count('copies')).toBe(1);
   expect(onChange).toHaveBeenCalledTimes(1);
 });
 
-it('gère plusieurs éditions et exemplaires, et réutilise auteurs et éditeurs', async () => {
-  const { catalog, count } = await setupCatalog();
-  const first = await catalog.create({ ...base, work: { input: work() } });
-  const { workId } = (await catalog.getEdition(first))!;
-  const second = await catalog.create({
-    work: { id: workId }, edition: edition({ publisher: 'DARGAUD', editionType: 'REISSUE' }), copy: copy(), coverUri: null,
-  });
-  await catalog.addCopy(second, copy());
-  expect((await catalog.getEdition(first))!.otherEditions).toMatchObject([{ id: second, copyCount: 2 }]);
-  await catalog.create({ ...base, work: { input: work({ title: 'Autre', authors: [{ name: 'juan diaz canales', role: 'AUTHOR' }] }) } });
-  expect([await count('works'), await count('editions'), await count('copies')]).toEqual([2, 3, 4]);
+it('modifie tous les champs et réutilise auteurs et éditeurs', async () => {
+  const { catalog, count, search } = await setupCatalog();
+  const id = await catalog.create(book(), null);
+  await catalog.create(book({ title: 'Autre', authors: ['juan diaz canales'], publisher: 'DARGAUD' }), null);
   expect([await count('authors'), await count('publishers')]).toEqual([2, 1]);
+  const changed = { title: 'Nouveau', authors: ['Hergé'], publisher: 'Casterman', year: 1950, isbn: '9782205059250', summary: 'Texte' };
+  await catalog.update(id, changed, { kind: 'keep' });
+  expect(await catalog.get(id)).toEqual({ ...changed, id, cover: null });
+  expect(await search('herge')).toEqual(['Nouveau']);
+  expect(await search('guarnido')).toEqual([]);
+  expect([await count('authors'), await count('publishers')]).toEqual([2, 2]);
 });
 
-it('indexe sans accents et suit les renommages', async () => {
-  const { catalog, search } = await setupCatalog();
-  const id = await catalog.create({ ...base, work: { input: work({ title: 'Cœur de Âme' }) }, edition: edition({ isbn: '2205059254' }) });
-  expect(await search('"coeur" "ame"')).toEqual([id]);
-  expect(await search('"9782205059250"')).toEqual([id]);
-  expect(await search('"2205059254"')).toEqual([id]);
-  const { workId } = (await catalog.getEdition(id))!;
-  await catalog.updateWork(workId, work({ title: 'Nouveau', authors: [{ name: 'Hergé', role: 'AUTHOR' }] }));
-  expect(await search('"herge"')).toEqual([id]);
-  expect(await search('"guarnido"')).toEqual([]);
+it("corrige l'orthographe d'un nom déjà lié, sans laisser une autre fiche l'altérer", async () => {
+  const { catalog, count } = await setupCatalog();
+  const id = await catalog.create(book({ authors: ['Herge'], publisher: 'Editions Moulinsart' }), null);
+  await catalog.update(id, book({ authors: ['Hergé'], publisher: 'Éditions Moulinsart' }), { kind: 'keep' });
+  const other = await catalog.create(book(), null);
+  await catalog.update(other, book({ authors: ['HERGE'], publisher: 'EDITIONS MOULINSART' }), { kind: 'keep' });
+  for (const each of [id, other]) {
+    expect(await catalog.get(each)).toMatchObject({ authors: ['Hergé'], publisher: 'Éditions Moulinsart' });
+  }
+  expect([await count('authors'), await count('publishers')]).toEqual([1, 1]);
 });
 
 it('remplace puis retire la couverture sans laisser de fichier', async () => {
   const { catalog, files, count } = await setupCatalog();
-  const id = await catalog.create({ ...base, work: { input: work() }, coverUri: 'a' });
-  const before = (await catalog.getEdition(id))!.cover!;
-  await catalog.updateEdition(id, edition(), { kind: 'replace', uri: 'b' });
-  const after = (await catalog.getEdition(id))!.cover!;
+  const id = await catalog.create(book(), 'a');
+  const before = (await catalog.get(id))!.cover!;
+  await catalog.update(id, book(), { kind: 'replace', uri: 'b' });
+  const after = (await catalog.get(id))!.cover!;
   expect(after.id).not.toBe(before.id);
   expect([...files]).toEqual([after.relativePath]);
-  await catalog.updateEdition(id, edition(), { kind: 'remove' });
-  expect((await catalog.getEdition(id))!.cover).toBeNull();
+  await catalog.update(id, book(), { kind: 'remove' });
+  expect((await catalog.get(id))!.cover).toBeNull();
   expect([files.size, await count('images')]).toEqual([0, 0]);
 });
 
-it('annonce les conséquences puis supprime tout ce qui dépend de la dernière édition', async () => {
+it('supprime un livre et tout ce qui en dépend', async () => {
   const { catalog, count, files } = await setupCatalog();
-  const id = await catalog.create({ ...base, work: { input: work() }, coverUri: 'a' });
-  expect(await catalog.deletionImpact(id)).toEqual({ copies: 1, deletesWork: true, blockers: { loans: 0, readings: 0, wishes: 0 } });
-  await catalog.deleteEdition(id);
+  await catalog.delete(await catalog.create(book(), 'a'));
   for (const table of ['works', 'editions', 'copies', 'images', 'authors', 'publishers', 'search_documents']) {
     expect([table, await count(table)]).toEqual([table, 0]);
   }
   expect(files.size).toBe(0);
 });
 
-it('refuse de supprimer des données personnelles', async () => {
+it('refuse de supprimer un livre prêté', async () => {
   const { catalog, db, count } = await setupCatalog();
-  const id = await catalog.create({ ...base, work: { input: work() } });
-  const { copies, workId } = (await catalog.getEdition(id))!;
+  const id = await catalog.create(book(), null);
   await db.run("INSERT INTO borrowers VALUES ('00000000-0000-4000-8000-0000000000aa', 'Alex', NULL, 1, 'x', 'x')");
   await db.run(
-    `INSERT INTO loans VALUES ('00000000-0000-4000-8000-0000000000ab', ?, '00000000-0000-4000-8000-0000000000aa',
-      '2026-01-01', NULL, '2026-01-02', NULL, 'x', 'x')`, [copies[0]!.id]);
-  await expect(catalog.deleteCopy(copies[0]!.id)).rejects.toThrow('historique de prêts');
-  await expect(catalog.deleteEdition(id)).rejects.toThrow('liés à cette édition');
-  await db.run('DELETE FROM loans');
-  await db.run(
-    `INSERT INTO reading_records VALUES ('00000000-0000-4000-8000-0000000000ac', ?, NULL, 4, NULL, 'READ', NULL, 'x', 'x')`, [workId]);
-  await expect(catalog.deleteEdition(id)).rejects.toThrow('liés à cette édition');
+    `INSERT INTO loans SELECT '00000000-0000-4000-8000-0000000000ab', id, '00000000-0000-4000-8000-0000000000aa',
+      '2026-01-01', NULL, '2026-01-02', NULL, 'x', 'x' FROM copies`);
+  await expect(catalog.delete(id)).rejects.toThrow('liés à ce livre');
   expect(await count('copies')).toBe(1);
 });
 
-it('liste, trie et pagine la collection', async () => {
+it('garde les fiches détaillées créées avec la version 0.2.0', async () => {
+  const { catalog, db, count } = await setupCatalog();
+  const first = await catalog.create(book(), null);
+  // Seconde édition de la même œuvre, date complète, deux rôles pour un même auteur.
+  await db.run("UPDATE editions SET publication_date = '2005-11-03'");
+  await db.run("INSERT INTO work_authors SELECT work_id, author_id, 'ARTIST', 5 FROM work_authors");
+  const second = '00000000-0000-4000-8000-0000000000ba';
+  await db.run(
+    `INSERT INTO editions (id, work_id, title, created_at, updated_at) SELECT ?, work_id, 'Red Soul', 'x', 'x' FROM editions`, [second]);
+  expect((await catalog.get(first))!.authors).toEqual(['Juan Díaz Canales', 'Juanjo Guarnido']);
+  await catalog.update(first, book({ summary: 'Ajouté' }), { kind: 'keep' });
+  expect(await db.all('SELECT publication_date AS d FROM editions WHERE id = ?', [first])).toEqual([{ d: '2005-11-03' }]);
+  await catalog.delete(first);
+  expect((await catalog.get(second))!.title).toBe('Red Soul');
+  expect(await count('works')).toBe(1);
+});
+
+it('cherche sans accents dans le titre, l’auteur, l’éditeur et l’ISBN', async () => {
+  const { catalog, search } = await setupCatalog();
+  await catalog.create(book({ isbn: '2205059254' }), null);
+  await catalog.create(book({ title: "L'Œuvre au noir", authors: ['Marguerite Yourcenar'], publisher: 'Gallimard' }), null);
+  for (const text of ['ame', 'ÂME ROU', 'rouge guarnido', 'darg', '2205059254', '978-2-205-05925-0', '978-2-205', '97822050']) {
+    expect([text, await search(text)]).toEqual([text, ['Âme rouge']]);
+  }
+  for (const text of ['oeuvre', 'l’œuvre', "l'oeuvre au", 'yourcenar noir']) {
+    expect([text, await search(text)]).toEqual([text, ["L'Œuvre au noir"]]);
+  }
+  for (const text of ['ouge', 'ame yourcenar', '"', '* OR', '???']) expect([text, await search(text)]).toEqual([text, []]);
+  expect(await search('  ')).toHaveLength(2);
+  expect([await catalog.count('ame'), await catalog.count(''), await catalog.count('?')]).toEqual([1, 2, 0]);
+  expect(toMatch('NEAR(a b)')).toBe('"near"* "a"* "b"*');
+});
+
+it('trie et pagine la collection', async () => {
   const { catalog } = await setupCatalog();
-  const add = (title: string, year: string | null, owned = true) =>
-    catalog.create({ work: { input: work({ title }) }, edition: edition({ publicationDate: year }), copy: owned ? copy() : null, coverUri: null });
-  await add('Zorro', '1990');
-  await add('Âme', null);
-  await add('blacksad', '2005');
-  await add('Souhaité', '2020', false);
-  const titles = async (ownership: 'OWNED' | 'ALL', sort: 'TITLE' | 'YEAR' | 'ADDED_AT', offset = 0, limit = 10) =>
-    (await catalog.listCollection({ ownership, sort }, offset, limit)).map((item) => item.title);
-  expect(await titles('OWNED', 'TITLE')).toEqual(['Âme', 'blacksad', 'Zorro']);
-  expect(await titles('ALL', 'YEAR')).toEqual(['Souhaité', 'blacksad', 'Zorro', 'Âme']);
-  expect(await titles('OWNED', 'ADDED_AT')).toEqual(['blacksad', 'Âme', 'Zorro']);
-  expect(await titles('OWNED', 'TITLE', 1, 1)).toEqual(['blacksad']);
-  expect([await catalog.countCollection('OWNED'), await catalog.countCollection('ALL')]).toEqual([3, 4]);
-  expect((await catalog.listCollection({ ownership: 'OWNED', sort: 'TITLE' }, 0, 1))[0]!.authors).toBe('Juan Díaz Canales, Juanjo Guarnido');
+  await catalog.create(book({ title: 'Zorro', year: 1990, authors: ['Abel'] }), null);
+  await catalog.create(book({ title: 'Âme', year: null, authors: [] }), null);
+  await catalog.create(book({ title: 'blacksad', year: 2005, authors: ['Émile', 'Zoé'] }), null);
+  const titles = async (sort: 'TITLE' | 'AUTHOR' | 'YEAR' | 'ADDED_AT', offset = 0, limit = 10) =>
+    (await catalog.list({ search: '', sort }, offset, limit)).map((item) => item.title);
+  expect(await titles('TITLE')).toEqual(['Âme', 'blacksad', 'Zorro']);
+  expect(await titles('AUTHOR')).toEqual(['Zorro', 'blacksad', 'Âme']);
+  expect(await titles('YEAR')).toEqual(['blacksad', 'Zorro', 'Âme']);
+  expect(await titles('ADDED_AT')).toEqual(['blacksad', 'Âme', 'Zorro']);
+  expect(await titles('TITLE', 1, 1)).toEqual(['blacksad']);
+  expect((await catalog.list({ search: '', sort: 'YEAR' }, 0, 1))[0]!.authors).toBe('Émile, Zoé');
 });
 
 it('signale un ISBN déjà connu et propose les noms existants', async () => {
   const { catalog } = await setupCatalog();
-  const id = await catalog.create({ ...base, work: { input: work() }, edition: edition({ isbn: '9782205059250' }) });
+  const id = await catalog.create(book({ isbn: '9782205059250' }), null);
   expect(await catalog.findByIsbn('2205059254')).toEqual([{ id, title: 'Âme rouge' }]);
-  expect(await catalog.suggest('authors', 'guar')).toEqual(['Juanjo Guarnido']);
+  expect(await catalog.suggest('authors', ' guar')).toEqual(['Juanjo Guarnido']);
   expect(await catalog.suggest('publishers', 'darg')).toEqual(['Dargaud']);
-});
-
-it("reporte le nouveau titre de l'œuvre sur les éditions qui portaient l'ancien", async () => {
-  const { catalog } = await setupCatalog();
-  const id = await catalog.create({ ...base, work: { input: work({ title: 'Ame rouje' }) } });
-  const { workId } = (await catalog.getEdition(id))!;
-  const special = await catalog.create({ ...base, work: { id: workId }, edition: edition({ title: 'Red Soul' }) });
-  await catalog.updateWork(workId, work({ title: 'Âme rouge' }));
-  expect((await catalog.getEdition(id))!.edition.title).toBe('Âme rouge');
-  expect((await catalog.getEdition(special))!.edition.title).toBe('Red Soul');
-});
-
-it("corrige l'orthographe d'un nom déjà lié, sans laisser une autre fiche l'altérer", async () => {
-  const { catalog, count } = await setupCatalog();
-  const herge = (name: string) => work({ authors: [{ name, role: 'AUTHOR' }] });
-  const id = await catalog.create({ ...base, work: { input: herge('Herge') }, edition: edition({ publisher: 'Editions Moulinsart' }) });
-  const { workId } = (await catalog.getEdition(id))!;
-  await catalog.updateWork(workId, herge('Hergé'));
-  await catalog.updateEdition(id, edition({ publisher: 'Éditions Moulinsart' }), { kind: 'keep' });
-  const other = await catalog.create({ ...base, work: { input: work() } });
-  const { workId: otherWork } = (await catalog.getEdition(other))!;
-  await catalog.updateWork(otherWork, herge('HERGE'));
-  await catalog.updateEdition(other, edition({ publisher: 'EDITIONS MOULINSART' }), { kind: 'keep' });
-  for (const each of [id, other]) {
-    const details = (await catalog.getEdition(each))!;
-    expect([details.work.authors[0]!.name, details.edition.publisher]).toEqual(['Hergé', 'Éditions Moulinsart']);
-  }
-  expect([await count('authors'), await count('publishers')]).toEqual([1, 1]);
 });

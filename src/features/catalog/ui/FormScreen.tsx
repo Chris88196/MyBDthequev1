@@ -1,6 +1,6 @@
 import { usePreventRemove } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { FormProvider, type FieldValues, type UseFormReturn } from 'react-hook-form';
+import { type FieldValues, type UseFormReturn } from 'react-hook-form';
 import { Alert } from 'react-native';
 
 import { Body, Button, Screen } from '@/components/ui';
@@ -54,13 +54,11 @@ export function FormScreen<I extends FieldValues, O>({ form, submitLabel, onSubm
   );
 
   return (
-    <FormProvider {...form}>
-      <Screen>
-        {children}
-        {error ? <Body tone="danger">{error}</Body> : null}
-        <Button label={submitLabel} busy={isSubmitting} onPress={submit} />
-      </Screen>
-    </FormProvider>
+    <Screen>
+      {children}
+      {error ? <Body tone="danger">{error}</Body> : null}
+      <Button label={submitLabel} busy={isSubmitting} onPress={submit} />
+    </Screen>
   );
 }
 

@@ -35,10 +35,16 @@ Tous validés. Contexte de A1 : téléphone Android Oppo Reno disponible, pas de
 | **A6** | Valider les dépendances ajoutées ? | Oui, liste dans `ARCHITECTURE.md` §2 |
 | **A7** | Avancer la sauvegarde complète après la phase 3 ? | Oui |
 | **A8** | Compter les hors-séries dans les manquants ? | Non, compteur séparé |
+| **A9** | Quelles informations saisir pour un livre ? (23 décembre 2026, après essai de la 0.2.0) | Titre, auteur, éditeur, année, ISBN, résumé, et une photo de couverture facultative. Rien d'autre |
 
 Choix faits sans attendre, à contester si besoin : la note affichée est celle de la dernière
 lecture notée ; une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un
 tome « publié » ; « abandonné » signifie que la publication est arrêtée.
+
+**Portée de A9.** Cette décision remplace les champs détaillés de `specification.md` (type, genre,
+rôles des auteurs, éditions multiples, format, prix, état, emplacement…). La base garde sa structure :
+un livre y est une édition, son œuvre et un exemplaire, car les prêts et les séries s'y rattachent.
+Les colonnes devenues inutiles restent vides ; aucune migration n'est nécessaire.
 
 ## 3. Installation et coûts
 

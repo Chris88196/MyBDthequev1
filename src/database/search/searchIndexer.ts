@@ -46,8 +46,3 @@ export async function indexEdition(tx: Tx, editionId: string): Promise<void> {
     ],
   );
 }
-
-export async function indexWork(tx: Tx, workId: string): Promise<void> {
-  const editions = await tx.all<{ id: string }>('SELECT id FROM editions WHERE work_id = ?', [workId]);
-  for (const { id } of editions) await indexEdition(tx, id);
-}

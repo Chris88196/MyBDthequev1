@@ -45,7 +45,6 @@ export async function createContainer() {
 
   const changes = createChangeSignal();
   const catalog = createCatalogService({
-    db: driver,
     repository: createCatalogRepository(driver, randomUUID, now),
     imageRepository,
     images,

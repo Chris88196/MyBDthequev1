@@ -119,3 +119,22 @@ avant la phase 3 bis (ZIP) et la phase 5 (OCR).
 Résultats sur émulateur Android 15 (x86_64), version 0.2.0 : P2-1 à P2-8 conformes, avec une
 couverture importée et des textes saisis sans accents ; la correction d'un accent est couverte par
 les tests automatisés. **L'Oppo reste à tester**, dont la prise de photo.
+
+Ces fiches détaillées ont été retirées après l'essai de la 0.2.0 (décision A9 de `ROADMAP.md`).
+
+## 8. Liste de contrôle sur appareil, version 0.3.0
+
+| Id | Action | Attendu |
+|---|---|---|
+| R-1 | Ajouter un livre avec tous ses champs et une photo | Fiche complète |
+| R-2 | Enregistrer sans titre | Message près du bouton, rien n'est enregistré |
+| R-3 | Modifier le livre | Fiche et collection à jour |
+| R-4 | Chercher un titre sans ses accents, puis un auteur, un éditeur, un ISBN | Résultats pendant la frappe |
+| R-5 | Chercher un mot absent, puis effacer | Message clair, puis collection entière |
+| R-6 | Trier par auteur, année, ajout récent | Ordre correct |
+| R-7 | Installer par-dessus la 0.2.0 | Livres déjà saisis conservés |
+| R-8 | Supprimer un livre | Confirmation, puis retour à la collection |
+
+Résultats sur émulateur Android 15 (x86_64) : R-1 à R-5, R-7 et R-8 conformes, avec une couverture
+importée ; R-6 vérifié à l'écran pour l'ajout récent, par les tests automatisés pour les autres tris.
+**L'Oppo reste à tester.**

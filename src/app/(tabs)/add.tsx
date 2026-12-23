@@ -7,8 +7,8 @@ export default function AddScreen() {
   return (
     <Screen title="Ajouter">
       <Card title="À la main">
-        <Body>Album, manga, roman ou autre livre. Seul le titre est obligatoire.</Body>
-        <Button label="Saisir une fiche" onPress={() => router.push('/editions/new')} />
+        <Body>Seul le titre est obligatoire.</Body>
+        <Button label="Saisir un livre" onPress={() => router.push('/books/new')} />
       </Card>
       <Body tone="muted">Le scan d’ISBN, la reconnaissance de couverture et la recherche en ligne viendront ensuite.</Body>
     </Screen>

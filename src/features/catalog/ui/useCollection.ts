@@ -7,18 +7,18 @@ import type { CollectionQuery } from '@/types/catalog';
 const PAGE = 60;
 
 /** Collection paginée : on relit d'un bloc tout ce qui est déjà affiché après une modification. */
-export function useCollection({ ownership, sort }: CollectionQuery) {
+export function useCollection({ search, sort }: CollectionQuery) {
   const { catalog } = useContainer();
   const [pages, setPages] = useState({ key: '', count: 1 });
-  const key = `${ownership}-${sort}`;
+  const key = `${sort}-${search}`;
   const count = pages.key === key ? pages.count : 1;
   const load = useCallback(async () => {
     const [items, total] = await Promise.all([
-      catalog.listCollection({ ownership, sort }, 0, count * PAGE),
-      catalog.countCollection(ownership),
+      catalog.list({ search, sort }, 0, count * PAGE),
+      catalog.count(search),
     ]);
-    return { items, total, key };
-  }, [catalog, ownership, sort, count, key]);
+    return { items, total, key, search };
+  }, [catalog, search, sort, count, key]);
   const query = useQuery(load);
   const requested = useRef('');
   const loadMore = () => {

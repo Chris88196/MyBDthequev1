@@ -38,7 +38,7 @@ export function CoverPicker({ current, change, onChange }: Props) {
   };
 
   return (
-    <Card title="Couverture">
+    <Card title="Photo de couverture (facultative)">
       {uri ? <Image source={uri} style={styles.preview} contentFit="contain" accessibilityLabel="Couverture choisie" /> : null}
       <Button label={uri ? 'Reprendre une photo' : 'Prendre une photo'} selected={false} onPress={() => pick('camera')} />
       <Button label="Choisir une image" selected={false} onPress={() => pick('library')} />

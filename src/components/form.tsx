@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } fro
 
 import { useTheme } from './theme';
 
-interface FieldProps extends Pick<TextInputProps, 'multiline' | 'keyboardType' | 'autoCapitalize' | 'placeholder' | 'onBlur'> {
+export interface FieldProps extends Pick<TextInputProps, 'multiline' | 'keyboardType' | 'autoCapitalize' | 'placeholder' | 'onBlur'> {
   label: string;
   value: string;
   onChangeText: (text: string) => void;
@@ -75,35 +75,6 @@ export function Chip(props: { label: string; selected?: boolean; onPress: () => 
       ]}>
       <Text style={[styles.chipLabel, { color: props.selected ? theme.onPrimary : theme.primary }]}>{props.label}</Text>
     </Pressable>
-  );
-}
-
-interface ChoiceProps<T extends string> {
-  label: string;
-  options: Record<T, string>;
-  value: T | null;
-  onChange: (value: T) => void;
-  /** Un second appui sur l'option choisie l'efface. */
-  onClear?: () => void;
-}
-
-export function Choice<T extends string>({ label, options, value, onChange, onClear }: ChoiceProps<T>) {
-  const theme = useTheme();
-  return (
-    <View style={styles.field}>
-      <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
-      <View style={styles.chips}>
-        {(Object.entries(options) as [T, string][]).map(([key, text]) => (
-          <Chip
-            key={key}
-            label={text}
-            accessibilityLabel={`${label} : ${text}`}
-            selected={key === value}
-            onPress={() => (key === value && onClear ? onClear() : onChange(key))}
-          />
-        ))}
-      </View>
-    </View>
   );
 }
 
