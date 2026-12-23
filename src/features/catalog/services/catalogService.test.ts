@@ -7,7 +7,7 @@ it('crée un livre complet et le relit', async () => {
   const input = book({ isbn: '2205059254', summary: 'Une enquête.' });
   const id = await catalog.create(input, 'photo');
   const saved = (await catalog.get(id))!;
-  expect(saved).toEqual({ ...input, id, cover: expect.anything() });
+  expect(saved).toEqual({ ...input, id, rating: null, cover: expect.anything() });
   expect([...files]).toEqual([saved.cover!.relativePath]);
   expect(await count('copies')).toBe(1);
   expect(onChange).toHaveBeenCalledTimes(1);
@@ -20,7 +20,7 @@ it('modifie tous les champs et réutilise auteurs et éditeurs', async () => {
   expect([await count('authors'), await count('publishers')]).toEqual([2, 1]);
   const changed = { title: 'Nouveau', series: 'Tintin', volume: 3, authors: ['Hergé'], publisher: 'Casterman', year: 1950, isbn: '9782205059250', summary: 'Texte' };
   await catalog.update(id, changed, { kind: 'keep' });
-  expect(await catalog.get(id)).toEqual({ ...changed, id, cover: null });
+  expect(await catalog.get(id)).toEqual({ ...changed, id, rating: null, cover: null });
   expect(await search('herge')).toEqual(['Nouveau']);
   expect(await search('guarnido')).toEqual([]);
   expect([await count('authors'), await count('publishers')]).toEqual([2, 2]);
@@ -151,4 +151,38 @@ it('range les livres par série et suit les changements', async () => {
   expect(await catalog.get(extra)).toMatchObject({ series: null, volume: null });
   expect(await count('series_entries')).toBe(3);
   expect(await catalog.suggest('series', 'eli')).toEqual(['Élise']);
+});
+
+it('trie par série puis par tome, les livres sans série à la fin', async () => {
+  const { catalog } = await setupCatalog();
+  const add = (title: string, series: string | null, volume: number | null) => catalog.create(book({ title, series, volume }), null);
+  await add('Abel', null, null);
+  await add('Dix', 'Thorgal', 10);
+  await add('Deux', 'Thorgal', 2);
+  await add('Hors-série', 'Thorgal', null);
+  await add('Le lac', 'Élise', 1);
+  await add('Zoé', null, null);
+  await add('Ombres', 'blacksad', 1);
+  const titles = async (offset: number, limit: number, search = '') =>
+    (await catalog.list({ search, sort: 'SERIES' }, offset, limit)).map((item) => item.title);
+  const all = ['Ombres', 'Le lac', 'Deux', 'Dix', 'Hors-série', 'Abel', 'Zoé'];
+  expect(await titles(0, 50)).toEqual(all);
+  expect([...(await titles(0, 3)), ...(await titles(3, 3)), ...(await titles(6, 3))]).toEqual(all);
+  expect(await titles(0, 50, 'thorgal')).toEqual(['Deux', 'Dix', 'Hors-série']);
+});
+
+it('note un livre de 0 à 5, sans confondre zéro et « pas noté »', async () => {
+  const { catalog } = await setupCatalog();
+  const id = await catalog.create(book(), null);
+  const rating = async () => [(await catalog.get(id))!.rating, (await catalog.list({ search: '', sort: 'TITLE' }, 0, 1))[0]!.rating];
+  expect(await rating()).toEqual([null, null]);
+  for (const value of [5, 0, null, 3]) {
+    await catalog.setRating(id, value);
+    expect(await rating()).toEqual([value, value]);
+  }
+  await expect(catalog.setRating(id, 6)).rejects.toThrow();
+  await catalog.update(id, book({ title: 'Modifié' }), { kind: 'keep' });
+  expect(await rating()).toEqual([3, 3]);
+  await catalog.delete(id);
+  expect(await catalog.get(id)).toBeNull();
 });

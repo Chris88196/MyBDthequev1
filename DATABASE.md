@@ -484,6 +484,18 @@ ALTER TABLE series ADD COLUMN image_id TEXT REFERENCES images(id) ON DELETE SET 
 CREATE INDEX idx_series_image ON series(image_id);
 ```
 
+### 0006_rating_series
+
+Nombre d'albums corrigé à la main (jamais remplacé par une mise à jour), article de Wikipédia de la série, et
+note du livre : `NULL` tant qu'il n'est pas noté, 0 étant une vraie note. Elle est indépendante des lectures :
+`reading_records.rating` reste vide.
+
+```sql
+ALTER TABLE series ADD COLUMN total_is_manual INTEGER NOT NULL DEFAULT 0 CHECK (total_is_manual IN (0,1));
+ALTER TABLE series ADD COLUMN wikipedia_url TEXT;
+ALTER TABLE editions ADD COLUMN rating INTEGER CHECK (rating IS NULL OR rating BETWEEN 0 AND 5);
+```
+
 ## 5. Règles de suppression
 
 `RESTRICT` par défaut : SQLite refuse, le service calcule l'impact, l'affiche, puis

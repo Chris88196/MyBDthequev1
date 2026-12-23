@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,17 +8,21 @@ import { CoverImage } from '@/components/CoverImage';
 import { Chip } from '@/components/form';
 import { useTheme } from '@/components/theme';
 import { Body, Button } from '@/components/ui';
+import { DEFAULT_GRID_COLUMNS, type AppSettings } from '@/database/repositories/settingsRepository';
 import { BookListItem, describe } from '@/features/catalog/ui/BookListItem';
 import { useCollection } from '@/features/catalog/ui/useCollection';
 import type { CollectionItem, CollectionQuery } from '@/types/catalog';
 
 const SORTS: { value: CollectionQuery['sort']; label: string }[] = [
   { value: 'TITLE', label: 'Titre' },
+  { value: 'SERIES', label: 'Série' },
   { value: 'AUTHOR', label: 'Auteur' },
   { value: 'YEAR', label: 'Année' },
   { value: 'ADDED_AT', label: 'Ajout récent' },
 ];
 const TYPING_PAUSE_MS = 150;
+/** Espace entre deux colonnes. */
+const GAP = 12;
 
 export default function CollectionScreen() {
   const theme = useTheme();
@@ -31,11 +35,19 @@ export default function CollectionScreen() {
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
   const { data, error, loadMore, reload } = useCollection({ search, sort });
-  const columns = layout === 'grid' ? Math.max(3, Math.floor(width / 140)) : 1;
+  const [gridColumns, setGridColumns] = useState<AppSettings['gridColumns']>(DEFAULT_GRID_COLUMNS);
+  const columns = layout === 'grid' ? gridColumns : 1;
 
   useEffect(() => {
     settings.get('collectionLayout').then((value) => value && setLayout(value), () => undefined);
   }, [settings]);
+
+  // L'onglet reste ouvert pendant qu'on change ce réglage dans les Paramètres : il est relu à chaque retour.
+  useFocusEffect(
+    useCallback(() => {
+      settings.get('gridColumns').then((value) => value && setGridColumns(value), () => undefined);
+    }, [settings]),
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(text.trim()), text ? TYPING_PAUSE_MS : 0);
@@ -115,7 +127,7 @@ export default function CollectionScreen() {
         }
         renderItem={({ item }) =>
           layout === 'grid' ? (
-            <GridItem item={item} width={(width - 32 - (columns - 1) * 12) / columns} onPress={() => open(item)} />
+            <GridItem item={item} width={(width - 32 - (columns - 1) * GAP) / columns} columns={columns} onPress={() => open(item)} />
           ) : (
             <BookListItem item={item} onPress={() => open(item)} />
           )
@@ -125,12 +137,13 @@ export default function CollectionScreen() {
   );
 }
 
-function GridItem({ item, width, onPress }: { item: CollectionItem; width: number; onPress: () => void }) {
+function GridItem({ item, width, columns, onPress }: { item: CollectionItem; width: number; columns: number; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={describe(item)} onPress={onPress} style={{ width }}>
-      <CoverImage cover={item.cover} title={item.title} />
-      <Text numberOfLines={2} style={[styles.gridTitle, { color: theme.text }]}>
+      {/* À deux colonnes, la petite image serait floue. */}
+      <CoverImage cover={item.cover} title={item.title} size={columns === 2 ? 'full' : 'thumbnail'} />
+      <Text numberOfLines={2} style={[styles.gridTitle, columns > 3 && styles.smallTitle, { color: theme.text }]}>
         {item.title}
       </Text>
     </Pressable>
@@ -139,7 +152,7 @@ function GridItem({ item, width, onPress }: { item: CollectionItem; width: numbe
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 32, gap: 12 },
-  row: { gap: 12 },
+  row: { gap: GAP },
   header: { gap: 12, paddingBottom: 4 },
   screen: { flex: 1 },
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
@@ -148,4 +161,5 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   empty: { gap: 16, paddingTop: 24 },
   gridTitle: { fontSize: 14, marginTop: 4 },
+  smallTitle: { fontSize: 12 },
 });

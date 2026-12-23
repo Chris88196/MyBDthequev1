@@ -13,10 +13,10 @@ async function setup() {
     const findSeries = jest.fn(async (name: string) => {
       const answer = answers[name];
       if (answer instanceof Error) throw answer;
-      return { total: null, atLeast: false, pictureUri: null, ...answer };
+      return { total: null, atLeast: false, wikipediaUrl: null, pictureUri: null, ...answer };
     });
     await updateSeries(
-      await catalog.listSeries(), { findSeries, setTotal: catalog.setSeriesTotal, addPicture: catalog.addSeriesPicture },
+      await catalog.listSeries(), { findSeries, saveFacts: catalog.setSeriesFacts, addPicture: catalog.addSeriesPicture },
       (report) => reports.push(report), () => false,
     );
     return { reports, findSeries };
@@ -79,4 +79,18 @@ it('montre à défaut la couverture du premier livre, et efface la vignette avec
   await catalog.update(third, book({ series: null }), { kind: 'keep' });
   expect(await count('series')).toBe(0);
   expect([files.size, await count('images')]).toEqual([1, 1]);
+});
+
+it('garde le nombre corrigé à la main, jusqu’à ce qu’on l’efface', async () => {
+  const { add, update, series, catalog } = await setup();
+  await add('Gaston', 1);
+  const { id } = await series('Gaston');
+  await catalog.setManualTotal(id, 24);
+  const { reports } = await update({ Gaston: { total: 19, wikipediaUrl: 'https://fr.wikipedia.org/wiki/Gaston' } });
+  expect(reports[0]).toMatchObject({ total: 24, manual: true });
+  expect(await series('Gaston')).toMatchObject({ total: 24, totalIsManual: true, wikipediaUrl: 'https://fr.wikipedia.org/wiki/Gaston' });
+  await catalog.setManualTotal(id, null);
+  expect(await series('Gaston')).toMatchObject({ total: null, totalIsManual: false });
+  await update({ Gaston: { total: 19 } });
+  expect(await series('Gaston')).toMatchObject({ total: 19, wikipediaUrl: 'https://fr.wikipedia.org/wiki/Gaston' });
 });

@@ -1,18 +1,18 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, Linking } from 'react-native';
 
 import SeriesListScreen from '@/app/(tabs)/series';
 import SeriesUpdateScreen from '@/app/series-update';
 import SeriesBooksScreen from '@/app/series/[id]';
 
-const mockSeries = { id: 's', name: 'Blacksad', books: 2, volumes: [1, 3], total: 7 as number | null, picture: null, cover: null };
+const mockSeries = { id: 's', name: 'Blacksad', books: 2, volumes: [1, 3], total: 7 as number | null, totalIsManual: false, wikipediaUrl: null as string | null, picture: null, cover: null };
 const mockRouter = { push: jest.fn() };
 const mockContainer = {
   catalog: {
     listSeries: async () => [mockSeries], getSeries: async () => mockSeries, seriesBooks: async () => [],
-    replaceSeriesPicture: jest.fn(async () => undefined), setSeriesTotal: jest.fn(async () => undefined), addSeriesPicture: jest.fn(async () => undefined),
+    replaceSeriesPicture: jest.fn(async () => undefined), setSeriesFacts: jest.fn(async () => undefined), setManualTotal: jest.fn(async () => undefined), addSeriesPicture: jest.fn(async () => undefined),
   },
-  seriesLookup: async () => ({ total: 7, atLeast: false, pictureUri: 'file:///v.jpg' }),
+  seriesLookup: async () => ({ total: 7, atLeast: false, wikipediaUrl: 'https://w', pictureUri: 'file:///v.jpg' }),
   images: {},
   changes: { subscribe: () => () => undefined },
 };
@@ -23,6 +23,7 @@ jest.mock('@/services/images/camera', () => ({ takePhoto: async () => null, pick
 beforeEach(() => {
   jest.clearAllMocks();
   mockSeries.total = 7;
+  mockSeries.wikipediaUrl = null;
 });
 
 it('affiche la part possédée, ou le nombre de livres si le total est inconnu', async () => {
@@ -49,6 +50,37 @@ it('met à jour les séries à l’ouverture et rend compte', async () => {
   await render(<SeriesUpdateScreen />);
   await screen.findByText('7 albums, vignette ajoutée');
   await screen.findByText('Recherche terminée : 1 sur 1, nombre d’albums trouvé pour 1');
-  expect(mockContainer.catalog.setSeriesTotal).toHaveBeenCalledWith('s', 7);
+  expect(mockContainer.catalog.setSeriesFacts).toHaveBeenCalledWith('s', { total: 7, wikipediaUrl: 'https://w' });
   expect(mockContainer.catalog.addSeriesPicture).toHaveBeenCalledWith('s', 'file:///v.jpg');
+});
+
+it('corrige le nombre d’albums, et refuse un texte qui n’est pas un nombre', async () => {
+  await render(<SeriesBooksScreen />);
+  await fireEvent.press(await screen.findByText('Corriger le nombre d’albums'));
+  const field = screen.getByLabelText('Nombre d’albums parus');
+  expect(field.props.value).toBe('7');
+  await fireEvent.changeText(field, '0');
+  await fireEvent.press(screen.getByText('Enregistrer le nombre'));
+  screen.getByText('Nombre attendu : par exemple 24.');
+  expect(mockContainer.catalog.setManualTotal).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText('Nombre d’albums parus'), '24');
+  await fireEvent.press(screen.getByText('Enregistrer le nombre'));
+  await waitFor(() => expect(mockContainer.catalog.setManualTotal).toHaveBeenCalledWith('s', 24));
+  await fireEvent.press(await screen.findByText('Corriger le nombre d’albums'));
+  await fireEvent.changeText(screen.getByLabelText('Nombre d’albums parus'), '');
+  await fireEvent.press(screen.getByText('Enregistrer le nombre'));
+  await waitFor(() => expect(mockContainer.catalog.setManualTotal).toHaveBeenLastCalledWith('s', null));
+});
+
+it('ouvre l’article de la série, ou une recherche s’il est inconnu', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const { unmount } = await render(<SeriesBooksScreen />);
+  await fireEvent.press(await screen.findByText('Chercher sur Wikipédia'));
+  expect(openURL).toHaveBeenLastCalledWith('https://fr.wikipedia.org/w/index.php?search=Blacksad%20bande%20dessin%C3%A9e');
+  await unmount();
+  mockSeries.wikipediaUrl = 'https://fr.wikipedia.org/wiki/Blacksad';
+  await render(<SeriesBooksScreen />);
+  await fireEvent.press(await screen.findByText('Voir la page Wikipédia'));
+  expect(openURL).toHaveBeenLastCalledWith('https://fr.wikipedia.org/wiki/Blacksad');
+  openURL.mockRestore();
 });

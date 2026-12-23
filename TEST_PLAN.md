@@ -228,3 +228,20 @@ Blacksad (7 albums) et One Piece (115 albums). La recherche seule a aussi été 
 Gaston, dont la fiche Wikipédia détaille quatre éditions, l'application retient 19 albums au lieu de 24 environ.
 Ensuite, seul l'arrondi du pourcentage a changé (1 % au moins dès qu'un album est possédé) : couvert par les tests
 automatisés, non revu sur émulateur. **L'Oppo reste à tester.**
+
+## 14. Liste de contrôle sur appareil, version 0.9.0
+
+| Id | Action | Attendu |
+|---|---|---|
+| N-1 | Installer par-dessus la 0.8.0 | Version 0.9.0, livres, vignettes et nombres d'albums conservés |
+| N-2 | Série → Corriger le nombre d'albums, puis mise à jour des séries | Le nombre corrigé est gardé |
+| N-3 | Série → Voir la page Wikipédia | L'article de la série s'ouvre dans le navigateur |
+| N-4 | Paramètres → 2, 3, 4 puis 5 colonnes | La grille de la collection change au retour |
+| N-5 | Collection → tri Série | Séries par ordre alphabétique, tomes dans l'ordre, livres sans série à la fin |
+| N-6 | Fiche d'un livre → étoiles | Note gardée ; même étoile touchée deux fois : zéro ; Effacer la note |
+
+Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.8.0 contenant quatre livres et trois séries : N-1, N-2 et
+N-4 à N-6 conformes. N-3 : le bouton ouvre bien Chrome, arrêté sur son écran de premier démarrage ; l'adresse a été
+vérifiée à part. Tri par série sur 10 000 livres : 60 ms au pire sur le serveur, non mesuré sur téléphone.
+Constaté, non corrigé : Open Library peut donner une collection d'éditeur comme série (« Le livre de poche -- 2033 »).
+**L'Oppo reste à tester.**

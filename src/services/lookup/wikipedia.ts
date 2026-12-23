@@ -1,7 +1,10 @@
 import { seriesKey } from './seriesName';
 
 export interface WikipediaSeries {
-  total: number;
+  /** Null si l'article ne donne pas un nombre clair. */
+  total: number | null;
+  /** Adresse de l'article. */
+  url: string;
   imageUrl: string | null;
 }
 
@@ -16,17 +19,23 @@ const COMIC = /\{\{\s*Infobox (?:Bande dessinée|Animation et bande dessinée as
 const SINGLE_ALBUM = /^\s*\|\s*charte\s*=\s*album\b/im;
 const COUNT = /^\s*\|\s*(?:nombre d['’]albums|nb_volumes)\s*=(.*)$/im;
 
-/** Garde l'article qui porte le nom de la série et indique un nombre d'albums. */
+/** Recherche ouverte dans le navigateur quand l'article de la série n'est pas connu. */
+export const wikipediaSearchPage = (name: string) =>
+  `https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(`${name} bande dessinée`)}`;
+
+/** Garde l'article de bande dessinée qui porte le nom de la série. */
 export function parseWikipedia(json: any, name: string): WikipediaSeries | null {
   const pages: any[] = [...(json?.query?.pages ?? [])].sort((a, b) => a.index - b.index);
   for (const page of pages) {
     const text: string = page.revisions?.[0]?.slots?.main?.content ?? '';
     if (seriesKey(page.title) !== seriesKey(name) || !COMIC.test(text) || SINGLE_ALBUM.test(text)) continue;
-    const total = toCount(COUNT.exec(text)?.[1] ?? '');
-    if (!total) continue;
     const imageUrl: string | null = page.thumbnail?.source ?? null;
     // Un logo sur fond transparent deviendrait noir une fois converti en JPEG.
-    return { total, imageUrl: imageUrl && /\.jpe?g(?:\?|$)/i.test(imageUrl) ? imageUrl : null };
+    return {
+      total: toCount(COUNT.exec(text)?.[1] ?? '') || null,
+      url: `https://fr.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g, '_'))}`,
+      imageUrl: imageUrl && /\.jpe?g(?:\?|$)/i.test(imageUrl) ? imageUrl : null,
+    };
   }
   return null;
 }

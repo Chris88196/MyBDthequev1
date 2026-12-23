@@ -33,11 +33,16 @@ export interface CatalogRepository {
   /** Vignette actuelle ; échoue si la série n'existe plus. */
   seriesPicture(tx: Tx, seriesId: string): Promise<ImageRef | null>;
   setSeriesPicture(tx: Tx, seriesId: string, imageId: string): Promise<void>;
-  setSeriesTotal(tx: Tx, seriesId: string, total: number): Promise<void>;
+  /** Enregistre ce qui a été trouvé en ligne ; un nombre corrigé à la main est gardé. */
+  setSeriesFacts(tx: Tx, seriesId: string, facts: { total: number | null; wikipediaUrl: string | null }): Promise<void>;
+  /** Nombre d'albums corrigé à la main ; null l'oublie, et la prochaine mise à jour le cherchera. */
+  setManualTotal(tx: Tx, seriesId: string, total: number | null): Promise<void>;
+  setRating(tx: Tx, id: string, rating: number | null): Promise<void>;
   suggest(kind: 'authors' | 'publishers' | 'series', text: string): Promise<string[]>;
 }
 
-const ORDER: Record<CollectionQuery['sort'], string> = {
+/** Le tri par série passe par `seriesPage`. */
+const ORDER: Record<Exclude<CollectionQuery['sort'], 'SERIES'>, string> = {
   TITLE: 'd.titles, e.id',
   AUTHOR: "d.authors = '', d.authors, d.titles, e.id",
   YEAR: 'e.publication_year IS NULL, e.publication_year DESC, d.titles, e.id',
@@ -118,7 +123,7 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
   async function readItems(where: string, order: string, params: SqlValue[]): Promise<CollectionItem[]> {
     const rows = await db.all<Omit<CollectionItem, 'cover'> & { coverId: string | null; coverPath: string | null }>(
       `SELECT e.id, e.title, s.name AS series, se.volume_number AS volume, p.name AS publisher, e.publication_year AS year,
-         i.id AS coverId, i.relative_path AS coverPath,
+         e.rating, i.id AS coverId, i.relative_path AS coverPath,
          (SELECT group_concat(name, ', ') FROM (SELECT a.display_name AS name FROM work_authors wa
             JOIN authors a ON a.id = wa.author_id WHERE wa.work_id = e.work_id
             GROUP BY a.id ORDER BY min(wa.display_order))) AS authors
@@ -129,6 +134,24 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       params,
     );
     return rows.map(({ coverId, coverPath, ...item }) => ({ ...item, cover: toImageRef(coverId, coverPath) }));
+  }
+
+  /**
+   * Identifiants des livres par série puis par tome, les livres sans série à la fin. Les séries sont classées
+   * ici : SQLite ne classe pas les lettres accentuées comme en français.
+   */
+  async function seriesPage(where: string, params: SqlValue[], offset: number, limit: number): Promise<string[]> {
+    const series = (await db.all<{ id: string; name: string }>('SELECT id, name FROM series'))
+      .map(({ id, name }) => ({ id, key: normalizeText(name) }))
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.id < b.id ? -1 : 1));
+    const rows = await db.all<{ id: string }>(
+      `WITH ranks AS MATERIALIZED (SELECT value AS id, key AS position FROM json_each(?))
+       SELECT e.id FROM editions e JOIN search_documents d ON d.edition_id = e.id
+       LEFT JOIN series_entries se ON se.id = (${ENTRY_OF_EDITION}) LEFT JOIN ranks r ON r.id = se.series_id
+       ${where} ORDER BY r.position IS NULL, r.position, se.sort_order, d.titles, e.id LIMIT ? OFFSET ?`,
+      [JSON.stringify(series.map(({ id }) => id)), ...params, limit, offset],
+    );
+    return rows.map(({ id }) => id);
   }
 
   const isbn13 = (isbn: string | null) => isbn && toIsbn13(isbn);
@@ -235,7 +258,7 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       const row = await first<Omit<Book, 'authors' | 'cover'> & { workId: string; coverId: string | null; coverPath: string | null }>(
         db,
         `SELECT e.id, e.work_id AS workId, e.title, s.name AS series, se.volume_number AS volume, p.name AS publisher,
-           e.publication_year AS year, e.isbn,
+           e.publication_year AS year, e.isbn, e.rating,
            w.description AS summary, i.id AS coverId, i.relative_path AS coverPath
          FROM editions e JOIN works w ON w.id = e.work_id LEFT JOIN publishers p ON p.id = e.publisher_id
          LEFT JOIN series_entries se ON se.id = (${ENTRY_OF_EDITION}) LEFT JOIN series s ON s.id = se.series_id
@@ -253,8 +276,14 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     },
     findByIsbn: (isbn) =>
       db.all('SELECT id, title FROM editions WHERE isbn13 = ? ORDER BY created_at', [toIsbn13(isbn)]),
-    list({ search, sort }, offset, limit) {
+    async list({ search, sort }, offset, limit) {
       const { where, params } = filter(search);
+      if (sort === 'SERIES') {
+        const ids = await seriesPage(where, params, offset, limit);
+        const items = await readItems('WHERE e.id IN (SELECT value FROM json_each(?))', 'e.id', [JSON.stringify(ids)]);
+        const byId = new Map(items.map((item) => [item.id, item]));
+        return ids.flatMap((id) => byId.get(id) ?? []);
+      }
       // La page est choisie d'abord : sinon SQLite prépare auteurs et séries de tous les livres avant de trier.
       const page = `SELECT e.id FROM editions e JOIN search_documents d ON d.edition_id = e.id ${where}
         ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`;
@@ -265,10 +294,12 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     async listSeries() {
       const rows = await db.all<{
         id: string; name: string; books: number; volumes: string | null; total: number | null;
+        totalIsManual: number; wikipediaUrl: string | null;
         pictureId: string | null; picturePath: string | null; coverId: string | null; coverPath: string | null;
       }>(
         `SELECT s.*, p.relative_path AS picturePath, c.id AS coverId, c.relative_path AS coverPath
-         FROM (SELECT s.id, s.name, s.total_volumes AS total, s.image_id AS pictureId, count(*) AS books,
+         FROM (SELECT s.id, s.name, s.total_volumes AS total, s.total_is_manual AS totalIsManual,
+             s.wikipedia_url AS wikipediaUrl, s.image_id AS pictureId, count(*) AS books,
              group_concat(CAST(se.volume_number AS INTEGER)) AS volumes
            FROM series s JOIN series_entries se ON se.series_id = s.id JOIN edition_coverage ec ON ec.series_entry_id = se.id
            GROUP BY s.id) s
@@ -284,6 +315,7 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
           return {
             series: {
               ...series,
+              totalIsManual: series.totalIsManual === 1,
               volumes: [...new Set((volumes?.split(',') ?? []).map(Number))].sort((a, b) => a - b),
               picture,
               cover: picture ?? toImageRef(coverId, coverPath),
@@ -304,9 +336,21 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     async setSeriesPicture(tx, seriesId, imageId) {
       await tx.run('UPDATE series SET image_id = ?, updated_at = ? WHERE id = ?', [imageId, now(), seriesId]);
     },
-    async setSeriesTotal(tx, seriesId, total) {
+    async setSeriesFacts(tx, seriesId, { total, wikipediaUrl }) {
       const at = now();
-      await tx.run('UPDATE series SET total_volumes = ?, last_checked_at = ?, updated_at = ? WHERE id = ?', [total, at, at, seriesId]);
+      await tx.run(
+        `UPDATE series SET total_volumes = CASE WHEN total_is_manual THEN total_volumes ELSE COALESCE(?, total_volumes) END,
+           wikipedia_url = COALESCE(?, wikipedia_url), last_checked_at = ?, updated_at = ? WHERE id = ?`,
+        [total, wikipediaUrl, at, at, seriesId],
+      );
+    },
+    async setManualTotal(tx, seriesId, total) {
+      await tx.run('UPDATE series SET total_volumes = ?, total_is_manual = ?, updated_at = ? WHERE id = ?', [
+        total, total === null ? 0 : 1, now(), seriesId,
+      ]);
+    },
+    async setRating(tx, id, rating) {
+      await tx.run('UPDATE editions SET rating = ?, updated_at = ? WHERE id = ?', [rating, now(), id]);
     },
     async count(search) {
       const { where, params } = filter(search);

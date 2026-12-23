@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
 
 import { useContainer } from '@/bootstrap/AppProvider';
 import { CoverImage } from '@/components/CoverImage';
@@ -8,8 +8,10 @@ import { Body, Button, Screen } from '@/components/ui';
 import { missingVolumes } from '@/features/catalog/series';
 import { BookListItem } from '@/features/catalog/ui/BookListItem';
 import { SeriesProgress } from '@/features/catalog/ui/SeriesProgress';
+import { SeriesTotalEditor } from '@/features/catalog/ui/SeriesTotalEditor';
 import { useQuery } from '@/hooks/useQuery';
 import { pickImage, takePhoto } from '@/services/images/camera';
+import { wikipediaSearchPage } from '@/services/lookup/wikipedia';
 import { errorMessage } from '@/utils/errors';
 
 export default function SeriesBooksScreen() {
@@ -41,6 +43,9 @@ export default function SeriesBooksScreen() {
       { text: 'Choisir une image', onPress: () => replacePicture(pickImage) },
     ], { cancelable: true });
 
+  const openPage = (url: string) =>
+    Linking.openURL(url).catch(() => Alert.alert('Page non ouverte', 'Aucun navigateur n’a pu ouvrir Wikipédia.'));
+
   return (
     <Screen>
       <Stack.Screen options={{ title: series?.name ?? '' }} />
@@ -55,6 +60,14 @@ export default function SeriesBooksScreen() {
             <Button label="Changer la vignette" selected={false} busy={saving} onPress={choosePicture} />
           </View>
         </View>
+      ) : null}
+      {series ? <SeriesTotalEditor series={series} onSave={(total) => catalog.setManualTotal(id, total)} /> : null}
+      {series ? (
+        <Button
+          label={series.wikipediaUrl ? 'Voir la page Wikipédia' : 'Chercher sur Wikipédia'}
+          selected={false}
+          onPress={() => openPage(series.wikipediaUrl ?? wikipediaSearchPage(series.name))}
+        />
       ) : null}
       {data?.books.map((book) => (
         <BookListItem key={book.id} item={book} onPress={() => router.push({ pathname: '/books/[id]', params: { id: book.id } })} />

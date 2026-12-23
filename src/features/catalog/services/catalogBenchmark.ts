@@ -89,6 +89,7 @@ export async function runCatalogBenchmark(db: SqlDriver, books: number, onProgre
   };
   return [
     await slowest('Recherche', ['f', 'foret', 'ame rouge', 'lefevre', 'editions', isbnOf(books - 1)].map((text) => page(text))),
+    await slowest('Tri par série', [page('', 'SERIES'), page('', 'SERIES', 1200)]),
     await slowest('Tris', (['TITLE', 'AUTHOR', 'YEAR', 'ADDED_AT'] as const).map((sort) => page('', sort))),
     await slowest('Suite de la liste après 1 200 livres', [page('', 'TITLE', 1200)]),
     await slowest('Séries', [repository.listSeries]),

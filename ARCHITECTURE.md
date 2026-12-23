@@ -313,6 +313,9 @@ quitte l'écran.
   de 3 à plus de 30 secondes pour 100 notices. Elle n'est donc interrogée que s'il manque quelque chose. Relancer
   la mise à jour complète ce qui a manqué.
 
+Depuis la 0.9.0, un nombre d'albums corrigé à la main n'est plus jamais remplacé, et l'adresse de l'article de
+Wikipédia est gardée, même quand son nombre d'albums n'est pas clair.
+
 Une image reçue n'est gardée que si c'est un JPEG, un PNG ou un WebP : la BnF envoie parfois un TIFF.
 
 Seuls un ISBN, un titre, un auteur, un éditeur ou un identifiant de série sont envoyés.

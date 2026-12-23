@@ -105,6 +105,9 @@ export function createCatalogService(deps: Dependencies) {
         await repository.setSeriesPicture(tx, id, imageId!);
       }),
 
-    setSeriesTotal: (id: string, total: number) => write(null, (tx) => repository.setSeriesTotal(tx, id, total)),
+    setSeriesFacts: (id: string, facts: { total: number | null; wikipediaUrl: string | null }) =>
+      write(null, (tx) => repository.setSeriesFacts(tx, id, facts)),
+    setManualTotal: (id: string, total: number | null) => write(null, (tx) => repository.setManualTotal(tx, id, total)),
+    setRating: (id: string, rating: number | null) => write(null, (tx) => repository.setRating(tx, id, rating)),
   };
 }

@@ -17,6 +17,7 @@ export interface SeriesFacts {
   total: number | null;
   /** Vrai si `total` est le plus grand tome connu de la BnF, qui peut avoir du retard. */
   atLeast: boolean;
+  wikipediaUrl: string | null;
   /** Image téléchargée dans un fichier temporaire. */
   pictureUri: string | null;
 }
@@ -32,7 +33,7 @@ export function createSeriesLookup({ getText, download }: Dependencies) {
   return async function findSeries(name: string, needsPicture: boolean): Promise<SeriesFacts> {
     const wikipedia = await ask(getText(wikipediaUrl(name)).then((body) => parseWikipedia(JSON.parse(body), name)));
     // La BnF est lente : elle n'est interrogée que s'il manque quelque chose.
-    const bnf = wikipedia.answer && !needsPicture
+    const bnf = wikipedia.answer?.total && !needsPicture
       ? null
       : await ask(getText(bnfSeriesUrl(name), BNF_TIMEOUT_MS).then(parseBnfVolumes));
     if (wikipedia.failed && bnf?.failed) throw new Error('Recherche impossible : vérifiez la connexion à internet, puis réessayez.');
@@ -42,7 +43,12 @@ export function createSeriesLookup({ getText, download }: Dependencies) {
       ? await firstCover(download, [...coversOf(volumes), ...(wikipedia.answer?.imageUrl ? [wikipedia.answer.imageUrl] : [])])
       : null;
     const lastVolume = Math.max(0, ...volumes.map(({ volume }) => volume)) || null;
-    return { total: wikipedia.answer?.total ?? lastVolume, atLeast: !wikipedia.answer, pictureUri };
+    return {
+      total: wikipedia.answer?.total ?? lastVolume,
+      atLeast: !wikipedia.answer?.total,
+      wikipediaUrl: wikipedia.answer?.url ?? null,
+      pictureUri,
+    };
   };
 }
 

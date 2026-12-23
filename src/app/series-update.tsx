@@ -19,7 +19,7 @@ export default function SeriesUpdateScreen() {
       onTotal(series.length);
       await updateSeries(
         series,
-        { findSeries: seriesLookup, setTotal: catalog.setSeriesTotal, addPicture: catalog.addSeriesPicture },
+        { findSeries: seriesLookup, saveFacts: catalog.setSeriesFacts, addPicture: catalog.addSeriesPicture },
         onReport,
         isStopped,
       );
@@ -34,8 +34,8 @@ export default function SeriesUpdateScreen() {
         const known = reports.filter(({ total }) => total !== null).length;
         return `nombre d’albums trouvé pour ${known}`;
       }}
-      describe={({ total, picture, error }) => {
-        const count = total === null ? 'Nombre d’albums inconnu' : `${total} album${total > 1 ? 's' : ''}`;
+      describe={({ total, manual, picture, error }) => {
+        const count = total === null ? 'Nombre d’albums inconnu' : `${total} album${total > 1 ? 's' : ''}${manual ? ' (corrigé à la main)' : ''}`;
         const text = `${count}, ${PICTURES[picture]}`;
         return error
           ? { text: total === null ? `Échec : ${error}` : `${text}. Échec : ${error}`, tone: 'danger' }

@@ -44,9 +44,10 @@ Tous validés. Contexte de A1 : téléphone Android Oppo Reno disponible, pas de
 | **A15** | Chercher ailleurs quand la BnF et Open Library ne suffisent pas ? (23 décembre 2026) | Oui : Google Livres pour les fiches, adresse d'image d'Amazon en dernier recours pour les couvertures. Seul l'ISBN est envoyé |
 | **A16** | Compléter les couvertures en une fois ? (23 décembre 2026) | Oui : bouton dans les Paramètres, compte rendu livre par livre. Les livres sans ISBN sont signalés, pas cherchés |
 | **A17** | Illustrer les séries et montrer la part possédée ? (23 décembre 2026) | Oui : bouton « Mettre à jour les séries » dans les Paramètres. Vignette modifiable à la main, nombre d'albums trouvé en ligne, barre de progression dans la liste |
+| **A18** | Noter les livres dès la phase 2 ? (23 décembre 2026) | Oui : 0 à 5 étoiles entières sur la fiche, indépendantes des lectures. Remplace les demi-étoiles du cahier des charges et la note par lecture |
+| **A19** | Réglages de la collection et des séries (23 décembre 2026) | Grille de 2 à 5 colonnes, tri par série avec les livres sans série à la fin, nombre d'albums corrigeable, lien vers Wikipédia |
 
-Choix faits sans attendre, à contester si besoin : la note affichée est celle de la dernière
-lecture notée ; une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un
+Choix faits sans attendre, à contester si besoin : une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un
 tome « publié » ; « abandonné » signifie que la publication est arrêtée.
 
 **Portée de A9.** Cette décision remplace les champs détaillés de `specification.md` (type, genre,

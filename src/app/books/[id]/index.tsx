@@ -6,6 +6,7 @@ import { useContainer } from '@/bootstrap/AppProvider';
 import { CoverImage } from '@/components/CoverImage';
 import { Body, Button, Card, Screen } from '@/components/ui';
 import { seriesLabel } from '@/features/catalog/series';
+import { RatingStars } from '@/features/catalog/ui/RatingStars';
 import { useQuery } from '@/hooks/useQuery';
 import { errorMessage } from '@/utils/errors';
 
@@ -36,6 +37,13 @@ export default function BookScreen() {
       Alert.alert('Suppression impossible', errorMessage(cause));
     }
   };
+  const rate = async (rating: number | null) => {
+    try {
+      await catalog.setRating(id, rating);
+    } catch (cause) {
+      Alert.alert('Note non enregistrée', errorMessage(cause));
+    }
+  };
   const confirmRemoval = () =>
     Alert.alert('Supprimer ce livre ?', 'Cette action est définitive.', [
       { text: 'Annuler', style: 'cancel' },
@@ -61,6 +69,7 @@ export default function BookScreen() {
           {book.isbn ? <Body tone="muted">ISBN {book.isbn}</Body> : null}
         </View>
       </View>
+      <RatingStars rating={book.rating} onRate={rate} />
       {book.summary ? (
         <Card title="Résumé">
           <Body>{book.summary}</Body>

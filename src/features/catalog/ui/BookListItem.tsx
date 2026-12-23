@@ -5,10 +5,12 @@ import { useTheme } from '@/components/theme';
 import { Body } from '@/components/ui';
 import type { CollectionItem } from '@/types/catalog';
 
+import { ratingLabel, starsText } from '../rating';
 import { seriesLabel } from '../series';
 
 export const describe = (item: CollectionItem) =>
-  [item.title, seriesLabel(item), item.authors, item.publisher, item.year].filter(Boolean).join(', ');
+  [item.title, seriesLabel(item), item.authors, item.publisher, item.year].filter(Boolean).join(', ') +
+  (item.rating === null ? '' : `, ${ratingLabel(item.rating)}`);
 
 export function BookListItem({ item, onPress }: { item: CollectionItem; onPress: () => void }) {
   const theme = useTheme();
@@ -23,6 +25,7 @@ export function BookListItem({ item, onPress }: { item: CollectionItem; onPress:
         <Body strong>{item.title}</Body>
         {item.series ? <Body>{seriesLabel(item)}</Body> : null}
         {item.authors ? <Body>{item.authors}</Body> : null}
+        {item.rating === null ? null : <Body>{starsText(item.rating)}</Body>}
         {item.publisher || item.year ? <Body tone="muted">{[item.publisher, item.year].filter(Boolean).join(', ')}</Body> : null}
       </View>
     </Pressable>
