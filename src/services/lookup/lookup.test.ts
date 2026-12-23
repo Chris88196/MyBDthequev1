@@ -3,10 +3,12 @@ import { join } from 'node:path';
 
 import { parseBnf, toVolume } from './bnf';
 import { createBookLookup } from './bookLookup';
+import { parseGoogle } from './googleBooks';
 import { parseOpenLibrary } from './openLibrary';
 
 /** Réponses réelles de la BnF, enregistrées le 23 décembre 2026. */
 const bnf = (name: string) => readFileSync(join(__dirname, '../../../test/fixtures', `bnf-${name}.xml`), 'utf8');
+const google = (name: string) => readFileSync(join(__dirname, '../../../test/fixtures', `google-${name}.xml`), 'utf8');
 const openLibrary = (details: object) => JSON.stringify({ 'ISBN:x': { details } });
 const aldebaran = {
   title: 'La catastrophe', series: ["Les Mondes d'Aldébaran (1)"], authors: [{ name: 'Léo' }], publishers: ['Dargaud'],
@@ -40,11 +42,22 @@ it('lit Open Library', () => {
   expect(parseOpenLibrary({})).toBeNull();
 });
 
-function setup(answers: { bnf: string | Error; openLibrary: string | Error }, covers: string[] = []) {
+it('lit Google Livres, seulement si l’ISBN est le bon', () => {
+  expect(parseGoogle(google('9782756066455'), '9782756066455')).toEqual({
+    title: 'Le marché des coccinelles', series: null, volume: null, authors: ['Louise Joor'], publisher: null, year: 2016,
+    summary: expect.stringMatching(/^Initiée par sa mère à la fonction d'appeleur/), coverUrls: [],
+  });
+  expect(parseGoogle(google('9782505115472'), '9782505115472')).toMatchObject({ series: 'Keroro', volume: 32, publisher: 'Kana', year: 2023 });
+  expect(parseGoogle(google('9782505115472'), '9782756066455')).toBeNull();
+  expect(parseGoogle(google('introuvable'), '9782999999990')).toBeNull();
+});
+
+function setup(answers: { bnf: string | Error; openLibrary: string | Error; google?: string | Error }, covers: string[] = []) {
   const tried: string[] = [];
   const lookup = createBookLookup({
     getText: async (url) => {
-      const answer = url.includes('bnf.fr') ? answers.bnf : answers.openLibrary;
+      const answer = url.includes('bnf.fr') ? answers.bnf
+        : url.includes('google') ? answers.google ?? google('introuvable') : answers.openLibrary;
       if (answer instanceof Error) throw answer;
       return answer;
     },
@@ -72,5 +85,23 @@ it('se contente d’une source quand l’autre est en panne', async () => {
 
 it('distingue un livre introuvable d’une panne', async () => {
   expect(await setup({ bnf: bnf('introuvable'), openLibrary: '{}' }).lookup('9782302090187')).toBeNull();
-  await expect(setup({ bnf: bnf('introuvable'), openLibrary: new Error('x') }).lookup('9782302090187')).rejects.toThrow('connexion');
+  const down = new Error('panne');
+  await expect(setup({ bnf: bnf('introuvable'), openLibrary: down }).lookup('9782302090187')).rejects.toThrow('n’a pas répondu');
+  await expect(setup({ bnf: down, openLibrary: down, google: down }).lookup('9782302090187')).rejects.toThrow('connexion');
+});
+
+it('passe par Google si la BnF ne trouve rien ou ne répond pas, et complète avec Open Library', async () => {
+  for (const answer of [bnf('introuvable'), new Error('panne')]) {
+    const { lookup } = setup({ bnf: answer, openLibrary: openLibrary(aldebaran), google: google('9782756066455') });
+    expect(await lookup('9782756066455')).toMatchObject({ book: { title: 'Le marché des coccinelles', publisher: 'Dargaud', year: 2016 } });
+  }
+});
+
+it('essaie Amazon en dernier pour la couverture, sauf pour un ISBN en 979', async () => {
+  const { lookup, tried } = setup({ bnf: bnf('9782205059250'), openLibrary: '{}' }, ['images/P/2205059254']);
+  expect((await lookup('9782205059250'))!.coverUri).toBe('file:///3.jpg');
+  expect(tried[2]).toContain('amazon');
+  const other = setup({ bnf: bnf('9782205059250'), openLibrary: '{}' });
+  expect((await other.lookup('9791041101207'))!.coverUri).toBeNull();
+  expect(other.tried.some((url) => url.includes('amazon'))).toBe(false);
 });

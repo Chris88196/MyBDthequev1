@@ -173,3 +173,25 @@ L'ISBN a été lu sur un dos de livre fabriqué pour l'essai, placé devant la c
 lecture, la photo n'était ni dans le cache ni dans la galerie. T-4 est couvert par les tests automatisés,
 T-6 n'a pas été essayé. Vitesse (T-8) : recherche 60 ms, tris 75 ms, 1 200 livres affichés 146 ms, séries
 197 ms. **L'Oppo reste à tester** : la phase 2 sera close après cet essai.
+
+Résultats sur l'Oppo Reno : ISBN lu sur certains livres seulement (T-2) ; photo absente de la galerie
+(T-3) ; remplacement conforme (T-7). Vitesse : recherche 151 ms, tris 138 ms, 1 200 livres affichés
+316 ms, séries 229 ms. Les deux derniers dépassent 200 ms : corrigé dans la 0.6.0.
+
+## 11. Liste de contrôle sur appareil, version 0.6.0
+
+| Id | Action | Attendu |
+|---|---|---|
+| U-1 | Installer par-dessus la version précédente | Livres déjà saisis conservés |
+| U-2 | Photographier les ISBN qui n'étaient pas lus | ISBN lu, avec ou sans code-barres |
+| U-3 | Chercher un livre auparavant introuvable | Fiche trouvée, ou message clair |
+| U-4 | Chercher un livre auparavant sans couverture | Couverture trouvée, sauf ISBN en 979 sans image |
+| U-5 | Fiche d'un livre : toucher la couverture, puis toucher de nouveau | Plein écran, puis retour à la fiche |
+| U-6 | Couverture en plein écran : bouton retour | Retour à la fiche, pas à la collection |
+| U-7 | Diagnostic → Mesurer la vitesse | « Objectif de 200 ms respecté » |
+
+Résultats sur émulateur Android 15 (x86_64) : U-1 (depuis la 0.5.0) et U-4 à U-7 conformes. U-2 : ancien ISBN
+sans le mot « ISBN », non lu par la 0.5.0, et code-barres sans chiffres lisibles, tous deux lus. U-3 est
+couvert par les tests automatisés. Vitesse, au pire de deux mesures : recherche 57 ms, tris 55 ms, séries
+188 ms. La ligne « 1 200 livres » mesure désormais la lecture de la page suivante (38 ms), seule à être faite
+pendant le défilement. **L'Oppo reste à tester.**

@@ -79,7 +79,7 @@ function toBook(record: any): FoundBook | null {
 
 const isPrinter = (name: string) => /^impr/i.test(name);
 /** Décode les caractères numériques et retire les marques de tri que la BnF place autour des articles. */
-const clean = (text: string) =>
+export const clean = (text: string) =>
   text
     .replace(/&#(x?)([0-9a-f]+);/gi, (_, hex: string, code: string) => String.fromCodePoint(parseInt(code, hex ? 16 : 10)))
     .replace(/[\u0080-\u009f]/g, '')

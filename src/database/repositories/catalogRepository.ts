@@ -242,16 +242,16 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     seriesBooks: (seriesId) =>
       readItems('WHERE se.series_id = ?', 'se.sort_order, d.titles, e.id', [seriesId]),
     async listSeries() {
-      const rows = await db.all<{ id: string; name: string; books: number; volumes: string }>(
+      const rows = await db.all<{ id: string; name: string; books: number; volumes: string | null }>(
         `SELECT s.id, s.name, count(*) AS books,
-           json_group_array(DISTINCT se.volume_number) FILTER (WHERE se.volume_number IS NOT NULL) AS volumes
+           group_concat(CAST(se.volume_number AS INTEGER)) AS volumes
          FROM series s JOIN series_entries se ON se.series_id = s.id JOIN edition_coverage ec ON ec.series_entry_id = se.id
          GROUP BY s.id`,
       );
       // SQLite ne classe pas les lettres accentuées comme en français.
       return rows
         .map(({ volumes, ...series }) => ({
-          series: { ...series, volumes: (JSON.parse(volumes) as number[]).sort((a, b) => a - b) },
+          series: { ...series, volumes: [...new Set((volumes?.split(',') ?? []).map(Number))].sort((a, b) => a - b) },
           key: normalizeText(series.name),
         }))
         .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))

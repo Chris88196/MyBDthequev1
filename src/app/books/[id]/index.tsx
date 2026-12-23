@@ -1,8 +1,9 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { useContainer } from '@/bootstrap/AppProvider';
+import { CoverViewer } from '@/components/CoverViewer';
 import { CoverImage } from '@/components/CoverImage';
 import { Body, Button, Card, Screen } from '@/components/ui';
 import { seriesLabel } from '@/features/catalog/series';
@@ -13,6 +14,7 @@ export default function BookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { catalog } = useContainer();
   const router = useRouter();
+  const [enlarged, setEnlarged] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const { data: book, error, loading } = useQuery(useCallback(() => catalog.get(id), [catalog, id]));
 
@@ -45,7 +47,13 @@ export default function BookScreen() {
     <Screen>
       <Stack.Screen options={{ title: book.title }} />
       <View style={styles.header}>
-        <CoverImage cover={book.cover} title={book.title} size="full" style={styles.cover} />
+        <Pressable
+          accessibilityRole="imagebutton"
+          accessibilityLabel="Agrandir la couverture"
+          disabled={!book.cover}
+          onPress={() => setEnlarged(true)}>
+          <CoverImage cover={book.cover} title={book.title} size="full" style={styles.cover} />
+        </Pressable>
         <View style={styles.facts}>
           <Body strong>{book.title}</Body>
           {book.series ? <Body>{seriesLabel(book)}</Body> : null}
@@ -54,6 +62,7 @@ export default function BookScreen() {
           {book.isbn ? <Body tone="muted">ISBN {book.isbn}</Body> : null}
         </View>
       </View>
+      {enlarged && book.cover ? <CoverViewer cover={book.cover} onClose={() => setEnlarged(false)} /> : null}
       {book.summary ? (
         <Card title="Résumé">
           <Body>{book.summary}</Body>

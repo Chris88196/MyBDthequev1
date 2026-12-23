@@ -72,8 +72,8 @@ export async function runCatalogBenchmark(db: SqlDriver, books: number, onProgre
   onProgress('Mesure');
   const repository = createCatalogRepository(db, () => '', () => AT);
   /** Comme l'écran Collection : la liste et le nombre de résultats. */
-  const page = (search: string, sort: CollectionQuery['sort'] = 'TITLE', limit = PAGE) => async () => {
-    const [items, total] = await Promise.all([repository.list({ search, sort }, 0, limit), repository.count(search)]);
+  const page = (search: string, sort: CollectionQuery['sort'] = 'TITLE', offset = 0) => async () => {
+    const [items, total] = await Promise.all([repository.list({ search, sort }, offset, PAGE), repository.count(search)]);
     if (!items.length || total < items.length) throw new Error(`Résultat inattendu pour « ${search} ».`);
   };
   const slowest = async (label: string, tasks: (() => Promise<unknown>)[]): Promise<CatalogTiming> => {
@@ -90,7 +90,7 @@ export async function runCatalogBenchmark(db: SqlDriver, books: number, onProgre
   return [
     await slowest('Recherche', ['f', 'foret', 'ame rouge', 'lefevre', 'editions', isbnOf(books - 1)].map((text) => page(text))),
     await slowest('Tris', (['TITLE', 'AUTHOR', 'YEAR', 'ADDED_AT'] as const).map((sort) => page('', sort))),
-    await slowest('Après 1 200 livres affichés', [page('', 'TITLE', 1200)]),
+    await slowest('Suite de la liste après 1 200 livres', [page('', 'TITLE', 1200)]),
     await slowest('Séries', [repository.listSeries]),
   ];
 }

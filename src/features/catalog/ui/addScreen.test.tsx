@@ -6,6 +6,7 @@ const mockPush = jest.fn();
 const mockCamera = jest.fn();
 const mockPermission = jest.fn();
 const mockRecognize = jest.fn();
+const mockScan = jest.fn();
 const mockDelete = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -13,7 +14,9 @@ jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: () => mockPermission(),
   launchCameraAsync: () => mockCamera(),
 }));
-jest.mock('@/services/ocr/textRecognition', () => ({ localTextRecognition: { recognize: (uri: string) => mockRecognize(uri) } }));
+jest.mock('@/services/ocr/textRecognition', () => ({
+  localTextRecognition: { recognize: (uri: string) => mockRecognize(uri), scanBarcodes: (uri: string) => mockScan(uri) },
+}));
 jest.mock('expo-file-system', () => ({
   File: class {
     exists = true;
@@ -29,6 +32,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   mockPermission.mockResolvedValue({ granted: true });
   mockCamera.mockResolvedValue({ canceled: false, assets: [{ uri: PHOTO }] });
+  mockScan.mockResolvedValue([]);
 });
 const photograph = async () => {
   await render(<AddScreen />);
@@ -41,6 +45,18 @@ it('lit l’ISBN, efface la photo puis ouvre la recherche', async () => {
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: '/books/new', params: { isbn: '9782800151557' } }));
   expect(mockRecognize).toHaveBeenCalledWith(PHOTO);
   expect(mockDelete.mock.calls).toEqual([[PHOTO]]);
+});
+
+it('préfère le code-barres, et lit le texte si le code-barres est illisible ou n’est pas celui d’un livre', async () => {
+  mockScan.mockResolvedValueOnce(['3017620422003', '9782800151557']);
+  await photograph();
+  await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
+  expect(mockRecognize).not.toHaveBeenCalled();
+  mockScan.mockRejectedValueOnce(new Error('panne'));
+  mockRecognize.mockResolvedValue([{ text: 'ISBN 2-205-05925-4' }]);
+  await fireEvent.press(screen.getByRole('button', { name: 'Photographier l’ISBN' }));
+  await waitFor(() => expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/books/new', params: { isbn: '2205059254' } }));
+  expect(mockDelete).toHaveBeenCalledTimes(2);
 });
 
 it('efface aussi la photo quand rien n’est lu ou que la lecture échoue', async () => {
