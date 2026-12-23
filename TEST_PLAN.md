@@ -211,3 +211,20 @@ Résultats sur émulateur Android 15 (x86_64) : V-2 à V-5 conformes ; V-5 essay
 sans couverture et un livre sans ISBN. V-1 : l'installation par-dessus la 0.6.0 n'a pas été essayée ; la base
 n'a pas changé. V-6 : ISBN lu sur 10 photos fabriquées sur 14, échec sur les 4 floues ou très pâles.
 **L'Oppo reste à tester.**
+
+## 13. Liste de contrôle sur appareil, version 0.8.0
+
+| Id | Action | Attendu |
+|---|---|---|
+| S-1 | Installer par-dessus la 0.7.0 | Version 0.8.0, livres et couvertures conservés |
+| S-2 | Paramètres → Mettre à jour les séries | Compte rendu par série : nombre d'albums et vignette |
+| S-3 | Onglet Séries | Vignette, barre et pourcentage d'albums possédés |
+| S-4 | Ouvrir une série → Changer la vignette | Nouvelle image, dans la série et dans la liste |
+| S-5 | Relancer la mise à jour | La vignette choisie en S-4 est gardée |
+| S-6 | Enregistrer un nouveau livre | « Ajouter un autre livre » en bas de la fiche |
+
+Résultats sur émulateur Android 15 (x86_64) : S-1 à S-6 conformes, avec trois livres saisis dans la 0.7.0 puis
+Blacksad (7 albums) et One Piece (115 albums). La recherche seule a aussi été essayée sur une douzaine d'autres séries : pour
+Gaston, dont la fiche Wikipédia détaille quatre éditions, l'application retient 19 albums au lieu de 24 environ.
+Ensuite, seul l'arrondi du pourcentage a changé (1 % au moins dès qu'un album est possédé) : couvert par les tests
+automatisés, non revu sur émulateur. **L'Oppo reste à tester.**

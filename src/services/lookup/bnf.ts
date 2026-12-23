@@ -1,5 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 
+import { parseIsbn } from '@/services/isbn/isbn';
+
 import type { FoundBook } from './types';
 
 interface Field {
@@ -23,20 +25,36 @@ export const bnfUrl = (isbn: string) =>
   'https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=unimarcXchange&maximumRecords=5' +
   `&query=${encodeURIComponent(`bib.fuzzyISBN adj "${isbn}"`)}`;
 
+/** Livres dont le titre ou la série contient ces mots. Au-delà de 100 notices, la BnF met plus de 30 secondes. */
+export const bnfSeriesUrl = (name: string) =>
+  'https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=unimarcXchange&maximumRecords=100' +
+  `&query=${encodeURIComponent(`bib.title all "${name.replace(/["\\]/g, ' ')}" and bib.doctype any "a"`)}`;
+
+/** Tomes numérotés d'une réponse de la BnF, toutes séries confondues. */
+export const parseBnfVolumes = (xml: string) =>
+  readRecords(xml).flatMap((record) => {
+    const book = toBook(record);
+    if (!book?.series || book.volume === null) return [];
+    const isbn = readFields(record).find((field) => field.tag === '010')?.values('a')[0];
+    return [{ series: book.series, volume: book.volume, isbn: isbn ? parseIsbn(isbn) : null, coverUrls: book.coverUrls }];
+  });
+
 /** Lit la réponse de la BnF et garde la notice la plus complète. */
 export function parseBnf(xml: string): FoundBook | null {
-  const records: any[] = parser.parse(xml)?.searchRetrieveResponse?.records?.record ?? [];
-  const books = records
-    .map((record) => record?.recordData?.record?.[0])
-    .filter(Boolean)
+  const books = readRecords(xml)
     .map(toBook)
     .filter((book): book is FoundBook => book !== null);
   const filled = (book: FoundBook) => Object.values(book).filter((value) => value !== null && String(value) !== '').length;
   return books.sort((a, b) => filled(b) - filled(a) || (b.year ?? 0) - (a.year ?? 0))[0] ?? null;
 }
 
-function toBook(record: any): FoundBook | null {
-  const fields: Field[] = (record.datafield ?? []).map((field: any) => ({
+const readRecords = (xml: string): any[] =>
+  (parser.parse(xml)?.searchRetrieveResponse?.records?.record ?? [])
+    .map((record: any) => record?.recordData?.record?.[0])
+    .filter(Boolean);
+
+const readFields = (record: any): Field[] =>
+  (record.datafield ?? []).map((field: any) => ({
     tag: field['@tag'],
     values: (code: string) =>
       (field.subfield ?? [])
@@ -44,6 +62,9 @@ function toBook(record: any): FoundBook | null {
         .map((sub: any) => clean(typeof sub === 'string' ? sub : sub['#text'] ?? ''))
         .filter(Boolean),
   }));
+
+function toBook(record: any): FoundBook | null {
+  const fields = readFields(record);
   const all = (...tags: string[]) => fields.filter((field) => tags.includes(field.tag));
   const value = (field: Field | undefined, code: string) => field?.values(code)[0] ?? null;
 

@@ -35,6 +35,7 @@ export default function RootLayout() {
           <Stack.Screen name="series/[id]" options={{ title: '' }} />
           <Stack.Screen name="cover" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="covers" options={{ title: 'Couvertures manquantes' }} />
+          <Stack.Screen name="series-update" options={{ title: 'Mise à jour des séries' }} />
           <Stack.Screen name="diagnostic/index" options={{ title: 'Diagnostic' }} />
         </Stack>
       </AppProvider>

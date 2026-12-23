@@ -1,12 +1,11 @@
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { useContainer } from '@/bootstrap/AppProvider';
 import { Body, Button, Card } from '@/components/ui';
-import { takePhoto } from '@/services/images/camera';
+import { pickImage, takePhoto } from '@/services/images/camera';
 import type { CoverChange, ImageRef } from '@/types/catalog';
 import { errorMessage } from '@/utils/errors';
 
@@ -25,10 +24,7 @@ export function CoverPicker({ current, change, onChange }: Props) {
   const pick = async (source: 'camera' | 'library') => {
     setError(null);
     try {
-      const picked =
-        source === 'camera'
-          ? await takePhoto()
-          : (await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] })).assets?.[0]?.uri;
+      const picked = await (source === 'camera' ? takePhoto() : pickImage());
       if (picked) onChange({ kind: 'replace', uri: picked });
     } catch (cause) {
       setError(errorMessage(cause));

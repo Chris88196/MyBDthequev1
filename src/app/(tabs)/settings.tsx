@@ -48,6 +48,13 @@ export default function SettingsScreen() {
         <Body tone="muted">Cherche sur internet la couverture des livres qui n’en ont pas. Seul leur ISBN est envoyé.</Body>
         <Button label="Chercher les couvertures manquantes" onPress={() => router.push('/covers')} />
       </Card>
+      <Card title="Séries">
+        <Body tone="muted">
+          Cherche sur internet une vignette et le nombre d’albums de chaque série. Seuls son nom et l’ISBN de ses premiers tomes sont
+          envoyés. Une vignette déjà présente est gardée.
+        </Body>
+        <Button label="Mettre à jour les séries" onPress={() => router.push('/series-update')} />
+      </Card>
       <Card title="Application">
         <Body>Version {Constants.expoConfig?.version ?? 'inconnue'}</Body>
         <Button label="Diagnostic et prototypes" onPress={() => router.push('/diagnostic')} />

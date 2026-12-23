@@ -18,7 +18,8 @@ export interface CatalogRepository {
   isWithoutCover(tx: Tx, id: string): Promise<boolean>;
   setCover(tx: Tx, id: string, coverId: string | null): Promise<void>;
   delete(tx: Tx, id: string): Promise<void>;
-  deleteUnusedNames(tx: Tx): Promise<void>;
+  /** Renvoie les vignettes des séries supprimées : leur ligne est effacée, pas leur fichier. */
+  deleteUnusedNames(tx: Tx): Promise<ImageRef[]>;
   /** Prêts, lectures ou souhaits qui interdisent la suppression. */
   hasPersonalData(tx: Tx, id: string): Promise<boolean>;
   get(id: string): Promise<Book | null>;
@@ -29,6 +30,10 @@ export interface CatalogRepository {
   listSeries(): Promise<SeriesSummary[]>;
   /** Livres d'une série, par numéro de tome puis hors-séries. */
   seriesBooks(seriesId: string): Promise<CollectionItem[]>;
+  /** Vignette actuelle ; échoue si la série n'existe plus. */
+  seriesPicture(tx: Tx, seriesId: string): Promise<ImageRef | null>;
+  setSeriesPicture(tx: Tx, seriesId: string, imageId: string): Promise<void>;
+  setSeriesTotal(tx: Tx, seriesId: string, total: number): Promise<void>;
   suggest(kind: 'authors' | 'publishers' | 'series', text: string): Promise<string[]>;
 }
 
@@ -202,12 +207,18 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
         `DELETE FROM series_entries WHERE work_id IS NULL AND source_id IS NULL
            AND id NOT IN (SELECT series_entry_id FROM edition_coverage)`,
       );
-      await tx.run('DELETE FROM series WHERE is_followed = 0 AND id NOT IN (SELECT series_id FROM series_entries)');
+      const unusedSeries = 'is_followed = 0 AND id NOT IN (SELECT series_id FROM series_entries)';
+      const pictures = await tx.all<ImageRef>(
+        `SELECT id, relative_path AS relativePath FROM images WHERE id IN (SELECT image_id FROM series WHERE ${unusedSeries})`,
+      );
+      await tx.run(`DELETE FROM series WHERE ${unusedSeries}`);
+      for (const { id } of pictures) await tx.run('DELETE FROM images WHERE id = ?', [id]);
       await tx.run('DELETE FROM authors WHERE id NOT IN (SELECT author_id FROM work_authors)');
       await tx.run(
         `DELETE FROM publishers WHERE website IS NULL
            AND id NOT IN (SELECT publisher_id FROM editions WHERE publisher_id IS NOT NULL)`,
       );
+      return pictures;
     },
     async hasPersonalData(tx, id) {
       const row = await first<{ found: number }>(
@@ -252,20 +263,50 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     seriesBooks: (seriesId) =>
       readItems('WHERE se.series_id = ?', 'se.sort_order, d.titles, e.id', [seriesId]),
     async listSeries() {
-      const rows = await db.all<{ id: string; name: string; books: number; volumes: string | null }>(
-        `SELECT s.id, s.name, count(*) AS books,
-           group_concat(CAST(se.volume_number AS INTEGER)) AS volumes
-         FROM series s JOIN series_entries se ON se.series_id = s.id JOIN edition_coverage ec ON ec.series_entry_id = se.id
-         GROUP BY s.id`,
+      const rows = await db.all<{
+        id: string; name: string; books: number; volumes: string | null; total: number | null;
+        pictureId: string | null; picturePath: string | null; coverId: string | null; coverPath: string | null;
+      }>(
+        `SELECT s.*, p.relative_path AS picturePath, c.id AS coverId, c.relative_path AS coverPath
+         FROM (SELECT s.id, s.name, s.total_volumes AS total, s.image_id AS pictureId, count(*) AS books,
+             group_concat(CAST(se.volume_number AS INTEGER)) AS volumes
+           FROM series s JOIN series_entries se ON se.series_id = s.id JOIN edition_coverage ec ON ec.series_entry_id = se.id
+           GROUP BY s.id) s
+         LEFT JOIN images p ON p.id = s.pictureId
+         LEFT JOIN images c ON c.id = (SELECT e.cover_image_id FROM series_entries se
+           JOIN edition_coverage ec ON ec.series_entry_id = se.id JOIN editions e ON e.id = ec.edition_id
+           WHERE se.series_id = s.id AND e.cover_image_id IS NOT NULL ORDER BY se.sort_order, e.id LIMIT 1)`,
       );
       // SQLite ne classe pas les lettres accentuées comme en français.
       return rows
-        .map(({ volumes, ...series }) => ({
-          series: { ...series, volumes: [...new Set((volumes?.split(',') ?? []).map(Number))].sort((a, b) => a - b) },
-          key: normalizeText(series.name),
-        }))
+        .map(({ volumes, pictureId, picturePath, coverId, coverPath, ...series }) => {
+          const picture = toImageRef(pictureId, picturePath);
+          return {
+            series: {
+              ...series,
+              volumes: [...new Set((volumes?.split(',') ?? []).map(Number))].sort((a, b) => a - b),
+              picture,
+              cover: picture ?? toImageRef(coverId, coverPath),
+            },
+            key: normalizeText(series.name),
+          };
+        })
         .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
         .map(({ series }) => series);
+    },
+    async seriesPicture(tx, seriesId) {
+      const row = await first<{ id: string | null; path: string | null }>(
+        tx, 'SELECT i.id, i.relative_path AS path FROM series s LEFT JOIN images i ON i.id = s.image_id WHERE s.id = ?', [seriesId],
+      );
+      if (!row) throw new Error("Cette série n'existe plus.");
+      return toImageRef(row.id, row.path);
+    },
+    async setSeriesPicture(tx, seriesId, imageId) {
+      await tx.run('UPDATE series SET image_id = ?, updated_at = ? WHERE id = ?', [imageId, now(), seriesId]);
+    },
+    async setSeriesTotal(tx, seriesId, total) {
+      const at = now();
+      await tx.run('UPDATE series SET total_volumes = ?, last_checked_at = ?, updated_at = ? WHERE id = ?', [total, at, at, seriesId]);
     },
     async count(search) {
       const { where, params } = filter(search);

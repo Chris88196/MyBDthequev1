@@ -1,14 +1,14 @@
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
-import { File, Paths } from 'expo-file-system';
+import { File, FileMode, Paths } from 'expo-file-system';
 
 const TIMEOUT_MS = 10_000;
 const headers = { 'User-Agent': `Bulleo/${Constants.expoConfig?.version ?? '0'}` };
 
 /** Le délai couvre toute la réponse, pas seulement son début. */
-async function withTimeout<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T> {
+async function withTimeout<T>(task: (signal: AbortSignal) => Promise<T>, timeout = TIMEOUT_MS): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
     return await task(controller.signal);
   } finally {
@@ -21,22 +21,34 @@ const QUICK_FAILURE_MS = 3000;
 /** En dessous, ce n'est pas une couverture : certains sites répondent par une image d'un pixel. */
 const MIN_COVER_BYTES = 1000;
 
-const fetchText = (url: string) =>
+const fetchText = (url: string, timeout?: number) =>
   withTimeout(async (signal) => {
     const response = await fetch(url, { headers, signal });
     if (!response.ok) throw new Error(`Réponse ${response.status}`);
     return response.text();
-  });
+  }, timeout);
 
 /** Second essai après un refus passager. Pas après un long silence : l'attente doublerait pour rien. */
-export const getText = (url: string) => {
+export const getText = (url: string, timeout?: number) => {
   const start = Date.now();
-  return fetchText(url).catch(async (cause) => {
+  return fetchText(url, timeout).catch(async (cause) => {
     if (Date.now() - start > QUICK_FAILURE_MS) throw cause;
     await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
-    return fetchText(url);
+    return fetchText(url, timeout);
   });
 };
+
+/** JPEG, PNG ou WebP. La BnF envoie parfois un TIFF, qu'Android ne sait pas lire. */
+async function isReadableImage(file: File): Promise<boolean> {
+  const handle = file.open(FileMode.ReadOnly);
+  try {
+    const [a, b, c, d] = await handle.readBytes(4);
+    const start = [a, b, c, d].map((byte) => (byte ?? 0).toString(16).padStart(2, '0')).join('');
+    return start.startsWith('ffd8ff') || start === '89504e47' || start === '52494646';
+  } finally {
+    handle.close();
+  }
+}
 
 export const downloadToCache = (url: string) =>
   withTimeout(async (signal) => {
@@ -44,6 +56,10 @@ export const downloadToCache = (url: string) =>
     if ((file.size ?? 0) < MIN_COVER_BYTES) {
       file.delete();
       throw new Error('Pas de couverture');
+    }
+    if (!(await isReadableImage(file))) {
+      file.delete();
+      throw new Error('Format d’image illisible');
     }
     return file.uri;
   });

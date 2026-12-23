@@ -303,6 +303,18 @@ Google est interrogé à une seconde adresse si la première refuse (0.7.0).
 un par un et rend compte de chacun. Elle ne remplace jamais une couverture existante et s'arrête quand on
 quitte l'écran.
 
+**Mise à jour des séries** (0.8.0, `seriesLookup.ts`) : lancée depuis les Paramètres, série par série.
+- *Nombre d'albums* : fiche de l'article de Wikipédia en français qui porte exactement le nom de la série, à
+  l'article près (« Une aventure d'Astérix » = « Astérix »). À défaut, plus grand tome connu de la BnF, qui peut
+  être en retard : ce nombre ne fait jamais baisser celui déjà enregistré.
+- *Vignette* : couverture du premier tome qui en a une (BnF, Open Library, Amazon), puis photo de Wikipédia. Sans
+  vignette, l'application montre la couverture du premier livre possédé. Une vignette existante est toujours gardée.
+- *Limites mesurées le 23 décembre 2026* : Wikipédia refuse les demandes trop rapprochées (erreur 429) ; la BnF met
+  de 3 à plus de 30 secondes pour 100 notices. Elle n'est donc interrogée que s'il manque quelque chose. Relancer
+  la mise à jour complète ce qui a manqué.
+
+Une image reçue n'est gardée que si c'est un JPEG, un PNG ou un WebP : la BnF envoie parfois un TIFF.
+
 Seuls un ISBN, un titre, un auteur, un éditeur ou un identifiant de série sont envoyés.
 L'en-tête `User-Agent` nomme l'application sans coordonnées personnelles.
 

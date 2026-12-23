@@ -13,6 +13,7 @@ import { clearTemporaryPhotos } from '@/services/images/camera';
 import { createLibraryFiles, createThumbnailCache, expoImageProcessor } from '@/services/images/expoImages';
 import { createImageStorage } from '@/services/images/imageStorage';
 import { createBookLookup } from '@/services/lookup/bookLookup';
+import { createSeriesLookup } from '@/services/lookup/seriesLookup';
 import { downloadToCache, getText } from '@/services/lookup/network';
 import { locateActiveLibrary, toNativePath } from '@/services/library/libraryLocator';
 import { createChangeSignal } from '@/utils/changeSignal';
@@ -60,6 +61,7 @@ export async function createContainer() {
     changes,
     catalog,
     lookup: createBookLookup({ getText, download: downloadToCache }),
+    seriesLookup: createSeriesLookup({ getText, download: downloadToCache }),
     images,
     recentImages: (limit: number) => imageRepository.listRecent(limit),
     settings: {

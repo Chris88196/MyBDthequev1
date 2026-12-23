@@ -1,7 +1,7 @@
 import { parseIsbn, toIsbn10, toIsbn13 } from '@/services/isbn/isbn';
 
 import { bookSchema, bookToForm, emptyBook } from './schemas';
-import { missingVolumes } from './series';
+import { missingVolumes, seriesProgress } from './series';
 
 it('reconnaît les ISBN et contrôle leur clé', () => {
   expect(parseIsbn('978-2-205-05925-0')).toBe('9782205059250');
@@ -32,4 +32,15 @@ it('résume les tomes manquants', () => {
   expect(missingVolumes([0, 1, 2])).toBe('');
   expect(missingVolumes([9, 1, 3, 3, 6])).toBe('2, 4, 5, 7, 8');
   expect(missingVolumes([5, 7])).toBe('1 à 4, 6');
+  expect(missingVolumes([1, 3], 7)).toBe('2, 4 à 7');
+  expect(missingVolumes([1, 2], 2)).toBe('');
+  expect(missingVolumes([1, 2, 3], 2)).toBe('');
+});
+
+it('calcule la part des albums possédés', () => {
+  expect(seriesProgress({ volumes: [1, 3], total: null })).toBeNull();
+  expect(seriesProgress({ volumes: [0, 1, 3], total: 7 })).toEqual({ owned: 2, total: 7, percent: 28 });
+  expect(seriesProgress({ volumes: [1], total: 115 })).toMatchObject({ percent: 1 });
+  expect(seriesProgress({ volumes: [], total: 7 })).toEqual({ owned: 0, total: 7, percent: 0 });
+  expect(seriesProgress({ volumes: [1, 2, 3], total: 2 })).toEqual({ owned: 3, total: 3, percent: 100 });
 });

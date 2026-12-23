@@ -17,19 +17,20 @@ export type BookLookup = ReturnType<typeof createBookLookup>;
 
 const OFFLINE = 'Recherche impossible : vérifiez la connexion à internet, puis réessayez.';
 
+/** Télécharge la première image disponible ; null s'il n'y en a aucune. */
+export async function firstCover(download: Dependencies['download'], urls: string[]): Promise<string | null> {
+  for (const url of urls) {
+    try {
+      return await download(url);
+    } catch {
+      // Pas de couverture à cette adresse : on essaie la suivante.
+    }
+  }
+  return null;
+}
+
 /** Cherche un livre par ISBN. La BnF est prioritaire, Google la remplace, Open Library complète. Seul l'ISBN est envoyé. */
 export function createBookLookup({ getText, download }: Dependencies) {
-  async function firstCover(urls: string[]): Promise<string | null> {
-    for (const url of urls) {
-      try {
-        return await download(url);
-      } catch {
-        // Pas de couverture à cette adresse : on essaie la suivante.
-      }
-    }
-    return null;
-  }
-
   const askCatalogs = (isbn13: string) =>
     Promise.all([
       ask(getText(bnfUrl(isbn13)).then(parseBnf)),
@@ -38,7 +39,7 @@ export function createBookLookup({ getText, download }: Dependencies) {
   const askGoogle = (isbn13: string) =>
     ask(getText(googleUrl(isbn13)).catch(() => getText(googleBackupUrl(isbn13))).then((body) => parseGoogle(body, isbn13)));
   const downloadCover = (isbn13: string, books: FoundBook[]) =>
-    firstCover([...new Set([
+    firstCover(download, [...new Set([
       ...books.flatMap((book) => book.coverUrls), openLibraryCover('isbn', isbn13), ...amazonCovers(isbn13),
     ])]);
 

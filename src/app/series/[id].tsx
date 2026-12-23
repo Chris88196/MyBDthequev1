@@ -1,27 +1,70 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { useContainer } from '@/bootstrap/AppProvider';
-import { Body, Screen } from '@/components/ui';
+import { CoverImage } from '@/components/CoverImage';
+import { Body, Button, Screen } from '@/components/ui';
 import { missingVolumes } from '@/features/catalog/series';
 import { BookListItem } from '@/features/catalog/ui/BookListItem';
+import { SeriesProgress } from '@/features/catalog/ui/SeriesProgress';
 import { useQuery } from '@/hooks/useQuery';
+import { pickImage, takePhoto } from '@/services/images/camera';
+import { errorMessage } from '@/utils/errors';
 
 export default function SeriesBooksScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { catalog } = useContainer();
   const router = useRouter();
-  const { data: books, error } = useQuery(useCallback(() => catalog.seriesBooks(id), [catalog, id]));
-  const missing = missingVolumes((books ?? []).flatMap((book) => (book.volume === null ? [] : [book.volume])));
+  const [saving, setSaving] = useState(false);
+  const { data, error } = useQuery(
+    useCallback(async () => ({ series: await catalog.getSeries(id), books: await catalog.seriesBooks(id) }), [catalog, id]),
+  );
+  const series = data?.series;
+  const missing = series ? missingVolumes(series.volumes, series.total) : '';
+
+  const replacePicture = async (pick: () => Promise<string | null>) => {
+    setSaving(true);
+    try {
+      const uri = await pick();
+      if (uri) await catalog.replaceSeriesPicture(id, uri);
+    } catch (cause) {
+      Alert.alert('Vignette non modifiée', errorMessage(cause));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const choosePicture = () =>
+    Alert.alert('Changer la vignette', undefined, [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Prendre une photo', onPress: () => replacePicture(takePhoto) },
+      { text: 'Choisir une image', onPress: () => replacePicture(pickImage) },
+    ], { cancelable: true });
+
   return (
     <Screen>
-      <Stack.Screen options={{ title: books?.[0]?.series ?? '' }} />
+      <Stack.Screen options={{ title: series?.name ?? '' }} />
       {error ? <Body tone="danger">{error}</Body> : null}
-      {books?.length === 0 ? <Body>Cette série n’a plus de livre.</Body> : null}
-      {missing ? <Body>Manque : {missing}</Body> : null}
-      {books?.map((book) => (
+      {data && !series ? <Body>Cette série n’a plus de livre.</Body> : null}
+      {series ? (
+        <View style={styles.header}>
+          <CoverImage cover={series.cover} title={series.name} style={styles.picture} />
+          <View style={styles.facts}>
+            <SeriesProgress series={series} />
+            {missing ? <Body>Manque : {missing}</Body> : null}
+            <Button label="Changer la vignette" selected={false} busy={saving} onPress={choosePicture} />
+          </View>
+        </View>
+      ) : null}
+      {data?.books.map((book) => (
         <BookListItem key={book.id} item={book} onPress={() => router.push({ pathname: '/books/[id]', params: { id: book.id } })} />
       ))}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', gap: 16 },
+  picture: { width: 110 },
+  facts: { flex: 1, gap: 8 },
+});

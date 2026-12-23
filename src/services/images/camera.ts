@@ -10,6 +10,10 @@ export async function takePhoto(): Promise<string | null> {
   return result.assets?.[0]?.uri ?? null;
 }
 
+/** Ouvre la galerie ; null si l'on annule. */
+export const pickImage = async (): Promise<string | null> =>
+  (await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] })).assets?.[0]?.uri ?? null;
+
 /** Au démarrage : efface les photos restées dans le cache si Android a fermé l'application pendant la prise de vue. */
 export function clearTemporaryPhotos(): void {
   try {

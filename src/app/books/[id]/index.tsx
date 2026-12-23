@@ -61,7 +61,6 @@ export default function BookScreen() {
           {book.isbn ? <Body tone="muted">ISBN {book.isbn}</Body> : null}
         </View>
       </View>
-      {added ? <Button label="Ajouter un autre livre" onPress={() => router.dismissTo('/add')} /> : null}
       {book.summary ? (
         <Card title="Résumé">
           <Body>{book.summary}</Body>
@@ -69,6 +68,7 @@ export default function BookScreen() {
       ) : null}
       <Button label="Modifier" selected={!added} onPress={() => router.push({ pathname: '/books/[id]/edit', params: { id } })} />
       <Button label="Supprimer" tone="danger" selected={false} disabled={deleting} onPress={confirmRemoval} />
+      {added ? <Button label="Ajouter un autre livre" onPress={() => router.dismissTo('/add')} /> : null}
     </Screen>
   );
 }

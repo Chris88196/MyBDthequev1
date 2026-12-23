@@ -52,4 +52,10 @@ export interface SeriesSummary {
   books: number;
   /** Tomes possédés, dans l'ordre et sans doublon. */
   volumes: number[];
+  /** Nombre d'albums parus, trouvé en ligne ; null s'il est inconnu. */
+  total: number | null;
+  /** Vignette propre à la série, trouvée en ligne ou choisie à la main. */
+  picture: ImageRef | null;
+  /** Image à afficher : la vignette, à défaut la couverture du premier livre possédé qui en a une. */
+  cover: ImageRef | null;
 }

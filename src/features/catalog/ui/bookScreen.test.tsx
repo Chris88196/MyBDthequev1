@@ -42,6 +42,8 @@ it('propose un autre ajout seulement après un enregistrement', async () => {
   await unmount();
   mockParams = { id: 'a', added: 'oui' };
   await render(<BookScreen />);
-  await fireEvent.press(await screen.findByText('Ajouter un autre livre'));
+  await screen.findByText('Ajouter un autre livre');
+  expect(screen.getAllByRole('button').at(-1)).toHaveTextContent('Ajouter un autre livre');
+  await fireEvent.press(screen.getByText('Ajouter un autre livre'));
   expect(mockRouter.dismissTo).toHaveBeenCalledWith('/add');
 });
