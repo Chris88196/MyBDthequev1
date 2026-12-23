@@ -5,6 +5,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { useContainer } from '@/bootstrap/AppProvider';
 import { CoverImage } from '@/components/CoverImage';
 import { Body, Button, Card, Screen } from '@/components/ui';
+import { seriesLabel } from '@/features/catalog/series';
 import { useQuery } from '@/hooks/useQuery';
 import { errorMessage } from '@/utils/errors';
 
@@ -47,6 +48,7 @@ export default function BookScreen() {
         <CoverImage cover={book.cover} title={book.title} size="full" style={styles.cover} />
         <View style={styles.facts}>
           <Body strong>{book.title}</Body>
+          {book.series ? <Body>{seriesLabel(book)}</Body> : null}
           {book.authors.length ? <Body>{book.authors.join(', ')}</Body> : null}
           {book.publisher || book.year ? <Body>{[book.publisher, book.year].filter(Boolean).join(', ')}</Body> : null}
           {book.isbn ? <Body tone="muted">ISBN {book.isbn}</Body> : null}

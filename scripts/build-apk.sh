@@ -16,7 +16,7 @@ npx expo prebuild --platform android --no-install
 mkdir -p dist
 version=$(node -p "require('./app.json').expo.version")
 suffix=$([ "$abi" = arm64-v8a ] || echo "-$abi")
-apk="dist/ma-bibliotheque-$version$suffix.apk"
+apk="dist/bulleo-$version$suffix.apk"
 # Le mot de passe est lu dans un fichier : il n'apparaît ni dans les commandes ni dans les journaux.
 "$tools/apksigner" sign --ks "$keys/ma-bibliotheque.p12" --ks-pass "file:$keys/mot-de-passe.txt" \
   --out "$apk" android/app/build/outputs/apk/release/app-release.apk

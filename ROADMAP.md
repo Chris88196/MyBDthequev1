@@ -36,6 +36,9 @@ Tous validés. Contexte de A1 : téléphone Android Oppo Reno disponible, pas de
 | **A7** | Avancer la sauvegarde complète après la phase 3 ? | Oui |
 | **A8** | Compter les hors-séries dans les manquants ? | Non, compteur séparé |
 | **A9** | Quelles informations saisir pour un livre ? (23 décembre 2026, après essai de la 0.2.0) | Titre, auteur, éditeur, année, ISBN, résumé, et une photo de couverture facultative. Rien d'autre |
+| **A10** | Quelles informations pour une série ? (23 décembre 2026) | Son nom et le numéro de tome, saisis dans la fiche du livre. Les tomes manquants sont déduits des numéros possédés |
+| **A11** | Avancer la recherche en ligne par ISBN ? (23 décembre 2026) | Oui, dès la phase 2 : BnF puis Open Library, couverture comprise |
+| **A12** | Nom de l'application (23 décembre 2026) | Bulleo. L'identifiant Android ne change pas, pour garder les données |
 
 Choix faits sans attendre, à contester si besoin : la note affichée est celle de la dernière
 lecture notée ; une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un

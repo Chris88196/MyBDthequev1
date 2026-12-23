@@ -18,7 +18,7 @@ it('modifie tous les champs et réutilise auteurs et éditeurs', async () => {
   const id = await catalog.create(book(), null);
   await catalog.create(book({ title: 'Autre', authors: ['juan diaz canales'], publisher: 'DARGAUD' }), null);
   expect([await count('authors'), await count('publishers')]).toEqual([2, 1]);
-  const changed = { title: 'Nouveau', authors: ['Hergé'], publisher: 'Casterman', year: 1950, isbn: '9782205059250', summary: 'Texte' };
+  const changed = { title: 'Nouveau', series: 'Tintin', volume: 3, authors: ['Hergé'], publisher: 'Casterman', year: 1950, isbn: '9782205059250', summary: 'Texte' };
   await catalog.update(id, changed, { kind: 'keep' });
   expect(await catalog.get(id)).toEqual({ ...changed, id, cover: null });
   expect(await search('herge')).toEqual(['Nouveau']);
@@ -53,8 +53,8 @@ it('remplace puis retire la couverture sans laisser de fichier', async () => {
 
 it('supprime un livre et tout ce qui en dépend', async () => {
   const { catalog, count, files } = await setupCatalog();
-  await catalog.delete(await catalog.create(book(), 'a'));
-  for (const table of ['works', 'editions', 'copies', 'images', 'authors', 'publishers', 'search_documents']) {
+  await catalog.delete(await catalog.create(book({ series: 'Blacksad', volume: 3 }), 'a'));
+  for (const table of ['works', 'editions', 'copies', 'images', 'authors', 'publishers', 'series', 'series_entries', 'search_documents']) {
     expect([table, await count(table)]).toEqual([table, 0]);
   }
   expect(files.size).toBe(0);
@@ -125,4 +125,30 @@ it('signale un ISBN déjà connu et propose les noms existants', async () => {
   expect(await catalog.findByIsbn('2205059254')).toEqual([{ id, title: 'Âme rouge' }]);
   expect(await catalog.suggest('authors', ' guar')).toEqual(['Juanjo Guarnido']);
   expect(await catalog.suggest('publishers', 'darg')).toEqual(['Dargaud']);
+});
+
+it('range les livres par série et suit les changements', async () => {
+  const { catalog, count, search } = await setupCatalog();
+  const add = (title: string, series: string | null, volume: number | null) => catalog.create(book({ title, series, volume }), null);
+  const third = await add('Âme rouge', 'Blacksad', 3);
+  await add('Quelque part', 'blacksad', 1);
+  await add('Quelque part, luxe', 'Blacksad', 1);
+  const extra = await add('Les dessous', 'Blacksad', null);
+  await add('Seul', null, null);
+  await add('Le lac', 'Élise', 0);
+  const [blacksad, elise] = await catalog.listSeries();
+  expect(blacksad).toMatchObject({ name: 'Blacksad', books: 4, volumes: [1, 3] });
+  expect(elise).toMatchObject({ name: 'Élise', books: 1, volumes: [0] });
+  expect((await catalog.seriesBooks(blacksad!.id)).map((item) => [item.title, item.volume])).toEqual([
+    ['Quelque part', 1], ['Quelque part, luxe', 1], ['Âme rouge', 3], ['Les dessous', null],
+  ]);
+  expect(await catalog.get(third)).toMatchObject({ series: 'Blacksad', volume: 3 });
+  expect(await search('blacksad 3')).toEqual(['Âme rouge']);
+
+  await catalog.update(third, book({ title: 'Âme rouge', series: 'Blacksad', volume: 4 }), { kind: 'keep' });
+  await catalog.update(extra, book({ title: 'Les dessous' }), { kind: 'keep' });
+  expect((await catalog.listSeries())[0]).toMatchObject({ books: 3, volumes: [1, 4] });
+  expect(await catalog.get(extra)).toMatchObject({ series: null, volume: null });
+  expect(await count('series_entries')).toBe(3);
+  expect(await catalog.suggest('series', 'eli')).toEqual(['Élise']);
 });

@@ -32,6 +32,7 @@ export default function RootLayout() {
           <Stack.Screen name="books/new" options={{ title: 'Nouveau livre' }} />
           <Stack.Screen name="books/[id]/index" options={{ title: '' }} />
           <Stack.Screen name="books/[id]/edit" options={{ title: 'Modifier le livre' }} />
+          <Stack.Screen name="series/[id]" options={{ title: '' }} />
           <Stack.Screen name="diagnostic/index" options={{ title: 'Diagnostic' }} />
         </Stack>
       </AppProvider>

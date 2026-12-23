@@ -14,21 +14,31 @@ const optional = <T>(parse: (text: string) => T | null, message: string) =>
     return value;
   });
 
-export const bookSchema = z.object({
+export const bookSchema = z
+  .object({
   title: z.string().trim().min(1, 'Le titre est obligatoire.').max(500, 'Titre trop long.'),
+  series: optionalText,
+  volume: optional((text) => (/^\d{1,4}$/.test(text) ? Number(text) : null), 'Tome attendu : un nombre, par exemple 3.'),
   authors: z.string().transform((text) => text.split(',').map((name) => name.trim()).filter(Boolean)),
   publisher: optionalText,
   year: optional((text) => (/^[12]\d{3}$/.test(text) ? Number(text) : null), 'Année attendue : 2006.'),
   isbn: optional(parseIsbn, 'ISBN incorrect : vérifiez les chiffres.'),
   summary: optionalText,
-});
+  })
+  .refine((book) => book.volume === null || book.series !== null, {
+    path: ['series'], message: 'Indiquez la série de ce tome.',
+  });
 
 export type BookFormValues = z.input<typeof bookSchema>;
 
-export const emptyBook: BookFormValues = { title: '', authors: '', publisher: '', year: '', isbn: '', summary: '' };
+export const emptyBook: BookFormValues = {
+  title: '', series: '', volume: '', authors: '', publisher: '', year: '', isbn: '', summary: '',
+};
 
 export const bookToForm = (book: BookInput): BookFormValues => ({
   title: book.title,
+  series: book.series ?? '',
+  volume: book.volume === null ? '' : String(book.volume),
   authors: book.authors.join(', '),
   publisher: book.publisher ?? '',
   year: book.year === null ? '' : String(book.year),

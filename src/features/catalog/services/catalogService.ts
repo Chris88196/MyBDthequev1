@@ -33,6 +33,8 @@ export function createCatalogService(deps: Dependencies) {
     suggest: repository.suggest,
     list: repository.list,
     count: repository.count,
+    listSeries: repository.listSeries,
+    seriesBooks: repository.seriesBooks,
 
     create: (book: BookInput, coverUri: string | null): Promise<string> =>
       write(coverUri, async (tx, coverId) => {

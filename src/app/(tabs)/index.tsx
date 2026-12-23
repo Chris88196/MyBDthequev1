@@ -8,6 +8,7 @@ import { CoverImage } from '@/components/CoverImage';
 import { Chip } from '@/components/form';
 import { useTheme } from '@/components/theme';
 import { Body, Button } from '@/components/ui';
+import { BookListItem, describe } from '@/features/catalog/ui/BookListItem';
 import { useCollection } from '@/features/catalog/ui/useCollection';
 import type { CollectionItem, CollectionQuery } from '@/types/catalog';
 
@@ -54,7 +55,7 @@ export default function CollectionScreen() {
       <View style={styles.searchBar}>
         <TextInput
           accessibilityLabel="Rechercher"
-          placeholder="Titre, auteur, éditeur, ISBN…"
+          placeholder="Titre, série, auteur, ISBN…"
           placeholderTextColor={theme.textMuted}
           value={text}
           onChangeText={setText}
@@ -116,15 +117,13 @@ export default function CollectionScreen() {
           layout === 'grid' ? (
             <GridItem item={item} width={(width - 32 - (columns - 1) * 12) / columns} onPress={() => open(item)} />
           ) : (
-            <ListItem item={item} onPress={() => open(item)} />
+            <BookListItem item={item} onPress={() => open(item)} />
           )
         }
       />
     </View>
   );
 }
-
-const describe = (item: CollectionItem) => [item.title, item.authors, item.publisher, item.year].filter(Boolean).join(', ');
 
 function GridItem({ item, width, onPress }: { item: CollectionItem; width: number; onPress: () => void }) {
   const theme = useTheme();
@@ -134,24 +133,6 @@ function GridItem({ item, width, onPress }: { item: CollectionItem; width: numbe
       <Text numberOfLines={2} style={[styles.gridTitle, { color: theme.text }]}>
         {item.title}
       </Text>
-    </Pressable>
-  );
-}
-
-function ListItem({ item, onPress }: { item: CollectionItem; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={describe(item)}
-      onPress={onPress}
-      style={[styles.listItem, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <CoverImage cover={item.cover} title="" style={styles.listCover} />
-      <View style={styles.listText}>
-        <Body strong>{item.title}</Body>
-        {item.authors ? <Body>{item.authors}</Body> : null}
-        {item.publisher || item.year ? <Body tone="muted">{[item.publisher, item.year].filter(Boolean).join(', ')}</Body> : null}
-      </View>
     </Pressable>
   );
 }
@@ -167,7 +148,4 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   empty: { gap: 16, paddingTop: 24 },
   gridTitle: { fontSize: 14, marginTop: 4 },
-  listItem: { flexDirection: 'row', gap: 12, padding: 10, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth },
-  listCover: { width: 60 },
-  listText: { flex: 1, gap: 2 },
 });

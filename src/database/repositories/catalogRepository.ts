@@ -1,5 +1,5 @@
 import { toIsbn13 } from '@/services/isbn/isbn';
-import type { Book, BookInput, CollectionItem, CollectionQuery, ImageRef } from '@/types/catalog';
+import type { Book, BookInput, CollectionItem, CollectionQuery, ImageRef, SeriesSummary } from '@/types/catalog';
 import { normalizeText } from '@/utils/text';
 
 import { first, type SqlDriver, type SqlValue } from '../driver';
@@ -22,7 +22,11 @@ export interface CatalogRepository {
   findByIsbn(isbn: string): Promise<{ id: string; title: string }[]>;
   list(query: CollectionQuery, offset: number, limit: number): Promise<CollectionItem[]>;
   count(search: string): Promise<number>;
-  suggest(kind: 'authors' | 'publishers', text: string): Promise<string[]>;
+  /** Séries ayant au moins un livre, par ordre alphabétique. */
+  listSeries(): Promise<SeriesSummary[]>;
+  /** Livres d'une série, par numéro de tome puis hors-séries. */
+  seriesBooks(seriesId: string): Promise<CollectionItem[]>;
+  suggest(kind: 'authors' | 'publishers' | 'series', text: string): Promise<string[]>;
 }
 
 const ORDER: Record<CollectionQuery['sort'], string> = {
@@ -32,8 +36,15 @@ const ORDER: Record<CollectionQuery['sort'], string> = {
   ADDED_AT: 'e.created_at DESC, e.id',
 };
 
+/** Classe les hors-séries après les tomes numérotés. */
+const UNNUMBERED = 100_000;
+
+/** Un livre n'a qu'une série à l'écran. */
+const ENTRY_OF_EDITION = `SELECT x.id FROM edition_coverage ec JOIN series_entries x ON x.id = ec.series_entry_id
+  WHERE ec.edition_id = e.id ORDER BY x.sort_order, x.id LIMIT 1`;
+
 export function createCatalogRepository(db: SqlDriver, newId: () => string, now: () => string): CatalogRepository {
-  const table = { authors: 'display_name', publishers: 'name' } as const;
+  const table = { authors: 'display_name', publishers: 'name', series: 'name' } as const;
 
   /**
    * Réutilise un nom identique à la casse et aux accents près. S'il était déjà lié à la fiche
@@ -69,6 +80,49 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     }
   }
 
+  /**
+   * Le livre est rattaché à son tome par `edition_coverage` : deux exemplaires du même tome, ou deux
+   * éditions, partagent ainsi le même numéro.
+   */
+  async function writeSeries(tx: Tx, id: string, book: BookInput) {
+    const linked = (await tx.all<{ id: string }>(
+      `SELECT se.series_id AS id FROM edition_coverage ec JOIN series_entries se ON se.id = ec.series_entry_id
+       WHERE ec.edition_id = ?`, [id],
+    )).map((row) => row.id);
+    await tx.run('DELETE FROM edition_coverage WHERE edition_id = ?', [id]);
+    if (!book.series) return;
+    const seriesId = await resolveName(tx, 'series', book.series, linked);
+    const known = book.volume === null ? null : await first<{ id: string }>(
+      tx, 'SELECT id FROM series_entries WHERE series_id = ? AND volume_number = ? AND is_special_volume = 0', [seriesId, book.volume],
+    );
+    const entryId = known?.id ?? newId();
+    if (!known) {
+      const at = now();
+      await tx.run(
+        `INSERT INTO series_entries (id, series_id, volume_number, sort_order, title, publication_status, is_special_volume,
+           created_at, last_updated_at) VALUES (?, ?, ?, ?, ?, 'PUBLISHED', ?, ?, ?)`,
+        [entryId, seriesId, book.volume, book.volume ?? UNNUMBERED, book.title, book.volume === null ? 1 : 0, at, at],
+      );
+    }
+    await tx.run('INSERT INTO edition_coverage (edition_id, series_entry_id) VALUES (?, ?)', [id, entryId]);
+  }
+
+  async function readItems(where: string, order: string, params: SqlValue[]): Promise<CollectionItem[]> {
+    const rows = await db.all<Omit<CollectionItem, 'cover'> & { coverId: string | null; coverPath: string | null }>(
+      `SELECT e.id, e.title, s.name AS series, se.volume_number AS volume, p.name AS publisher, e.publication_year AS year,
+         i.id AS coverId, i.relative_path AS coverPath,
+         (SELECT group_concat(name, ', ') FROM (SELECT a.display_name AS name FROM work_authors wa
+            JOIN authors a ON a.id = wa.author_id WHERE wa.work_id = e.work_id
+            GROUP BY a.id ORDER BY min(wa.display_order))) AS authors
+       FROM editions e JOIN search_documents d ON d.edition_id = e.id
+       LEFT JOIN series_entries se ON se.id = (${ENTRY_OF_EDITION}) LEFT JOIN series s ON s.id = se.series_id
+       LEFT JOIN publishers p ON p.id = e.publisher_id LEFT JOIN images i ON i.id = e.cover_image_id
+       ${where} ORDER BY ${order}`,
+      params,
+    );
+    return rows.map(({ coverId, coverPath, ...item }) => ({ ...item, cover: toImageRef(coverId, coverPath) }));
+  }
+
   const isbn13 = (isbn: string | null) => isbn && toIsbn13(isbn);
 
   function filter(search: string): { where: string; params: SqlValue[] } {
@@ -97,6 +151,7 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
         ],
       );
       await tx.run('INSERT INTO copies (id, edition_id, created_at, updated_at) VALUES (?, ?, ?, ?)', [newId(), id, at, at]);
+      await writeSeries(tx, id, book);
       return id;
     },
     async update(tx, id, book) {
@@ -120,6 +175,7 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
           book.year, book.year === null ? null : String(book.year), at, id,
         ],
       );
+      await writeSeries(tx, id, book);
     },
     async setCover(tx, id, coverId) {
       await tx.run('UPDATE editions SET cover_image_id = ?, updated_at = ? WHERE id = ?', [coverId, now(), id]);
@@ -132,6 +188,11 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       await tx.run('DELETE FROM works WHERE id = ? AND id NOT IN (SELECT work_id FROM editions)', [row.workId]);
     },
     async deleteUnusedNames(tx) {
+      await tx.run(
+        `DELETE FROM series_entries WHERE work_id IS NULL AND source_id IS NULL
+           AND id NOT IN (SELECT series_entry_id FROM edition_coverage)`,
+      );
+      await tx.run('DELETE FROM series WHERE is_followed = 0 AND id NOT IN (SELECT series_id FROM series_entries)');
       await tx.run('DELETE FROM authors WHERE id NOT IN (SELECT author_id FROM work_authors)');
       await tx.run(
         `DELETE FROM publishers WHERE website IS NULL
@@ -152,9 +213,11 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     async get(id) {
       const row = await first<Omit<Book, 'authors' | 'cover'> & { workId: string; coverId: string | null; coverPath: string | null }>(
         db,
-        `SELECT e.id, e.work_id AS workId, e.title, p.name AS publisher, e.publication_year AS year, e.isbn,
+        `SELECT e.id, e.work_id AS workId, e.title, s.name AS series, se.volume_number AS volume, p.name AS publisher,
+           e.publication_year AS year, e.isbn,
            w.description AS summary, i.id AS coverId, i.relative_path AS coverPath
          FROM editions e JOIN works w ON w.id = e.work_id LEFT JOIN publishers p ON p.id = e.publisher_id
+         LEFT JOIN series_entries se ON se.id = (${ENTRY_OF_EDITION}) LEFT JOIN series s ON s.id = se.series_id
          LEFT JOIN images i ON i.id = e.cover_image_id WHERE e.id = ?`,
         [id],
       );
@@ -169,20 +232,28 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     },
     findByIsbn: (isbn) =>
       db.all('SELECT id, title FROM editions WHERE isbn13 = ? ORDER BY created_at', [toIsbn13(isbn)]),
-    async list({ search, sort }, offset, limit) {
+    list({ search, sort }, offset, limit) {
       const { where, params } = filter(search);
-      const rows = await db.all<Omit<CollectionItem, 'cover'> & { coverId: string | null; coverPath: string | null }>(
-        `SELECT e.id, e.title, p.name AS publisher, e.publication_year AS year,
-           i.id AS coverId, i.relative_path AS coverPath,
-           (SELECT group_concat(name, ', ') FROM (SELECT a.display_name AS name FROM work_authors wa
-              JOIN authors a ON a.id = wa.author_id WHERE wa.work_id = e.work_id
-              GROUP BY a.id ORDER BY min(wa.display_order))) AS authors
-         FROM editions e JOIN search_documents d ON d.edition_id = e.id
-         LEFT JOIN publishers p ON p.id = e.publisher_id LEFT JOIN images i ON i.id = e.cover_image_id
-         ${where} ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`,
-        [...params, limit, offset],
+      return readItems(where, `${ORDER[sort]} LIMIT ? OFFSET ?`, [...params, limit, offset]);
+    },
+    seriesBooks: (seriesId) =>
+      readItems('WHERE se.series_id = ?', 'se.sort_order, d.titles, e.id', [seriesId]),
+    async listSeries() {
+      const rows = await db.all<{ id: string; name: string; volume: number | null; books: number }>(
+        `SELECT s.id, s.name, se.volume_number AS volume, count(*) AS books
+         FROM series s JOIN series_entries se ON se.series_id = s.id JOIN edition_coverage ec ON ec.series_entry_id = se.id
+         GROUP BY se.id ORDER BY s.id, se.sort_order`,
       );
-      return rows.map(({ coverId, coverPath, ...item }) => ({ ...item, cover: toImageRef(coverId, coverPath) }));
+      const byId = new Map<string, SeriesSummary>();
+      for (const { id, name, volume, books } of rows) {
+        const series = byId.get(id) ?? { id, name, books: 0, volumes: [] };
+        series.books += books;
+        if (volume !== null) series.volumes.push(volume);
+        byId.set(id, series);
+      }
+      // SQLite ne classe pas les lettres accentuées comme en français.
+      const key = (series: SeriesSummary) => normalizeText(series.name);
+      return [...byId.values()].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
     },
     async count(search) {
       const { where, params } = filter(search);

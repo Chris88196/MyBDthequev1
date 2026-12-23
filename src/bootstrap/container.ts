@@ -11,6 +11,8 @@ import { createTransactionRunner } from '@/database/transaction';
 import { createCatalogService } from '@/features/catalog/services/catalogService';
 import { createLibraryFiles, createThumbnailCache, expoImageProcessor } from '@/services/images/expoImages';
 import { createImageStorage } from '@/services/images/imageStorage';
+import { createBookLookup } from '@/services/lookup/bookLookup';
+import { downloadToCache, getText } from '@/services/lookup/network';
 import { locateActiveLibrary, toNativePath } from '@/services/library/libraryLocator';
 import { createChangeSignal } from '@/utils/changeSignal';
 
@@ -55,6 +57,7 @@ export async function createContainer() {
   return {
     changes,
     catalog,
+    lookup: createBookLookup({ getText, download: downloadToCache }),
     images,
     recentImages: (limit: number) => imageRepository.listRecent(limit),
     settings: {

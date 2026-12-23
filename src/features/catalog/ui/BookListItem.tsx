@@ -1,0 +1,36 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { CoverImage } from '@/components/CoverImage';
+import { useTheme } from '@/components/theme';
+import { Body } from '@/components/ui';
+import type { CollectionItem } from '@/types/catalog';
+
+import { seriesLabel } from '../series';
+
+export const describe = (item: CollectionItem) =>
+  [item.title, seriesLabel(item), item.authors, item.publisher, item.year].filter(Boolean).join(', ');
+
+export function BookListItem({ item, onPress }: { item: CollectionItem; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={describe(item)}
+      onPress={onPress}
+      style={[styles.listItem, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <CoverImage cover={item.cover} title="" style={styles.listCover} />
+      <View style={styles.listText}>
+        <Body strong>{item.title}</Body>
+        {item.series ? <Body>{seriesLabel(item)}</Body> : null}
+        {item.authors ? <Body>{item.authors}</Body> : null}
+        {item.publisher || item.year ? <Body tone="muted">{[item.publisher, item.year].filter(Boolean).join(', ')}</Body> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  listItem: { flexDirection: 'row', gap: 12, padding: 10, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth },
+  listCover: { width: 60 },
+  listText: { flex: 1, gap: 2 },
+});

@@ -11,7 +11,7 @@ import type { BookInput } from '@/types/catalog';
 import { openNodeDriver } from './nodeDriver';
 
 export const book = (extra: Partial<BookInput> = {}): BookInput => ({
-  title: 'Âme rouge', authors: ['Juan Díaz Canales', 'Juanjo Guarnido'], publisher: 'Dargaud', year: 2005,
+  title: 'Âme rouge', series: null, volume: null, authors: ['Juan Díaz Canales', 'Juanjo Guarnido'], publisher: 'Dargaud', year: 2005,
   isbn: null, summary: null, ...extra,
 });
 

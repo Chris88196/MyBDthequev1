@@ -4,7 +4,7 @@
 **Version :** 1.0  
 **Statut :** Référence initiale du projet  
 **Plateformes :** Android et iOS  
-**Nom provisoire :** Ma Bibliothèque
+**Nom :** Bulleo (anciennement « Ma Bibliothèque »)
 
 ---
 

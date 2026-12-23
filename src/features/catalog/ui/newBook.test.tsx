@@ -8,14 +8,20 @@ const mockCatalog = {
   suggest: jest.fn(async () => ['Juanjo Guarnido']),
 };
 const mockReplace = jest.fn();
-jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => ({ catalog: mockCatalog, images: {} }) }));
+const mockLookup = jest.fn();
+let mockParams: { isbn?: string } = {};
+jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => ({ catalog: mockCatalog, lookup: mockLookup, images: {} }) }));
 jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => mockParams,
   useRouter: () => ({ replace: mockReplace }),
   usePreventRemove: () => () => undefined,
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = {};
+});
 const save = async () => fireEvent.press(screen.getByRole('button', { name: 'Enregistrer' }));
 
 it('refuse un titre vide et un ISBN faux', async () => {
@@ -36,7 +42,7 @@ it('complète le dernier auteur, enregistre puis ouvre la fiche', async () => {
   await save();
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/books/[id]', params: { id: 'nouvel-id' } }));
   expect(mockCatalog.create).toHaveBeenCalledWith(
-    { title: 'Âme rouge', authors: ['Canales', 'Juanjo Guarnido'], publisher: null, year: 2005, isbn: null, summary: null },
+    { title: 'Âme rouge', series: null, volume: null, authors: ['Canales', 'Juanjo Guarnido'], publisher: null, year: 2005, isbn: null, summary: null },
     null,
   );
 });
@@ -48,4 +54,43 @@ it('affiche l’échec et garde la saisie', async () => {
   await save();
   expect(await screen.findByText('Enregistrement impossible : disque plein')).toBeOnTheScreen();
   expect(screen.getByLabelText('Titre').props.value).toBe('Âme rouge');
+});
+
+const found = {
+  book: { title: 'Âme rouge', series: 'Blacksad', volume: 3, authors: ['Juan Díaz Canales'], publisher: 'Dargaud', year: 2006, summary: null },
+  coverUri: 'file:///couverture.jpg',
+};
+
+it('cherche l’ISBN reçu une seule fois, remplit la fiche et l’enregistre avec sa couverture', async () => {
+  mockParams = { isbn: '9782205059250' };
+  mockLookup.mockResolvedValue(found);
+  await render(<NewBookScreen />);
+  expect(await screen.findByText('Fiche trouvée. Vérifiez puis enregistrez.')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Série (facultatif)').props.value).toBe('Blacksad');
+  expect(screen.getByLabelText('Couverture choisie')).toBeOnTheScreen();
+  await save();
+  await waitFor(() => expect(mockCatalog.create).toHaveBeenCalledWith({ ...found.book, isbn: '9782205059250' }, 'file:///couverture.jpg'));
+  expect(mockLookup).toHaveBeenCalledTimes(1);
+});
+
+it('garde ce qui est déjà saisi et explique une recherche sans résultat ou en échec', async () => {
+  await render(<NewBookScreen />);
+  const search = () => fireEvent.press(screen.getByRole('button', { name: 'Remplir avec internet' }));
+  await search();
+  expect(await screen.findByText('ISBN incorrect : vérifiez les chiffres.')).toBeOnTheScreen();
+  expect(mockLookup).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText('ISBN'), '2-205-05925-4');
+  await fireEvent.changeText(screen.getByLabelText('Titre'), 'Mon titre');
+  await fireEvent.changeText(screen.getByLabelText('Série (facultatif)'), 'Ma série');
+  mockLookup.mockResolvedValueOnce(null);
+  await search();
+  expect(await screen.findByText(/Aucun livre trouvé/)).toBeOnTheScreen();
+  mockLookup.mockRejectedValueOnce(new Error('Recherche impossible'));
+  await search();
+  expect(await screen.findByText('Recherche impossible')).toBeOnTheScreen();
+  mockLookup.mockResolvedValueOnce({ ...found, coverUri: null });
+  await search();
+  expect(await screen.findByText('Fiche trouvée, sans couverture. Vérifiez puis enregistrez.')).toBeOnTheScreen();
+  const value = (label: string) => screen.getByLabelText(label).props.value;
+  expect([value('Titre'), value('Série (facultatif)'), value('Tome'), value('Éditeur')]).toEqual(['Mon titre', 'Ma série', '', 'Dargaud']);
 });

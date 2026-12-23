@@ -138,3 +138,19 @@ Ces fiches détaillées ont été retirées après l'essai de la 0.2.0 (décisio
 Résultats sur émulateur Android 15 (x86_64) : R-1 à R-5, R-7 et R-8 conformes, avec une couverture
 importée ; R-6 vérifié à l'écran pour l'ajout récent, par les tests automatisés pour les autres tris.
 **L'Oppo reste à tester.**
+
+## 9. Liste de contrôle sur appareil, version 0.4.0 (Bulleo)
+
+| Id | Action | Attendu |
+|---|---|---|
+| S-1 | Installer par-dessus la version précédente | Nom « Bulleo », livres déjà saisis conservés |
+| S-2 | Onglet Ajouter : chercher 9782800151557 | Fiche remplie, série « Pierre Tombal », tome 28, couverture |
+| S-3 | Chercher un ISBN introuvable | Message clair, saisie à la main possible |
+| S-4 | Chercher en mode avion | Message sur la connexion, saisie gardée |
+| S-5 | Modifier un livre déjà saisi : « Remplir avec internet » | Seuls les champs vides sont remplis |
+| S-6 | Onglet Séries | Séries, nombre de livres, tomes manquants ; un appui ouvre la liste des livres |
+| S-7 | Changer la série ou le tome d'un livre | Onglet Séries à jour |
+
+Résultats sur émulateur Android 15 (x86_64) : S-1 à S-6 conformes. S-1 a utilisé le code JavaScript de
+la 0.3.0 dans un APK x86_64. S-7 est couvert par les tests automatisés, et à l'écran pour l'ajout d'une
+série à un livre existant. **L'Oppo reste à tester.**

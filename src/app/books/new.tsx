@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { useContainer } from '@/bootstrap/AppProvider';
@@ -8,10 +8,13 @@ import { BookForm } from '@/features/catalog/ui/BookForm';
 export default function NewBookScreen() {
   const { catalog } = useContainer();
   const router = useRouter();
+  /** Rempli par l'onglet Ajouter : la recherche démarre alors toute seule. */
+  const { isbn } = useLocalSearchParams<{ isbn?: string }>();
   const show = (id: string) => router.replace({ pathname: '/books/[id]', params: { id } });
   return (
     <BookForm
       defaults={emptyBook}
+      searchIsbn={isbn}
       cover={null}
       onSubmit={async (book, cover, leave) => {
         const known = book.isbn ? (await catalog.findByIsbn(book.isbn))[0] : undefined;

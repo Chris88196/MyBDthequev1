@@ -44,7 +44,7 @@ Minimum : Android 7, iOS 16.4, Xcode 26.4.
 | `expo-background-task`, `expo-task-manager` | Actualisation en arrière-plan | 4 |
 | `expo-notifications` | Notifications **locales** seulement. Embarque la bibliothèque Firebase Messaging sur Android ; aucun jeton push n'est demandé | 4 |
 | `expo-secure-store` | Clé API éventuelle, hors base et hors sauvegarde | 4 |
-| `fast-xml-parser` | Réponses XML de la BnF | 4 |
+| `fast-xml-parser` | Réponses XML de la BnF | 2 |
 | `fflate` | ZIP en flux, JavaScript pur | 1 (prototype), 3 bis |
 | `expo-sharing` | Remise du fichier exporté à l'utilisateur | 3 bis |
 
@@ -267,7 +267,7 @@ couverture.
 
 | Source | Constat | Rôle proposé |
 |---|---|---|
-| **BnF, API SRU** | Sans clé. Notice « Blacksad » avec ISBN, série, tome et rôles des auteurs. `bib.fuzzyISBN` trouve ISBN-10, ISBN-13 et EAN, alors que `bib.isbn` avec l'ISBN-13 échoue sur une notice de 2006. Pas de couverture. Catalogue en transition (Noemi) en 2026 | Principale pour l'ISBN |
+| **BnF, API SRU** | Sans clé. Notice « Blacksad » avec ISBN, série, tome et rôles des auteurs. `bib.fuzzyISBN` trouve ISBN-10, ISBN-13 et EAN, alors que `bib.isbn` avec l'ISBN-13 échoue sur une notice de 2006. Couvertures pour une partie des notices (`/couverture`). Catalogue en transition (Noemi) en 2026 | Principale pour l'ISBN |
 | **Wikidata** | Sans clé. Blacksad : 7 tomes numérotés ; Thorgal : 42 éléments. Une série testée (Lanfeust de Troy) sans résultat, homonymes fréquents | Liste des tomes, validation obligatoire |
 | **Open Library** | Sans clé, 1 requête/s. Rien trouvé pour l'ISBN français testé. Déconseillée par l'éditeur comme socle de service tiers | Complément, couvertures |
 | **Google Books** | Appel sans clé refusé : quota journalier à 0 (erreur 429) | Facultative, désactivée, clé fournie par l'utilisateur |
@@ -277,6 +277,10 @@ Conséquence : le suivi trouvera surtout des tomes **déjà parus**, parfois ave
 annonces reposeront en grande partie sur la saisie manuelle.
 
 Règles : délai d'attente, une requête à la fois par source, cache, arrêt sur 429.
+Dans la recherche par ISBN (`src/services/lookup`), la BnF est prioritaire et Open Library complète
+les champs vides ; la couverture vient de la première source qui en a une. Seuls les champs vides de
+la fiche sont remplis. Essai du 23 décembre 2026 sur 14 ISBN choisis au hasard ou de mémoire, certains
+peut-être inexistants : fiche trouvée pour 10, couverture pour 9.
 Seuls un ISBN, un titre, un auteur, un éditeur ou un identifiant de série sont envoyés.
 L'en-tête `User-Agent` nomme l'application sans coordonnées personnelles.
 
@@ -326,7 +330,7 @@ l'accueil est l'en-tête repliable de l'onglet Collection.
 
 ```text
 +--------------------------+   +--------------------------+
-| Ma Bibliothèque          |   | Séries      [Suivies v]  |
+| Bulleo                   |   | Séries      [Suivies v]  |
 | 412 œuvres  430 éd.      |   | Blacksad         6/7     |
 | 12 manquants  3 prêts    |   | [=========== ] 1 manque  |
 | Nouveautés >             |   | Thorgal          40/42   |

@@ -1,5 +1,8 @@
 export interface BookInput {
   title: string;
+  series: string | null;
+  /** Numéro du tome dans la série ; null pour un hors-série. */
+  volume: number | null;
   authors: string[];
   publisher: string | null;
   year: number | null;
@@ -28,8 +31,19 @@ export interface CollectionQuery {
 export interface CollectionItem {
   id: string;
   title: string;
+  series: string | null;
+  volume: number | null;
   authors: string | null;
   publisher: string | null;
   year: number | null;
   cover: ImageRef | null;
+}
+
+export interface SeriesSummary {
+  id: string;
+  name: string;
+  /** Nombre de livres possédés, hors-séries compris. */
+  books: number;
+  /** Tomes possédés, dans l'ordre et sans doublon. */
+  volumes: number[];
 }
