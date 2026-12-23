@@ -10,7 +10,7 @@ const mockCatalog = {
 const mockReplace = jest.fn();
 const mockLookup = jest.fn();
 let mockParams: { isbn?: string } = {};
-jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => ({ catalog: mockCatalog, lookup: mockLookup, images: {} }) }));
+jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => ({ catalog: mockCatalog, lookup: { findByIsbn: mockLookup }, images: {} }) }));
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useRouter: () => ({ replace: mockReplace }),
@@ -40,7 +40,7 @@ it('complète le dernier auteur, enregistre puis ouvre la fiche', async () => {
   await fireEvent.press(await screen.findByText('Canales, Juanjo Guarnido'));
   await fireEvent.changeText(screen.getByLabelText('Année de parution'), '2005');
   await save();
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/books/[id]', params: { id: 'nouvel-id' } }));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/books/[id]', params: { id: 'nouvel-id', added: 'oui' } }));
   expect(mockCatalog.create).toHaveBeenCalledWith(
     { title: 'Âme rouge', series: null, volume: null, authors: ['Canales', 'Juanjo Guarnido'], publisher: null, year: 2005, isbn: null, summary: null },
     null,
@@ -67,7 +67,7 @@ it('cherche l’ISBN reçu une seule fois, remplit la fiche et l’enregistre av
   await render(<NewBookScreen />);
   expect(await screen.findByText('Fiche trouvée. Vérifiez puis enregistrez.')).toBeOnTheScreen();
   expect(screen.getByLabelText('Série (facultatif)').props.value).toBe('Blacksad');
-  expect(screen.getByLabelText('Couverture choisie')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Agrandir la couverture')).toBeOnTheScreen();
   await save();
   await waitFor(() => expect(mockCatalog.create).toHaveBeenCalledWith({ ...found.book, isbn: '9782205059250' }, 'file:///couverture.jpg'));
   expect(mockLookup).toHaveBeenCalledTimes(1);

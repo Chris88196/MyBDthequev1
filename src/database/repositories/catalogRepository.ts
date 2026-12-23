@@ -1,5 +1,5 @@
 import { toIsbn13 } from '@/services/isbn/isbn';
-import type { Book, BookInput, CollectionItem, CollectionQuery, ImageRef, SeriesSummary } from '@/types/catalog';
+import type { Book, BookInput, CollectionItem, CollectionQuery, ImageRef, SeriesSummary, UncoveredBook } from '@/types/catalog';
 import { normalizeText } from '@/utils/text';
 
 import { first, type SqlDriver, type SqlValue } from '../driver';
@@ -13,6 +13,9 @@ import type { Tx } from '../transaction';
 export interface CatalogRepository {
   insert(tx: Tx, input: BookInput, coverId: string | null): Promise<string>;
   update(tx: Tx, id: string, input: BookInput): Promise<void>;
+  /** Livres sans couverture, par titre. */
+  listWithoutCover(): Promise<UncoveredBook[]>;
+  isWithoutCover(tx: Tx, id: string): Promise<boolean>;
   setCover(tx: Tx, id: string, coverId: string | null): Promise<void>;
   delete(tx: Tx, id: string): Promise<void>;
   deleteUnusedNames(tx: Tx): Promise<void>;
@@ -177,6 +180,13 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       );
       await writeSeries(tx, id, book);
     },
+    listWithoutCover: () =>
+      db.all(
+        `SELECT e.id, e.title, e.isbn FROM editions e JOIN search_documents d ON d.edition_id = e.id
+         WHERE e.cover_image_id IS NULL ORDER BY ${ORDER.TITLE}`,
+      ),
+    isWithoutCover: async (tx, id) =>
+      (await first(tx, 'SELECT id FROM editions WHERE id = ? AND cover_image_id IS NULL', [id])) !== null,
     async setCover(tx, id, coverId) {
       await tx.run('UPDATE editions SET cover_image_id = ?, updated_at = ? WHERE id = ?', [coverId, now(), id]);
     },

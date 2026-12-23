@@ -4,26 +4,44 @@ import BookScreen from '@/app/books/[id]/index';
 
 const mockBook = { id: 'a', title: 'Âme rouge', series: null, volume: null, authors: [], publisher: null, year: null, isbn: null, summary: null };
 let mockCover: object | null;
+let mockParams: { id: string; added?: string };
+const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
 const mockContainer = {
   catalog: { get: async () => ({ ...mockBook, cover: mockCover }) },
   images: { uri: () => 'file:///couverture.jpg' },
   changes: { subscribe: () => () => undefined },
 };
 jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => mockContainer }));
-jest.mock('expo-router', () => ({ Stack: { Screen: () => null }, useLocalSearchParams: () => ({ id: 'a' }), useRouter: () => ({}) }));
+jest.mock('expo-router', () => ({
+  Stack: { Screen: () => null }, useLocalSearchParams: () => mockParams, useRouter: () => mockRouter,
+}));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = { id: 'a' };
+  mockCover = null;
+});
 
-it('agrandit la couverture puis la referme d’un appui', async () => {
+it('ouvre la couverture en plein écran', async () => {
   mockCover = { id: 'i', relativePath: 'covers/i.jpg' };
   await render(<BookScreen />);
   await fireEvent.press(await screen.findByLabelText('Agrandir la couverture'));
-  await fireEvent.press(screen.getByLabelText('Fermer la couverture'));
-  expect(screen.queryByLabelText('Fermer la couverture')).toBeNull();
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/cover', params: { uri: 'file:///couverture.jpg' } });
 });
 
 it('n’agrandit rien sans couverture', async () => {
-  mockCover = null;
   await render(<BookScreen />);
   await fireEvent.press(await screen.findByLabelText('Agrandir la couverture'));
-  expect(screen.queryByLabelText('Fermer la couverture')).toBeNull();
+  expect(mockRouter.push).not.toHaveBeenCalled();
+});
+
+it('propose un autre ajout seulement après un enregistrement', async () => {
+  const { unmount } = await render(<BookScreen />);
+  await screen.findByText('Modifier');
+  expect(screen.queryByText('Ajouter un autre livre')).toBeNull();
+  await unmount();
+  mockParams = { id: 'a', added: 'oui' };
+  await render(<BookScreen />);
+  await fireEvent.press(await screen.findByText('Ajouter un autre livre'));
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/add');
 });

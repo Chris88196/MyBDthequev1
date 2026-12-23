@@ -195,3 +195,19 @@ sans le mot « ISBN », non lu par la 0.5.0, et code-barres sans chiffres lisibl
 couvert par les tests automatisés. Vitesse, au pire de deux mesures : recherche 57 ms, tris 55 ms, séries
 188 ms. La ligne « 1 200 livres » mesure désormais la lecture de la page suivante (38 ms), seule à être faite
 pendant le défilement. **L'Oppo reste à tester.**
+
+## 12. Liste de contrôle sur appareil, version 0.7.0
+
+| Id | Action | Attendu |
+|---|---|---|
+| V-1 | Installer par-dessus la version précédente, puis Paramètres | Version 0.7.0, livres conservés |
+| V-2 | Taper l'ISBN 2800100303 | « 60 gags de Boule et Bill », avec couverture |
+| V-3 | Enregistrer, puis « Ajouter un autre livre » | Onglet Ajouter, sans repasser par la collection |
+| V-4 | Toucher la couverture, dans la fiche puis dans le formulaire | Plein écran ; appui ou bouton retour : écran précédent |
+| V-5 | Paramètres → Chercher les couvertures manquantes | Résultat affiché pour chaque livre, couvertures ajoutées |
+| V-6 | Photographier l'ISBN des albums de 1981, 1986 et 1987 | ISBN lu, ou numéro proposé à corriger |
+
+Résultats sur émulateur Android 15 (x86_64) : V-2 à V-5 conformes ; V-5 essayé avec un livre connu, un ISBN
+sans couverture et un livre sans ISBN. V-1 : l'installation par-dessus la 0.6.0 n'a pas été essayée ; la base
+n'a pas changé. V-6 : ISBN lu sur 10 photos fabriquées sur 14, échec sur les 4 floues ou très pâles.
+**L'Oppo reste à tester.**

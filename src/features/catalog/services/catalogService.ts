@@ -35,6 +35,7 @@ export function createCatalogService(deps: Dependencies) {
     count: repository.count,
     listSeries: repository.listSeries,
     seriesBooks: repository.seriesBooks,
+    listWithoutCover: repository.listWithoutCover,
 
     create: (book: BookInput, coverUri: string | null): Promise<string> =>
       write(coverUri, async (tx, coverId) => {
@@ -57,6 +58,13 @@ export function createCatalogService(deps: Dependencies) {
       });
       if (replaced) images.discardFiles(replaced);
     },
+
+    /** Ajoute une couverture trouvée en ligne, sans jamais remplacer celle choisie entre-temps. */
+    addCover: (id: string, coverUri: string) =>
+      write(coverUri, async (tx, coverId) => {
+        if (!(await repository.isWithoutCover(tx, id))) throw new Error('Ce livre a été modifié ou supprimé pendant la recherche.');
+        await repository.setCover(tx, id, coverId);
+      }),
 
     async delete(id: string) {
       let cover: ImageRef | null = null;

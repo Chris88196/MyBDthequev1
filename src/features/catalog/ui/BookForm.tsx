@@ -38,7 +38,7 @@ export function BookForm({ defaults, cover, searchIsbn, onSubmit }: Props) {
     setNotice(null);
     setSearching(true);
     try {
-      const found = await lookup(isbn);
+      const found = await lookup.findByIsbn(isbn);
       if (!found) return setNotice({ text: 'Aucun livre trouvé pour cet ISBN. Remplissez la fiche à la main.', failed: true });
       const values = bookToForm({ ...found.book, isbn });
       for (const name of Object.keys(values) as (keyof BookFormValues)[]) {

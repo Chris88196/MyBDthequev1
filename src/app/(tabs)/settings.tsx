@@ -44,6 +44,10 @@ export default function SettingsScreen() {
         ))}
         {error ? <Body tone="danger">{error}</Body> : null}
       </Card>
+      <Card title="Couvertures">
+        <Body tone="muted">Cherche sur internet la couverture des livres qui n’en ont pas. Seul leur ISBN est envoyé.</Body>
+        <Button label="Chercher les couvertures manquantes" onPress={() => router.push('/covers')} />
+      </Card>
       <Card title="Application">
         <Body>Version {Constants.expoConfig?.version ?? 'inconnue'}</Body>
         <Button label="Diagnostic et prototypes" onPress={() => router.push('/diagnostic')} />

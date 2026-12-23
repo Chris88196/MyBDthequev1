@@ -54,7 +54,7 @@ it('lit Google Livres, seulement si l’ISBN est le bon', () => {
 
 function setup(answers: { bnf: string | Error; openLibrary: string | Error; google?: string | Error }, covers: string[] = []) {
   const tried: string[] = [];
-  const lookup = createBookLookup({
+  const { findByIsbn: lookup, findCover } = createBookLookup({
     getText: async (url) => {
       const answer = url.includes('bnf.fr') ? answers.bnf
         : url.includes('google') ? answers.google ?? google('introuvable') : answers.openLibrary;
@@ -67,7 +67,7 @@ function setup(answers: { bnf: string | Error; openLibrary: string | Error; goog
       return `file:///${tried.length}.jpg`;
     },
   });
-  return { lookup, tried };
+  return { lookup, findCover, tried };
 }
 
 it('préfère la BnF et cherche la couverture ailleurs si elle n’en a pas', async () => {
@@ -95,6 +95,25 @@ it('passe par Google si la BnF ne trouve rien ou ne répond pas, et complète av
     const { lookup } = setup({ bnf: answer, openLibrary: openLibrary(aldebaran), google: google('9782756066455') });
     expect(await lookup('9782756066455')).toMatchObject({ book: { title: 'Le marché des coccinelles', publisher: 'Dargaud', year: 2016 } });
   }
+});
+
+it('interroge Google à une seconde adresse si la première refuse', async () => {
+  const { findByIsbn } = createBookLookup({
+    getText: async (url) => {
+      if (url.includes('www.google.com')) throw new Error('403');
+      return url.includes('google') ? google('9782800100302') : url.includes('bnf.fr') ? bnf('introuvable') : '{}';
+    },
+    download: async (url) => url,
+  });
+  expect(await findByIsbn('2800100303')).toMatchObject({ book: { title: '60 gags de Boule et Bill', authors: ['Jean Roba'] } });
+});
+
+it('cherche une couverture seule, même pour un livre inconnu des catalogues', async () => {
+  const unknown = setup({ bnf: bnf('introuvable'), openLibrary: '{}' }, ['images/P/2800100303']);
+  expect(await unknown.findCover('2800100303')).toBe('file:///2.jpg');
+  expect(await setup({ bnf: bnf('introuvable'), openLibrary: '{}' }).findCover('2800100303')).toBeNull();
+  const down = new Error('panne');
+  await expect(setup({ bnf: down, openLibrary: down }).findCover('2800100303')).rejects.toThrow('connexion');
 });
 
 it('essaie Amazon en dernier pour la couverture, sauf pour un ISBN en 979', async () => {

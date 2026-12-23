@@ -1,5 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 
+import { toIsbn10 } from '@/services/isbn/isbn';
+
 import { clean, toVolume, toYear } from './bnf';
 import type { FoundBook } from './types';
 
@@ -12,11 +14,13 @@ const parser = new XMLParser({
 
 /** Ancien flux public de Google Livres : l'API actuelle refuse les appels sans clé. */
 export const googleUrl = (isbn: string) => `https://www.google.com/books/feeds/volumes?q=isbn:${isbn}`;
+/** Même flux à une autre adresse : le premier refuse parfois une demande sans raison. */
+export const googleBackupUrl = (isbn: string) => `https://books.google.com/books/feeds/volumes?q=isbn:${isbn}`;
 
 export function parseGoogle(xml: string, isbn: string): FoundBook | null {
   const entries: any[] = parser.parse(xml)?.feed?.entry ?? [];
   // La recherche peut proposer un livre voisin : seul celui qui porte cet ISBN est gardé.
-  const entry = entries.find((item) => (item.identifier ?? []).includes(`ISBN:${isbn}`));
+  const entry = entries.find((item) => (item.identifier ?? []).some((id: unknown) => id === `ISBN:${isbn}` || id === `ISBN:${toIsbn10(isbn)}`));
   const title = text(entry?.title?.[0]);
   if (!title) return null;
   const numbered = /^(.+?)[\s,:-]+tome\s+(\d{1,4})$/i.exec(title);

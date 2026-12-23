@@ -42,6 +42,7 @@ Tous validés. Contexte de A1 : téléphone Android Oppo Reno disponible, pas de
 | **A13** | Ajouter des filtres à la collection ? (23 décembre 2026) | Non en phase 2 : la recherche et les tris suffisent. À revoir avec les prêts et les lectures |
 | **A14** | Lire l'ISBN sur une photo dès la phase 2 ? (23 décembre 2026) | Oui, par reconnaissance de texte sur le téléphone. La photo est effacée après la lecture |
 | **A15** | Chercher ailleurs quand la BnF et Open Library ne suffisent pas ? (23 décembre 2026) | Oui : Google Livres pour les fiches, adresse d'image d'Amazon en dernier recours pour les couvertures. Seul l'ISBN est envoyé |
+| **A16** | Compléter les couvertures en une fois ? (23 décembre 2026) | Oui : bouton dans les Paramètres, compte rendu livre par livre. Les livres sans ISBN sont signalés, pas cherchés |
 
 Choix faits sans attendre, à contester si besoin : la note affichée est celle de la dernière
 lecture notée ; une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un

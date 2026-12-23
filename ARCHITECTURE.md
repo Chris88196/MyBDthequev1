@@ -264,6 +264,9 @@ modifiable. Chaque étape peut échouer sans bloquer la saisie manuelle ni perdr
 code-barres, à défaut le texte, puis efface la photo, même après un échec. Elle ne passe ni par la galerie ni par la bibliothèque. Si
 Android ferme l'application pendant la prise de vue, le cache est vidé au démarrage suivant.
 `src/services/isbn/findIsbn.ts` ne retient qu'un numéro dont la clé de contrôle est juste.
+Un numéro qui suit le mot ISBN mais dont la clé est fausse est proposé à la correction. Essai sur émulateur
+avec 14 photos fabriquées : ML Kit lit un texte de 11 pixels de haut, tourné ou penché, mais pas un texte flou
+ou très pâle. Agrandir, réduire, tourner ou contraster la photo n'en a sauvé aucune : inutile de le refaire.
 
 ## 7. Sources bibliographiques
 
@@ -293,6 +296,12 @@ de Google pour 26 (3 des 4 autres : refus passager 403), dans Open Library pour 
 pour les 28 ISBN en 978, dans Open Library pour 4, à la BnF pour 4 des 15 qu'elle a eu le temps de traiter
 avant de cesser de répondre. Ni l'ancien flux de Google ni l'adresse d'image d'Amazon ne sont garantis :
 s'ils disparaissent, la recherche continue sans eux. Les livres en 979 n'ont pas d'image chez Amazon.
+
+Google est interrogé à une seconde adresse si la première refuse (0.7.0).
+
+**Couvertures manquantes** : lancée depuis les Paramètres, la recherche (`coverSearch.ts`) traite les livres
+un par un et rend compte de chacun. Elle ne remplace jamais une couverture existante et s'arrête quand on
+quitte l'écran.
 
 Seuls un ISBN, un titre, un auteur, un éditeur ou un identifiant de série sont envoyés.
 L'en-tête `User-Agent` nomme l'application sans coordonnées personnelles.

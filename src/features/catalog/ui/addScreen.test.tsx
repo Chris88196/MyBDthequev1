@@ -88,3 +88,11 @@ it('accepte toujours un ISBN tapé, X final omis', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Rechercher' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/books/new', params: { isbn: '080442957X' } });
 });
+
+it('propose de corriger un numéro mal lu', async () => {
+  mockRecognize.mockResolvedValue([{ text: 'ISBN 2-8001-0080-3' }]);
+  await photograph();
+  expect(await screen.findByText(/^Numéro mal lu/)).toBeOnTheScreen();
+  expect(screen.getByLabelText('Ou tapez l’ISBN (sans le X final)').props.value).toBe('2800100803');
+  expect(mockPush).not.toHaveBeenCalled();
+});

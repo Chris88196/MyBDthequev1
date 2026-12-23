@@ -20,11 +20,15 @@ export default function AddScreen() {
   };
   const photograph = async () => {
     setPhotoError(undefined);
+    setError(undefined);
     try {
       const photo = await readIsbnFromCamera(() => setReading(true));
       if (photo.kind === 'found') open(photo.isbn);
       if (photo.kind === 'unreadable') {
-        setPhotoError('Aucun ISBN lu. Reprenez la photo de plus près, bien nette et à l’endroit, ou tapez le numéro.');
+        if (photo.doubtful) {
+          setText(photo.doubtful);
+          setError('Numéro mal lu : comparez-le au livre, corrigez-le, puis touchez Rechercher.');
+        } else setPhotoError('Aucun ISBN lu. Reculez à une vingtaine de centimètres et touchez le numéro à l’écran pour le rendre net, ou tapez-le.');
       }
     } catch (cause) {
       setPhotoError(errorMessage(cause));

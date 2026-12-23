@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { useContainer } from '@/bootstrap/AppProvider';
 import { Body, Button, Card } from '@/components/ui';
@@ -17,6 +18,7 @@ interface Props {
 
 export function CoverPicker({ current, change, onChange }: Props) {
   const { images } = useContainer();
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const uri = change.kind === 'replace' ? change.uri : change.kind === 'keep' && current ? images.uri(current) : null;
 
@@ -35,7 +37,14 @@ export function CoverPicker({ current, change, onChange }: Props) {
 
   return (
     <Card title="Photo de couverture (facultative)">
-      {uri ? <Image source={uri} style={styles.preview} contentFit="contain" accessibilityLabel="Couverture choisie" /> : null}
+      {uri ? (
+        <Pressable
+          accessibilityRole="imagebutton"
+          accessibilityLabel="Agrandir la couverture"
+          onPress={() => router.push({ pathname: '/cover', params: { uri } })}>
+          <Image source={uri} style={styles.preview} contentFit="contain" accessible={false} />
+        </Pressable>
+      ) : null}
       <Button label={uri ? 'Reprendre une photo' : 'Prendre une photo'} selected={false} onPress={() => pick('camera')} />
       <Button label="Choisir une image" selected={false} onPress={() => pick('library')} />
       {uri ? <Button label="Retirer la couverture" selected={false} onPress={() => onChange({ kind: 'remove' })} /> : null}

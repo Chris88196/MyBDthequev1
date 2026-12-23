@@ -5,7 +5,7 @@ import { BookForm } from './BookForm';
 
 const mockLookup = jest.fn();
 jest.mock('@/bootstrap/AppProvider', () => ({
-  useContainer: () => ({ catalog: { suggest: async () => [] }, lookup: mockLookup, images: { uri: () => 'file:///ancienne.jpg' } }),
+  useContainer: () => ({ catalog: { suggest: async () => [] }, lookup: { findByIsbn: mockLookup }, images: { uri: () => 'file:///ancienne.jpg' } }),
 }));
 jest.mock('expo-router', () => ({ useRouter: () => ({}), usePreventRemove: () => () => undefined }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));

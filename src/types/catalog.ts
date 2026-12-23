@@ -20,6 +20,12 @@ export interface Book extends BookInput {
   cover: ImageRef | null;
 }
 
+export interface UncoveredBook {
+  id: string;
+  title: string;
+  isbn: string | null;
+}
+
 export type CoverChange = { kind: 'keep' } | { kind: 'remove' } | { kind: 'replace'; uri: string };
 
 export interface CollectionQuery {

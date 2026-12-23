@@ -3,7 +3,6 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { useContainer } from '@/bootstrap/AppProvider';
-import { CoverViewer } from '@/components/CoverViewer';
 import { CoverImage } from '@/components/CoverImage';
 import { Body, Button, Card, Screen } from '@/components/ui';
 import { seriesLabel } from '@/features/catalog/series';
@@ -11,10 +10,10 @@ import { useQuery } from '@/hooks/useQuery';
 import { errorMessage } from '@/utils/errors';
 
 export default function BookScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { catalog } = useContainer();
+  /** `added` : le livre vient d'être enregistré, on propose d'en ajouter un autre. */
+  const { id, added } = useLocalSearchParams<{ id: string; added?: string }>();
+  const { catalog, images } = useContainer();
   const router = useRouter();
-  const [enlarged, setEnlarged] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const { data: book, error, loading } = useQuery(useCallback(() => catalog.get(id), [catalog, id]));
 
@@ -51,7 +50,7 @@ export default function BookScreen() {
           accessibilityRole="imagebutton"
           accessibilityLabel="Agrandir la couverture"
           disabled={!book.cover}
-          onPress={() => setEnlarged(true)}>
+          onPress={() => book.cover && router.push({ pathname: '/cover', params: { uri: images.uri(book.cover) } })}>
           <CoverImage cover={book.cover} title={book.title} size="full" style={styles.cover} />
         </Pressable>
         <View style={styles.facts}>
@@ -62,13 +61,13 @@ export default function BookScreen() {
           {book.isbn ? <Body tone="muted">ISBN {book.isbn}</Body> : null}
         </View>
       </View>
-      {enlarged && book.cover ? <CoverViewer cover={book.cover} onClose={() => setEnlarged(false)} /> : null}
+      {added ? <Button label="Ajouter un autre livre" onPress={() => router.dismissTo('/add')} /> : null}
       {book.summary ? (
         <Card title="Résumé">
           <Body>{book.summary}</Body>
         </Card>
       ) : null}
-      <Button label="Modifier" onPress={() => router.push({ pathname: '/books/[id]/edit', params: { id } })} />
+      <Button label="Modifier" selected={!added} onPress={() => router.push({ pathname: '/books/[id]/edit', params: { id } })} />
       <Button label="Supprimer" tone="danger" selected={false} disabled={deleting} onPress={confirmRemoval} />
     </Screen>
   );

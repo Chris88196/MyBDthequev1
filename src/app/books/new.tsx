@@ -10,7 +10,7 @@ export default function NewBookScreen() {
   const router = useRouter();
   /** Rempli par l'onglet Ajouter : la recherche démarre alors toute seule. */
   const { isbn } = useLocalSearchParams<{ isbn?: string }>();
-  const show = (id: string) => router.replace({ pathname: '/books/[id]', params: { id } });
+  const show = (id: string, added?: 'oui') => router.replace({ pathname: '/books/[id]', params: { id, added } });
   return (
     <BookForm
       defaults={emptyBook}
@@ -24,7 +24,7 @@ export default function NewBookScreen() {
           if (choice === 'open') return leave(() => show(known.id));
         }
         const id = await catalog.create(book, cover.kind === 'replace' ? cover.uri : null);
-        leave(() => show(id));
+        leave(() => show(id, 'oui'));
       }}
     />
   );
