@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import SettingsScreen from '@/app/(tabs)/settings';
+import SettingsScreen from '@/app/settings';
 import SearchScreen from '@/app/search';
 
 const mockResult = {

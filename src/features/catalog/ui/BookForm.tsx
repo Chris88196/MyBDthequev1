@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { useContainer } from '@/bootstrap/AppProvider';
 import { ChoiceField, Field, type FieldProps } from '@/components/form';
@@ -30,6 +30,7 @@ export function BookForm({ defaults, cover, searchIsbn, onSubmit }: Props) {
   const [change, setChange] = useState<CoverChange>({ kind: 'keep' });
   const form = useForm<BookFormValues, unknown, BookInput>({ resolver: zodResolver(bookSchema), defaultValues: defaults });
 
+  const title = useWatch({ control: form.control, name: 'title' });
   const [searching, setSearching] = useState(false);
   const [notice, setNotice] = useState<{ text: string; failed: boolean } | null>(null);
 
@@ -87,6 +88,8 @@ export function BookForm({ defaults, cover, searchIsbn, onSubmit }: Props) {
     <FormScreen
       form={form}
       submitLabel="Enregistrer"
+      // Le titre est le seul champ obligatoire.
+      submitOnTop={title.trim() !== '' && !searching}
       extraDirty={change.kind !== 'keep'}
       onSubmit={(book, leave) => onSubmit(book, change, leave)}>
       <Controller
@@ -97,6 +100,7 @@ export function BookForm({ defaults, cover, searchIsbn, onSubmit }: Props) {
           choices && (choices.length > 1 || !input.value) ? (
             <ChoiceField
               label="Collection"
+              singleLine
               choices={choices.map(({ id, name }) => ({ value: id, label: name }))}
               value={input.value}
               onChange={input.onChange}

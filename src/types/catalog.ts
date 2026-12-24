@@ -52,10 +52,16 @@ export interface CollectionQuery {
   /** Mots cherchés dans le titre, l'auteur, l'éditeur et l'ISBN ; vide pour tout afficher. */
   search: string;
   sort: 'TITLE' | 'SERIES' | 'AUTHOR' | 'YEAR' | 'ADDED_AT';
+  /** Ordre inverse ; ce qui n'a pas de série, d'auteur ou d'année reste à la fin. */
+  reversed: boolean;
+  /** Réunit les œuvres d'une même série, sauf pendant une recherche. */
+  collapsed: boolean;
 }
 
 export interface CollectionItem {
   id: string;
+  /** Série réunie : nombre de ses œuvres, `id` et `title` étant ceux de la série. null pour une œuvre. */
+  grouped: number | null;
   title: string;
   series: string | null;
   volume: number | null;

@@ -6,9 +6,8 @@ import { StyleSheet, View } from 'react-native';
 import { applyTheme, useContainer } from '@/bootstrap/AppProvider';
 import { Logo } from '@/components/Brand';
 import { Chip, ChoiceField } from '@/components/form';
-import { brand } from '@/components/theme';
 import { Body, Button, Card, Screen } from '@/components/ui';
-import { DEFAULT_GRID_COLUMNS, DEFAULT_SEARCH, type AppSettings } from '@/database/repositories/settingsRepository';
+import { DEFAULT_GRID_COLUMNS, DEFAULT_SEARCH, DEFAULT_SUMMARY_LINES, type AppSettings } from '@/database/repositories/settingsRepository';
 
 const THEMES: { value: AppSettings['theme']; label: string }[] = [
   { value: 'system', label: 'Comme le téléphone' },
@@ -18,6 +17,10 @@ const THEMES: { value: AppSettings['theme']; label: string }[] = [
 
 const COLUMNS: AppSettings['gridColumns'][] = [2, 3, 4, 5];
 
+const SUMMARY_LINES = [
+  ...[5, 10, 20].map((value) => ({ value: String(value), label: String(value) })),
+  { value: '0', label: 'Tout' },
+];
 const SEARCH_LIMITS = [5, 10, 20, 30].map((value) => ({ value: String(value), label: String(value) }));
 const SEARCH_EDITIONS: { value: AppSettings['searchEditions']; label: string }[] = [
   { value: 'all', label: 'Toutes' },
@@ -33,11 +36,13 @@ export default function SettingsScreen() {
   const router = useRouter();
   const [theme, setTheme] = useState<AppSettings['theme'] | null>(null);
   const [columns, setColumns] = useState<AppSettings['gridColumns'] | null>(null);
+  const [summaryLines, setSummaryLines] = useState<AppSettings['summaryLines'] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([settings.get('theme'), settings.get('gridColumns')]).then(
-      ([savedTheme, savedColumns]) => {
+    Promise.all([settings.get('theme'), settings.get('gridColumns'), settings.get('summaryLines')]).then(
+      ([savedTheme, savedColumns, savedLines]) => {
+        setSummaryLines(savedLines ?? DEFAULT_SUMMARY_LINES);
         setTheme(savedTheme ?? 'system');
         setColumns(savedColumns ?? DEFAULT_GRID_COLUMNS);
       },
@@ -66,8 +71,18 @@ export default function SettingsScreen() {
     }
   };
 
+  const chooseSummaryLines = async (value: AppSettings['summaryLines']) => {
+    try {
+      await settings.set('summaryLines', value);
+      setSummaryLines(value);
+      setError(null);
+    } catch {
+      setError("Le réglage n'a pas pu être enregistré.");
+    }
+  };
+
   return (
-    <Screen title="Paramètres">
+    <Screen>
       <Card title="Apparence">
         {THEMES.map(({ value, label }) => (
           <Button key={value} label={label} selected={theme === value} onPress={() => choose(value)} />
@@ -84,6 +99,12 @@ export default function SettingsScreen() {
             />
           ))}
         </View>
+        <ChoiceField
+          label="Lignes de résumé affichées"
+          choices={SUMMARY_LINES}
+          value={String(summaryLines)}
+          onChange={(value) => chooseSummaryLines(Number(value) as AppSettings['summaryLines'])}
+        />
         {error ? <Body tone="danger">{error}</Body> : null}
       </Card>
       <SearchCard />
@@ -167,5 +188,5 @@ function SearchCard() {
 
 const styles = StyleSheet.create({
   choices: { flexDirection: 'row', gap: 12 },
-  plate: { aspectRatio: 733 / 594, borderRadius: 14, padding: 12, backgroundColor: brand.night },
+  plate: { height: 240 },
 });

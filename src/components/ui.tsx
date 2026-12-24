@@ -62,12 +62,14 @@ interface BodyProps {
   children: ReactNode;
   tone?: 'default' | 'muted' | 'danger' | 'highlight';
   strong?: boolean;
+  /** Coupe le texte après ce nombre de lignes. */
+  lines?: number;
 }
 
-export function Body({ children, tone = 'default', strong = false }: BodyProps) {
+export function Body({ children, tone = 'default', strong = false, lines }: BodyProps) {
   const theme = useTheme();
   const color = { default: theme.text, muted: theme.textMuted, danger: theme.danger, highlight: theme.highlight }[tone];
-  return <Text style={[styles.body, strong && styles.strong, { color }]}>{children}</Text>;
+  return <Text numberOfLines={lines} style={[styles.body, strong && styles.strong, { color }]}>{children}</Text>;
 }
 
 /** Nombre mis en valeur à l'intérieur d'un texte. */

@@ -6,6 +6,12 @@ export interface AppSettings {
   theme: 'system' | 'light' | 'dark';
   collectionLayout: 'grid' | 'list';
   gridColumns: 2 | 3 | 4 | 5;
+  /** Collection ouverte la dernière fois. */
+  lastCollectionId: string;
+  /** Une seule vignette par série dans l'onglet Œuvres. */
+  collapseSeries: boolean;
+  /** Lignes du résumé affichées avant l'appui ; 0 : toutes. */
+  summaryLines: 5 | 10 | 20 | 0;
   /** Recherche par titre ou auteur. */
   searchLimit: 5 | 10 | 20 | 30;
   searchEditions: 'all' | 'latest';
@@ -13,6 +19,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_GRID_COLUMNS: AppSettings['gridColumns'] = 3;
+export const DEFAULT_SUMMARY_LINES: AppSettings['summaryLines'] = 10;
 export const DEFAULT_SEARCH: Pick<AppSettings, 'searchLimit' | 'searchEditions' | 'searchLanguage'> = {
   searchLimit: 10, searchEditions: 'all', searchLanguage: 'french',
 };

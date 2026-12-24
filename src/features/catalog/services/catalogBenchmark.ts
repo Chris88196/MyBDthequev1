@@ -73,8 +73,11 @@ export async function runCatalogBenchmark(db: SqlDriver, books: number, onProgre
   const repository = createCatalogRepository(db, () => '', () => AT);
   const { id: collectionId } = (await db.all<{ id: string }>('SELECT id FROM collections'))[0]!;
   /** Comme l'écran Œuvres : la liste et le nombre de résultats. */
-  const page = (search: string, sort: CollectionQuery['sort'] = 'TITLE', offset = 0) => async () => {
-    const [items, total] = await Promise.all([repository.list({ collectionId, search, sort }, offset, PAGE), repository.count({ collectionId, search })]);
+  const page = (search: string, sort: CollectionQuery['sort'] = 'TITLE', offset = 0, collapsed = false) => async () => {
+    const [items, total] = await Promise.all([
+      repository.list({ collectionId, search, sort, reversed: false, collapsed }, offset, PAGE),
+      repository.count({ collectionId, search, collapsed }),
+    ]);
     if (!items.length || total < items.length) throw new Error(`Résultat inattendu pour « ${search} ».`);
   };
   const slowest = async (label: string, tasks: (() => Promise<unknown>)[]): Promise<CatalogTiming> => {
@@ -91,6 +94,7 @@ export async function runCatalogBenchmark(db: SqlDriver, books: number, onProgre
   return [
     await slowest('Recherche', ['f', 'foret', 'ame rouge', 'lefevre', 'editions', isbnOf(books - 1)].map((text) => page(text))),
     await slowest('Tri par série', [page('', 'SERIES'), page('', 'SERIES', 1200)]),
+    await slowest('Séries réunies', [page('', 'TITLE', 0, true), page('', 'AUTHOR', 600, true)]),
     await slowest('Tris', (['TITLE', 'AUTHOR', 'YEAR', 'ADDED_AT'] as const).map((sort) => page('', sort))),
     await slowest('Suite de la liste après 1 200 œuvres', [page('', 'TITLE', 1200)]),
     await slowest('Séries', [() => repository.listSeries(collectionId)]),

@@ -11,7 +11,7 @@ it('crée, renomme et supprime une collection, sans doublon de nom', async () =>
   await collections.rename(MES_BD, 'Mes Bédés'); // corriger la casse de son propre nom
   expect((await collections.list()).map(({ name }) => name)).toEqual(['Mes Bédés', 'Collection de Jean']);
   await collections.delete(jean);
-  expect(await collections.get(jean)).toBeNull();
+  expect((await collections.list()).map(({ id }) => id)).toEqual([MES_BD]);
   await expect(collections.rename(jean, 'Autre')).rejects.toThrow('n’existe plus');
   expect(onChange).toHaveBeenCalledTimes(4);
 });
@@ -28,8 +28,8 @@ it('sépare les œuvres, la recherche et les séries, et déplace une œuvre', a
   await add(jean, 'Âme rouge', 3);
 
   const titles = async (collectionId: string, sort: 'TITLE' | 'SERIES', search = '') => {
-    const items = await catalog.list({ collectionId, search, sort }, 0, 50);
-    expect(await catalog.count({ collectionId, search })).toBe(items.length);
+    const items = await catalog.list({ collectionId, search, sort, reversed: false, collapsed: false }, 0, 50);
+    expect(await catalog.count({ collectionId, search, collapsed: false })).toBe(items.length);
     return items.map(({ title }) => title);
   };
   expect(await titles(MES_BD, 'SERIES')).toEqual(['Quelque part', 'Arctic-Nation']);
@@ -54,4 +54,21 @@ it('sépare les œuvres, la recherche et les séries, et déplace une œuvre', a
   await expect(collections.delete(jean)).rejects.toThrow('contient encore des œuvres');
   expect([await count('editions'), await count('series')]).toEqual([4, 1]);
   expect(await catalog.getSeries(shown!.id, 'absente')).toBeNull();
+});
+
+it('change l’ordre des collections, sans effet au bout de la liste', async () => {
+  const { collections } = await setupCatalog();
+  const jean = await collections.create('Jean');
+  const livres = await collections.create('Livres');
+  const names = async () => (await collections.list()).map(({ name }) => name);
+  await collections.move(livres, -1);
+  expect(await names()).toEqual(['Mes BD', 'Livres', 'Jean']);
+  await collections.move(MES_BD, 1);
+  expect(await names()).toEqual(['Livres', 'Mes BD', 'Jean']);
+  await collections.move(livres, -1);
+  await collections.move(jean, 1);
+  expect(await names()).toEqual(['Livres', 'Mes BD', 'Jean']);
+  await collections.delete(MES_BD);
+  await collections.create('Zoé');
+  expect(await names()).toEqual(['Livres', 'Jean', 'Zoé']);
 });

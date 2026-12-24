@@ -2,11 +2,13 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import BookScreen from '@/app/books/[id]/index';
 
-const mockBook = { id: 'a', collectionId: 'c', collection: 'Mes BD', title: 'Âme rouge', series: null, volume: null, authors: [], publisher: null, year: null, isbn: null, summary: null, rating: null as number | null };
+const mockBook = { id: 'a', collectionId: 'c', collection: 'Mes BD', title: 'Âme rouge', series: null, volume: null, authors: [], publisher: null, year: null, isbn: null, summary: null as string | null, rating: null as number | null };
 let mockCover: object | null;
 let mockParams: { id: string; added?: string };
 const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
+let mockLines: number | null = null;
 const mockContainer = {
+  settings: { get: async () => mockLines },
   catalog: { get: async () => ({ ...mockBook, cover: mockCover }), setRating: jest.fn(async () => undefined) },
   images: { uri: () => 'file:///couverture.jpg' },
   changes: { subscribe: () => () => undefined },
@@ -21,6 +23,8 @@ beforeEach(() => {
   mockParams = { id: 'a' };
   mockCover = null;
   mockBook.rating = null;
+  mockBook.summary = null;
+  mockLines = null;
 });
 
 it('ouvre la couverture en plein écran', async () => {
@@ -64,4 +68,31 @@ it('note l’œuvre, puis met zéro en touchant la même étoile, ou efface la n
   expect(mockContainer.catalog.setRating).toHaveBeenLastCalledWith('a', 0);
   await fireEvent.press(screen.getByText('Effacer la note'));
   expect(mockContainer.catalog.setRating).toHaveBeenLastCalledWith('a', null);
+});
+
+const measured = (count: number) =>
+  fireEvent(screen.getByTestId('mesure', { includeHiddenElements: true }), 'textLayout', { nativeEvent: { lines: Array(count).fill({}) } });
+
+it('coupe un long résumé à dix lignes, et l’ouvre d’un appui', async () => {
+  mockBook.summary = 'Un long résumé';
+  await render(<BookScreen />);
+  await screen.findByText('Un long résumé');
+  await measured(10);
+  expect(screen.queryByText('Lire la suite')).toBeNull();
+  await measured(11);
+  expect(screen.getByText('Un long résumé').props.numberOfLines).toBe(10);
+  await fireEvent.press(screen.getByText('Lire la suite'));
+  expect(screen.getByText('Un long résumé').props.numberOfLines).toBeUndefined();
+  await fireEvent.press(screen.getByText('Réduire'));
+  expect(screen.getByText('Un long résumé').props.numberOfLines).toBe(10);
+});
+
+it('affiche tout le résumé si les Paramètres le demandent', async () => {
+  mockBook.summary = 'Un long résumé';
+  mockLines = 0;
+  await render(<BookScreen />);
+  await screen.findByText('Un long résumé');
+  await measured(40);
+  expect(screen.getByText('Un long résumé').props.numberOfLines).toBeUndefined();
+  expect(screen.queryByText('Lire la suite')).toBeNull();
 });

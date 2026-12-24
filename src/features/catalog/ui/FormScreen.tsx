@@ -13,14 +13,18 @@ interface Props<I extends FieldValues, O> {
   onSubmit: (values: O, leave: (navigate: () => void) => void) => Promise<void>;
   /** Modification hors formulaire, par exemple la couverture. */
   extraDirty?: boolean;
+  /** Répète le bouton d'enregistrement en haut du formulaire. */
+  submitOnTop?: boolean;
   /** Sous le bouton d'enregistrement. */
   footer?: (leave: (navigate: () => void) => void) => ReactNode;
   children: ReactNode;
 }
 
 /** Cadre commun des formulaires : validation, erreurs et protection de la saisie non enregistrée. */
-export function FormScreen<I extends FieldValues, O>({ form, submitLabel, onSubmit, extraDirty = false, footer, children }: Props<I, O>) {
+export function FormScreen<I extends FieldValues, O>({ form, submitLabel, onSubmit, extraDirty = false, submitOnTop = false, footer, children }: Props<I, O>) {
   const [error, setError] = useState<string | null>(null);
+  /** Bouton touché : l'erreur s'affiche à côté de lui. */
+  const [origin, setOrigin] = useState<'top' | 'bottom'>('bottom');
   const [left, setLeft] = useState(false);
   const { isDirty, isSubmitting } = form.formState;
 
@@ -57,11 +61,25 @@ export function FormScreen<I extends FieldValues, O>({ form, submitLabel, onSubm
     (errors) => setError(['À corriger :', ...errorMessages(errors)].join('\n')),
   );
 
+  const button = (place: typeof origin) => (
+    <>
+      {error && origin === place ? <Body tone="danger">{error}</Body> : null}
+      <Button
+        label={submitLabel}
+        busy={isSubmitting}
+        onPress={() => {
+          setOrigin(place);
+          void submit();
+        }}
+      />
+    </>
+  );
+
   return (
     <Screen>
+      {submitOnTop || (error && origin === 'top') ? button('top') : null}
       {children}
-      {error ? <Body tone="danger">{error}</Body> : null}
-      <Button label={submitLabel} busy={isSubmitting} onPress={submit} />
+      {button('bottom')}
       {footer?.(leave)}
     </Screen>
   );

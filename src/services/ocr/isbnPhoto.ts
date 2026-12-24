@@ -1,9 +1,7 @@
-import { File } from 'expo-file-system';
-
-import { takePhoto } from '@/services/images/camera';
 import { findDoubtfulIsbn, findIsbn } from '@/services/isbn/findIsbn';
 
 import { localTextRecognition } from './textRecognition';
+import { withPhoto } from './withPhoto';
 
 export type IsbnPhoto = { kind: 'cancelled' } | { kind: 'unreadable'; doubtful: string | null } | { kind: 'found'; isbn: string };
 
@@ -23,15 +21,8 @@ async function fromText(uri: string): Promise<IsbnPhoto> {
 }
 
 /** Photographie un ISBN et le lit sur l'appareil. La photo est effacée dans tous les cas, même après un échec. */
-export async function readIsbnFromCamera(onReading: () => void): Promise<IsbnPhoto> {
-  const uri = await takePhoto();
-  if (!uri) return { kind: 'cancelled' };
-  try {
-    onReading();
+export const readIsbnFromCamera = async (onReading: () => void): Promise<IsbnPhoto> =>
+  (await withPhoto(onReading, async (uri): Promise<IsbnPhoto> => {
     const isbn = await fromBarcode(uri);
-    return isbn ? { kind: 'found', isbn } : await fromText(uri);
-  } finally {
-    const photo = new File(uri);
-    if (photo.exists) photo.delete();
-  }
-}
+    return isbn ? { kind: 'found', isbn } : fromText(uri);
+  })) ?? { kind: 'cancelled' };

@@ -103,6 +103,18 @@ it('range les œuvres déjà saisies dans « Mes BD »', async () => {
   await expect(db.run('DELETE FROM collections')).rejects.toThrow('FOREIGN KEY');
 });
 
+it('garde l’ordre de création des collections existantes', async () => {
+  const db = openNodeDriver();
+  await migrate(db, migrations.slice(0, 7));
+  const add = (name: string, created_at: string) => insert(db, 'collections', { name, created_at, updated_at: created_at });
+  await add('Seconde', '2999-01-02T00:00:00.000Z');
+  await add('Première', '2999-01-01T00:00:00.000Z');
+  await initializeDatabase(db);
+  expect(await db.all('SELECT name, position FROM collections ORDER BY position')).toEqual([
+    { name: 'Mes BD', position: 0 }, { name: 'Première', position: 1 }, { name: 'Seconde', position: 2 },
+  ]);
+});
+
 describe('fichier de base', () => {
   let directory: string;
   beforeEach(() => (directory = mkdtempSync(join(tmpdir(), 'biblio-'))));

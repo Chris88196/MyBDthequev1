@@ -29,7 +29,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
 });
-const save = async () => fireEvent.press(screen.getByRole('button', { name: 'Enregistrer' }));
+const save = async () => fireEvent.press(screen.getAllByRole('button', { name: 'Enregistrer' }).at(-1)!);
 
 it('refuse un titre vide et un ISBN faux', async () => {
   await render(<NewBookScreen />);

@@ -26,7 +26,8 @@ export interface CatalogRepository {
   /** Dans toutes les collections. */
   findByIsbn(isbn: string): Promise<KnownBook[]>;
   list(query: CollectionQuery, offset: number, limit: number): Promise<CollectionItem[]>;
-  count(query: Pick<CollectionQuery, 'collectionId' | 'search'>): Promise<number>;
+  /** Lignes de la liste : une série réunie compte pour une. */
+  count(query: Pick<CollectionQuery, 'collectionId' | 'search' | 'collapsed'>): Promise<number>;
   /**
    * Séries ayant au moins un livre, par ordre alphabétique. Les tomes sont ceux de la collection, ou de toutes
    * si elle est absente ; la vignette, le nombre d'albums et l'article sont communs.
@@ -45,12 +46,15 @@ export interface CatalogRepository {
   suggest(kind: 'authors' | 'publishers' | 'series', text: string): Promise<string[]>;
 }
 
-/** Le tri par série passe par `seriesPage`. */
-const ORDER: Record<Exclude<CollectionQuery['sort'], 'SERIES'>, string> = {
-  TITLE: 'd.titles, e.id',
-  AUTHOR: "d.authors = '', d.authors, d.titles, e.id",
-  YEAR: 'e.publication_year IS NULL, e.publication_year DESC, d.titles, e.id',
-  ADDED_AT: 'e.created_at DESC, e.id',
+/** Tri des œuvres seules ; le tri par série passe par `seriesPage`. */
+const order = (sort: Exclude<CollectionQuery['sort'], 'SERIES'>, reversed: boolean) => {
+  const [up, down] = reversed ? ['DESC', 'ASC'] : ['ASC', 'DESC'];
+  return {
+    TITLE: `d.titles ${up}, e.id ${up}`,
+    AUTHOR: `d.authors = '', d.authors ${up}, d.titles ${up}, e.id ${up}`,
+    YEAR: `e.publication_year IS NULL, e.publication_year ${down}, d.titles ${up}, e.id ${up}`,
+    ADDED_AT: `e.created_at ${down}, e.id ${up}`,
+  }[sort];
 };
 
 /** Classe les hors-séries après les tomes numérotés. */
@@ -59,6 +63,10 @@ const UNNUMBERED = 100_000;
 /** Un livre n'a qu'une série à l'écran. */
 const ENTRY_OF_EDITION = `SELECT x.id FROM edition_coverage ec JOIN series_entries x ON x.id = ec.series_entry_id
   WHERE ec.edition_id = e.id ORDER BY x.sort_order, x.id LIMIT 1`;
+
+/** Œuvres d'une collection avec leur série. L'application ne range une œuvre que dans une série : pas de doublon. */
+const SERIES_OF_COLLECTION = `FROM editions e LEFT JOIN edition_coverage ec ON ec.edition_id = e.id
+  LEFT JOIN series_entries se ON se.id = ec.series_entry_id WHERE e.collection_id = ?`;
 
 export function createCatalogRepository(db: SqlDriver, newId: () => string, now: () => string): CatalogRepository {
   const table = { authors: 'display_name', publishers: 'name', series: 'name' } as const;
@@ -126,8 +134,8 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
 
   async function readItems(where: string, order: string, params: SqlValue[]): Promise<CollectionItem[]> {
     const rows = await db.all<Omit<CollectionItem, 'cover'> & { coverId: string | null; coverPath: string | null }>(
-      `SELECT e.id, e.title, s.name AS series, se.volume_number AS volume, p.name AS publisher, e.publication_year AS year,
-         e.rating, i.id AS coverId, i.relative_path AS coverPath,
+      `SELECT e.id, NULL AS grouped, e.title, s.name AS series, se.volume_number AS volume, p.name AS publisher,
+         e.publication_year AS year, e.rating, i.id AS coverId, i.relative_path AS coverPath,
          (SELECT group_concat(name, ', ') FROM (SELECT a.display_name AS name FROM work_authors wa
             JOIN authors a ON a.id = wa.author_id WHERE wa.work_id = e.work_id
             GROUP BY a.id ORDER BY min(wa.display_order))) AS authors
@@ -140,22 +148,92 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     return rows.map(({ coverId, coverPath, ...item }) => ({ ...item, cover: toImageRef(coverId, coverPath) }));
   }
 
+  /** SQLite ne classe pas les lettres accentuées comme en français : les noms sont préparés ici. */
+  const seriesKeys = async () =>
+    (await db.all<{ id: string; name: string }>('SELECT id, name FROM series')).map(({ id, name }) => ({ id, key: normalizeText(name) }));
+
   /**
-   * Identifiants des livres par série puis par tome, les livres sans série à la fin. Les séries sont classées
-   * ici : SQLite ne classe pas les lettres accentuées comme en français.
+   * Livres par série puis par tome, les livres sans série à la fin. Les séries sont lues par lots, dans l'ordre,
+   * jusqu'à remplir la page : trier toute la collection serait lent.
    */
-  async function seriesPage(where: string, params: SqlValue[], offset: number, limit: number): Promise<string[]> {
-    const series = (await db.all<{ id: string; name: string }>('SELECT id, name FROM series'))
-      .map(({ id, name }) => ({ id, key: normalizeText(name) }))
-      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.id < b.id ? -1 : 1));
-    const rows = await db.all<{ id: string }>(
-      `WITH ranks AS MATERIALIZED (SELECT value AS id, key AS position FROM json_each(?))
-       SELECT e.id FROM editions e JOIN search_documents d ON d.edition_id = e.id
-       LEFT JOIN series_entries se ON se.id = (${ENTRY_OF_EDITION}) LEFT JOIN ranks r ON r.id = se.series_id
-       ${where} ORDER BY r.position IS NULL, r.position, se.sort_order, d.titles, e.id LIMIT ? OFFSET ?`,
-      [JSON.stringify(series.map(({ id }) => id)), ...params, limit, offset],
+  async function seriesPage(where: string, params: SqlValue[], reversed: boolean, offset: number, limit: number): Promise<string[]> {
+    const down = reversed ? 'DESC' : 'ASC';
+    const series = (await seriesKeys())
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.id < b.id ? -1 : 1))
+      .map(({ id }) => id);
+    if (reversed) series.reverse();
+    const found = new Set<string>();
+    for (let start = 0, size = 50; start < series.length && found.size < offset + limit; start += size, size *= 2) {
+      const rows = await db.all<{ id: string }>(
+        `SELECT e.id FROM json_each(?) r CROSS JOIN series_entries se ON se.series_id = r.value
+         CROSS JOIN edition_coverage ec ON ec.series_entry_id = se.id CROSS JOIN editions e ON e.id = ec.edition_id
+         CROSS JOIN search_documents d ON d.edition_id = e.id
+         ${where} ORDER BY r.key, se.volume_number IS NULL, se.sort_order ${down}, d.titles ${down}, e.id`,
+        [JSON.stringify(series.slice(start, start + size)), ...params],
+      );
+      rows.forEach(({ id }) => found.add(id));
+    }
+    const page = [...found].slice(offset, offset + limit);
+    if (page.length === limit) return page;
+    const rest = await db.all<{ id: string }>(
+      `SELECT e.id FROM editions e JOIN search_documents d ON d.edition_id = e.id
+       ${where} AND NOT EXISTS (SELECT 1 FROM edition_coverage ec WHERE ec.edition_id = e.id)
+       ORDER BY ${order('TITLE', reversed)} LIMIT ? OFFSET ?`,
+      [...params, limit - page.length, Math.max(0, offset - found.size)],
     );
-    return rows.map(({ id }) => id);
+    return [...page, ...rest.map(({ id }) => id)];
+  }
+
+  /** Une ligne par série d'au moins deux œuvres, une ligne par autre œuvre. */
+  async function collapsedPage(
+    { collectionId, sort, reversed }: CollectionQuery, offset: number, limit: number,
+  ): Promise<{ id: string; grouped: number | null }[]> {
+    const [up, down] = reversed ? ['DESC', 'ASC'] : ['ASC', 'DESC'];
+    const orders: Record<CollectionQuery['sort'], string> = {
+      TITLE: `title ${up}, id ${up}`,
+      SERIES: `series IS NULL, series ${up}, title ${up}, id ${up}`,
+      AUTHOR: `author IS NULL, author ${up}, title ${up}, id ${up}`,
+      YEAR: `year IS NULL, year ${down}, title ${up}, id ${up}`,
+      ADDED_AT: `added ${down}, id ${up}`,
+    };
+    return db.all(
+      `WITH names AS MATERIALIZED (SELECT value ->> 'id' AS id, value ->> 'key' AS name FROM json_each(?)),
+       books AS MATERIALIZED (
+         SELECT e.id, se.series_id AS seriesId, e.publication_year AS year, e.created_at AS added ${SERIES_OF_COLLECTION}),
+       groups AS MATERIALIZED (
+         SELECT b.seriesId, count(*) AS grouped, max(b.year) AS year, max(b.added) AS added,
+           ${sort === 'AUTHOR' ? "min(nullif(d.authors, ''))" : 'NULL'} AS author
+         FROM books b ${sort === 'AUTHOR' ? 'JOIN search_documents d ON d.edition_id = b.id' : ''}
+         WHERE b.seriesId IS NOT NULL GROUP BY b.seriesId HAVING count(*) > 1)
+       SELECT id, grouped FROM (
+         SELECT g.seriesId AS id, g.grouped, n.name AS title, n.name AS series, g.author, g.year, g.added
+         FROM groups g JOIN names n ON n.id = g.seriesId
+         UNION ALL
+         -- Les titres ne sont lus que pour les œuvres restées seules.
+         SELECT b.id, NULL, d.titles, n.name, nullif(d.authors, ''), b.year, b.added
+         FROM books b CROSS JOIN search_documents d ON d.edition_id = b.id LEFT JOIN names n ON n.id = b.seriesId
+         WHERE b.seriesId IS NULL OR b.seriesId NOT IN (SELECT seriesId FROM groups))
+       ORDER BY ${orders[sort]} LIMIT ? OFFSET ?`,
+      [JSON.stringify(await seriesKeys()), collectionId, limit, offset],
+    );
+  }
+
+  /** Séries réunies d'une page, avec leur vignette ou la première couverture de la collection. */
+  async function readGroups(groups: { id: string; grouped: number | null }[], collectionId: string): Promise<CollectionItem[]> {
+    if (!groups.length) return [];
+    const rows = await db.all<{ id: string; title: string; coverId: string | null; coverPath: string | null }>(
+      `SELECT s.id, s.name AS title, i.id AS coverId, i.relative_path AS coverPath
+       FROM series s LEFT JOIN images i ON i.id = COALESCE(s.image_id, (SELECT e.cover_image_id FROM series_entries se
+         JOIN edition_coverage ec ON ec.series_entry_id = se.id JOIN editions e ON e.id = ec.edition_id
+         WHERE se.series_id = s.id AND e.cover_image_id IS NOT NULL AND +e.collection_id = ? ORDER BY se.sort_order, e.id LIMIT 1))
+       WHERE s.id IN (SELECT value FROM json_each(?))`,
+      [collectionId, JSON.stringify(groups.map(({ id }) => id))],
+    );
+    const counts = new Map(groups.map(({ id, grouped }) => [id, grouped]));
+    return rows.map(({ id, title, coverId, coverPath }) => ({
+      id, title, grouped: counts.get(id) ?? null, cover: toImageRef(coverId, coverPath),
+      series: null, volume: null, authors: null, publisher: null, year: null, rating: null,
+    }));
   }
 
   const isbn13 = (isbn: string | null) => isbn && toIsbn13(isbn);
@@ -220,7 +298,7 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     listWithoutCover: () =>
       db.all(
         `SELECT e.id, e.title, e.isbn FROM editions e JOIN search_documents d ON d.edition_id = e.id
-         WHERE e.cover_image_id IS NULL ORDER BY ${ORDER.TITLE}`,
+         WHERE e.cover_image_id IS NULL ORDER BY ${order('TITLE', false)}`,
       ),
     isWithoutCover: async (tx, id) =>
       (await first(tx, 'SELECT id FROM editions WHERE id = ? AND cover_image_id IS NULL', [id])) !== null,
@@ -290,41 +368,49 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
          FROM editions e JOIN collections k ON k.id = e.collection_id WHERE e.isbn13 = ? ORDER BY e.created_at`,
         [toIsbn13(isbn)],
       ),
-    async list({ sort, ...query }, offset, limit) {
-      const { where, params } = filter(query);
-      if (sort === 'SERIES') {
-        const ids = await seriesPage(where, params, offset, limit);
-        const items = await readItems('WHERE e.id IN (SELECT value FROM json_each(?))', 'e.id', [JSON.stringify(ids)]);
-        const byId = new Map(items.map((item) => [item.id, item]));
-        return ids.flatMap((id) => byId.get(id) ?? []);
+    async list(query, offset, limit) {
+      let page: { id: string; grouped: number | null }[];
+      if (isCollapsed(query)) page = await collapsedPage(query, offset, limit);
+      else {
+        const { where, params } = filter(query);
+        const { sort, reversed } = query;
+        const ids = sort === 'SERIES'
+          ? await seriesPage(where, params, reversed, offset, limit)
+          : (await db.all<{ id: string }>(
+              `SELECT e.id FROM editions e JOIN search_documents d ON d.edition_id = e.id ${where}
+               ORDER BY ${order(sort, reversed)} LIMIT ? OFFSET ?`,
+              [...params, limit, offset],
+            )).map(({ id }) => id);
+        page = ids.map((id) => ({ id, grouped: null }));
       }
-      // La page est choisie d'abord : sinon SQLite prépare auteurs et séries de tous les livres avant de trier.
-      const page = `SELECT e.id FROM editions e JOIN search_documents d ON d.edition_id = e.id ${where}
-        ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`;
-      return readItems(`WHERE e.id IN (${page})`, ORDER[sort], [...params, limit, offset]);
+      // Le détail n'est lu que pour la page choisie : auteurs et séries de tous les livres seraient trop longs à lire.
+      const books = page.filter(({ grouped }) => grouped === null).map(({ id }) => id);
+      const items = [
+        ...(books.length ? await readItems('WHERE e.id IN (SELECT value FROM json_each(?))', 'e.id', [JSON.stringify(books)]) : []),
+        ...(await readGroups(page.filter(({ grouped }) => grouped !== null), query.collectionId)),
+      ];
+      const byId = new Map(items.map((item) => [item.id, item]));
+      return page.flatMap(({ id }) => byId.get(id) ?? []);
     },
     seriesBooks: (seriesId, collectionId) =>
       readItems('WHERE se.series_id = ? AND e.collection_id = ?', 'se.sort_order, d.titles, e.id', [seriesId, collectionId]),
     async listSeries(collectionId) {
       // Le « + » écarte l'index des collections : SQLite relirait toute la collection pour chaque série.
-      const inCollection = collectionId === undefined ? '' : 'AND +e.collection_id = ?';
+      const inCollection = collectionId === undefined ? '' : 'WHERE +e.collection_id = ?';
+      // Avec un seul min(), SQLite prend `firstCover` sur la ligne de ce minimum : la première couverture de la série.
       const rows = await db.all<{
         id: string; name: string; books: number; volumes: string | null; total: number | null;
         totalIsManual: number; wikipediaUrl: string | null;
         pictureId: string | null; picturePath: string | null; coverId: string | null; coverPath: string | null;
       }>(
-        `SELECT s.*, p.relative_path AS picturePath, c.id AS coverId, c.relative_path AS coverPath
-         FROM (SELECT s.id, s.name, s.total_volumes AS total, s.total_is_manual AS totalIsManual,
-             s.wikipedia_url AS wikipediaUrl, s.image_id AS pictureId, count(*) AS books,
-             group_concat(CAST(se.volume_number AS INTEGER)) AS volumes
-           FROM series s JOIN series_entries se ON se.series_id = s.id JOIN edition_coverage ec ON ec.series_entry_id = se.id
-             JOIN editions e ON e.id = ec.edition_id ${inCollection}
-           GROUP BY s.id) s
-         LEFT JOIN images p ON p.id = s.pictureId
-         LEFT JOIN images c ON c.id = (SELECT e.cover_image_id FROM series_entries se
-           JOIN edition_coverage ec ON ec.series_entry_id = se.id JOIN editions e ON e.id = ec.edition_id
-           WHERE se.series_id = s.id AND e.cover_image_id IS NOT NULL ${inCollection} ORDER BY se.sort_order, e.id LIMIT 1)`,
-        collectionId === undefined ? [] : [collectionId, collectionId],
+        `SELECT s.id, s.name, s.total_volumes AS total, s.total_is_manual AS totalIsManual, s.wikipedia_url AS wikipediaUrl,
+           b.books, b.volumes, p.id AS pictureId, p.relative_path AS picturePath, c.id AS coverId, c.relative_path AS coverPath
+         FROM (SELECT se.series_id AS seriesId, count(*) AS books, group_concat(CAST(se.volume_number AS INTEGER)) AS volumes,
+             min(CASE WHEN e.cover_image_id IS NOT NULL THEN se.sort_order END) AS firstCovered, e.cover_image_id AS firstCover
+           FROM series_entries se JOIN edition_coverage ec ON ec.series_entry_id = se.id JOIN editions e ON e.id = ec.edition_id
+           ${inCollection} GROUP BY se.series_id) b
+         JOIN series s ON s.id = b.seriesId LEFT JOIN images p ON p.id = s.image_id LEFT JOIN images c ON c.id = b.firstCover`,
+        collectionId === undefined ? [] : [collectionId],
       );
       // SQLite ne classe pas les lettres accentuées comme en français.
       return rows
@@ -371,6 +457,15 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       await tx.run('UPDATE editions SET rating = ?, updated_at = ? WHERE id = ?', [rating, now(), id]);
     },
     async count(query) {
+      if (isCollapsed(query)) {
+        return (await first<{ n: number }>(
+          db,
+          `SELECT COALESCE(sum(CASE WHEN seriesId IS NULL THEN books ELSE 1 END), 0) AS n FROM (
+             SELECT se.series_id AS seriesId, count(*) AS books
+             ${SERIES_OF_COLLECTION} GROUP BY se.series_id)`,
+          [query.collectionId],
+        ))!.n;
+      }
       const { where, params } = filter(query);
       return (await first<{ n: number }>(
         db, `SELECT count(*) AS n FROM editions e JOIN search_documents d ON d.edition_id = e.id ${where}`, params,
@@ -391,6 +486,9 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     },
   };
 }
+
+/** Une recherche montre toutes les œuvres trouvées, même réunies d'habitude. */
+const isCollapsed = ({ collapsed, search }: Pick<CollectionQuery, 'collapsed' | 'search'>) => collapsed && !search.trim();
 
 const toImageRef = (id: string | null, relativePath: string | null): ImageRef | null =>
   id && relativePath ? { id, relativePath } : null;

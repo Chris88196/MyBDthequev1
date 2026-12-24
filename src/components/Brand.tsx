@@ -9,17 +9,25 @@ export function LogoMark({ size }: { size: number }) {
   return <Image source={require('@/assets/images/logo-mark.png')} style={{ width: size, height: size }} contentFit="contain" accessible={false} />;
 }
 
-/** Logo officiel complet, sur fond `brand.night`. Remplit son parent ; le slogan est un vrai texte, net à toute taille. */
+/** Logo complet, posé directement sur le fond de l'écran : le nom est foncé en thème clair. Remplit son parent. */
 export function Logo() {
+  const theme = useTheme();
+  const rule = [styles.sloganRule, { backgroundColor: theme.accent }];
   return (
     <View accessible accessibilityRole="image" accessibilityLabel="Bulléo, mes collections à lire" style={styles.logo}>
-      <Image source={require('@/assets/images/logo-name.png')} style={styles.logoImage} contentFit="contain" accessible={false} />
+      <Image source={require('@/assets/images/logo-mark.png')} style={styles.logoMark} contentFit="contain" accessible={false} />
+      <Image
+        source={theme.dark ? require('@/assets/images/logo-word.png') : require('@/assets/images/logo-word-light.png')}
+        style={styles.logoWord}
+        contentFit="contain"
+        accessible={false}
+      />
       <View style={styles.sloganRow}>
-        <View style={styles.sloganRule} />
-        <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={styles.slogan}>
+        <View style={rule} />
+        <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2} style={[styles.slogan, { color: theme.accent }]}>
           MES COLLECTIONS À LIRE
         </Text>
-        <View style={styles.sloganRule} />
+        <View style={rule} />
       </View>
     </View>
   );
@@ -63,12 +71,12 @@ export function EmptyState({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  logo: { flex: 1, gap: 8, justifyContent: 'center' },
-  /** Proportions de l'image : le slogan reste juste dessous. */
-  logoImage: { width: '100%', aspectRatio: 733 / 545, flexShrink: 1 },
+  logo: { flex: 1, gap: 6, justifyContent: 'center', alignItems: 'center' },
+  logoMark: { width: '62%', aspectRatio: 478 / 480, flexShrink: 1 },
+  logoWord: { width: '72%', aspectRatio: 570 / 141, flexShrink: 0 },
   sloganRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
-  sloganRule: { width: 28, height: 1.5, backgroundColor: brand.slogan, opacity: 0.7 },
-  slogan: { flexShrink: 1, color: brand.slogan, fontSize: 14, lineHeight: 20, letterSpacing: 3, fontFamily: fonts.semiBold },
+  sloganRule: { width: 28, height: 1.5, opacity: 0.7 },
+  slogan: { flexShrink: 1, fontSize: 14, lineHeight: 20, letterSpacing: 3, fontFamily: fonts.semiBold },
   hexagons: { position: 'absolute', top: -30, right: -90, width: 300, height: 300, opacity: 0.12 },
   rule: { width: 44, height: 4, borderRadius: 2, backgroundImage: brand.gradient },
   empty: { gap: 16, paddingTop: 24 },

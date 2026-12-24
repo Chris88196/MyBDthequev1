@@ -1,43 +1,36 @@
-import { useRouter } from 'expo-router';
-import { useCallback } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
-import { useContainer } from '@/bootstrap/AppProvider';
 import { LogoMark } from '@/components/Brand';
+import { Dropdown } from '@/components/Dropdown';
 import { fonts, useTheme } from '@/components/theme';
-import { Touchable } from '@/components/Touchable';
-import { useQuery } from '@/hooks/useQuery';
 
-import { useCollectionId } from './CurrentCollection';
+import { useCurrentCollection } from './CurrentCollection';
 
-/** Nom de la collection ouverte, en haut des onglets. Le toucher ramène à l'accueil. */
+/** Nom de la collection ouverte, en haut des onglets. Le toucher permet d'en changer sans quitter l'onglet. */
 export function CollectionHeader() {
   const theme = useTheme();
-  const router = useRouter();
-  const { collections } = useContainer();
-  const id = useCollectionId();
-  const { data } = useQuery(useCallback(() => collections.get(id), [collections, id]));
-  const name = data?.name ?? '';
+  const { current, all, choose } = useCurrentCollection();
+  if (!current) return null;
   return (
-    <Touchable
-      accessibilityRole="button"
-      accessibilityLabel={`Collection ${name}, revenir à l’accueil`}
-      onPress={() => router.dismissTo('/')}
+    <Dropdown
+      accessibilityLabel={`Collection ${current.name}, changer`}
+      choices={all.map(({ id, name, books }) => ({ value: id, label: `${name} (${books})` }))}
+      value={current.id}
+      onChange={choose}
       style={styles.header}>
       <LogoMark size={36} />
-      <View style={styles.name}>
-        <Text numberOfLines={1} style={[styles.title, { color: theme.text }]}>
-          {name}
-        </Text>
-      </View>
-      <Text style={[styles.change, { color: theme.accent }]}>Changer</Text>
-    </Touchable>
+      <Text numberOfLines={1} style={[styles.title, { color: theme.text }]}>
+        {current.name}
+        <Text style={[styles.count, { color: theme.textMuted }]}>{`  ${current.books} œuvre${current.books > 1 ? 's' : ''}`}</Text>
+      </Text>
+      <Text style={[styles.change, { color: theme.accent }]}>Changer ▾</Text>
+    </Dropdown>
   );
 }
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16 },
-  name: { flex: 1 },
-  title: { fontSize: 22, lineHeight: 30, fontFamily: fonts.extraBold },
+  title: { flex: 1, fontSize: 22, lineHeight: 30, fontFamily: fonts.extraBold },
+  count: { fontSize: 14, fontFamily: fonts.regular },
   change: { fontSize: 15, fontFamily: fonts.semiBold },
 });
