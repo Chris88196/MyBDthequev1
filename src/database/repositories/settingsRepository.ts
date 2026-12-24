@@ -1,4 +1,6 @@
 import { first, type SqlDriver } from '../driver';
+import type { SavedReco } from '@/types/reco';
+
 import type { Tx } from '../transaction';
 
 export interface AppSettings {
@@ -16,6 +18,8 @@ export interface AppSettings {
   searchLimit: 5 | 10 | 20 | 30;
   searchEditions: 'all' | 'latest';
   searchLanguage: 'french' | 'all';
+  /** Dernière demande et dernières propositions, par identifiant de collection. */
+  [reco: `reco:${string}`]: SavedReco;
 }
 
 export const DEFAULT_GRID_COLUMNS: AppSettings['gridColumns'] = 3;

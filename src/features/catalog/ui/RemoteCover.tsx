@@ -4,6 +4,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { CoverImage } from '@/components/CoverImage';
 import { radius } from '@/components/theme';
+import { amazonCovers } from '@/services/lookup/amazonCover';
+import type { SearchResult } from '@/services/lookup/textSearch';
+
+/** Adresses de la petite couverture d'une œuvre trouvée en ligne, par préférence. */
+export const thumbnailUrls = ({ isbn, coverUrls }: Pick<SearchResult, 'isbn' | 'coverUrls'>) => [
+  ...coverUrls.map((url) => url.replace('-L.jpg', '-M.jpg')), ...amazonCovers(isbn),
+];
 
 /** Petite couverture lue sur internet, sans être enregistrée : la première adresse qui donne une vraie image. */
 export function RemoteCover({ urls, width }: { urls: string[]; width: number }) {

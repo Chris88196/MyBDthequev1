@@ -59,7 +59,7 @@ erDiagram
 | `editions.volume_number` supprimé | Doublon de `series_entries.volume_number` ; faux dès qu'une œuvre est dans deux séries |
 | `editions.publication_year` devient une colonne calculée | Ne peut plus contredire `publication_date` |
 | `series_entries` : ajout de `volume_number_end`, `sort_order`, `detected_at`, `acknowledged_at` | Tomes doubles, ordre libre (§5.1), nouveautés à signaler (§11.2) |
-| `wishlist` : ajout de `status`, `acquired_at`, `acquired_copy_id` | Historique après acquisition (§6) |
+| `wishlist` : ajout de `status`, `acquired_at`, `acquired_copy_id` | Historique après acquisition (§6). Table inutilisée : liste de souhaits abandonnée (A27) |
 | Ajout de `series_entry_changes` | Historique des dates de sortie (§5.6), sans table prévue |
 | Ajout de `sync_candidates` | Correspondances incertaines à valider (§5.5), sans table prévue |
 | Ajout de `app_settings` | Fréquence, thème, identifiant de bibliothèque (§10.2) |

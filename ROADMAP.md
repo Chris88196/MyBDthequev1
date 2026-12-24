@@ -10,7 +10,7 @@ résultats et votre accord avant la suivante.
 | **0. Conception** | Ces quatre documents | Arbitrages A1 à A8 tranchés |
 | **1. Socle** | Projet Expo SDK 58, navigation, thème clair/sombre, base et migrations, stockage des images, tests, intégration continue. **Prototypes jetables** : OCR et ZIP de 1 Go | L'application s'installe sur un vrai téléphone, garde ses données après redémarrage ; les deux prototypes sont mesurés |
 | **2. Catalogue** | Œuvres, éditions, exemplaires, auteurs, éditeurs, séries, tomes manquants, recherche, lecture de l'ISBN sur photo | Recherche fluide sur 10 000 éditions, sur appareil |
-| **3. Gestion personnelle** | Lectures, notes, souhaits, prêts, emprunteurs, tableau de bord | Scénarios Lectures et Prêts validés |
+| **3. Gestion personnelle** | Lectures, notes, prêts, emprunteurs, tableau de bord | Scénarios Lectures et Prêts validés |
 | **3 bis. Sauvegarde complète** | Export complet et restauration | Restauration sur appareil vierge sans perte |
 | **4. Suivi des séries** | Connecteurs BnF, Wikidata, Open Library ; actualisation, validation des doutes, notifications | Nouveau tome détecté sans doublon |
 | **5. Photographie** | Recadrage, lecture du titre sur la couverture (la lecture de l'ISBN est faite en phase 2, A14) | Ajout possible même sans aucune reconnaissance |
@@ -52,6 +52,8 @@ Tous validés. Contexte de A1 : téléphone Android Oppo Reno disponible, pas de
 | **A23** | Chercher par titre ou auteur dès maintenant ? (24 décembre 2026) | Oui, en 0.12.0, dans l'onglet Ajouter. BnF et Open Library ensemble, Google Livres si rien n'est trouvé. Seules les œuvres ayant un ISBN sont proposées ; choisir en charge la fiche par ISBN. Réglages : 5, 10, 20 ou 30 résultats (10), toutes les éditions ou la plus récente (toutes), français ou toutes les langues (français). Seuls les mots saisis et la langue sont envoyés |
 | **A24** | Ajustements d'écran (24 décembre 2026) | En 0.13.0. Onglets : Accueil, Œuvres, Séries, Ajouter, Souhaits ; Paramètres par la roue de l'accueil. « Changer » ouvre un menu, la dernière collection utilisée est rouverte. Ordre des collections choisi à la main (migration 0008). Tri par menu, ordre inversé, séries réunies en une vignette (désactivé au départ, sans effet pendant une recherche). Résumé coupé à 10 lignes, réglable |
 | **A25** | Trouver une œuvre par la photo de sa couverture (24 décembre 2026) | Oui, par lecture du texte sur le téléphone : la photo n'est ni envoyée ni gardée. Les mots lus remplissent la recherche par titre et se corrigent. Pas de service de reconnaissance d'images en ligne |
+| **A26** | Des conseils de lecture par IA ? (24 décembre 2026) | Oui, en 0.14.0, dans l'onglet Reco. Par partage vers l'application Claude et copier-coller de sa réponse : sans clé, sans serveur, sans coût en plus de l'abonnement. Sont envoyés, par l'utilisateur lui-même : sa demande, et les titres, séries, auteurs et notes de la collection ouverte. Une clé API reste possible plus tard. Mistral écarté : son API n'est plus gratuite |
+| **A27** | Garder la liste de souhaits ? (24 décembre 2026) | Non, abandonnée ; l'onglet Reco prend sa place. La table `wishlist` reste vide en base, sans migration |
 
 Choix faits sans attendre, à contester si besoin : une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un
 tome « publié » ; « abandonné » signifie que la publication est arrêtée.

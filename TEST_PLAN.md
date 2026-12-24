@@ -308,3 +308,23 @@ petits caractères sont mal lus ; la photo est effacée. S-11, au pire : recherc
 77 ms, tris 17 ms, suite de la liste 19 ms, séries 63 ms. **L'Oppo reste à tester.**
 
 Essai sur l'Oppo Reno le 24 décembre 2026 : concluant, d'après l'utilisateur. Mesures de vitesse (S-11) non communiquées.
+
+## 18. Liste de contrôle sur appareil, version 0.14.0
+
+| N° | Action | Résultat attendu |
+|---|---|---|
+| U-1 | Installer par-dessus la 0.13.0 | Collections et œuvres conservées ; l'onglet Reco remplace Souhaits |
+| U-2 | Reco : écrire une demande → « 1. Demander à Claude » | Le menu de partage propose l'application Claude ; elle reçoit la demande et la collection |
+| U-3 | Dans Claude, copier la réponse, revenir → « 2. Coller la réponse » | Dix propositions avec leur raison ; les couvertures arrivent une à une, en 20 s environ |
+| U-4 | Toucher une proposition trouvée, l'enregistrer | Fiche remplie ; au retour, « Déjà dans… » |
+| U-5 | Toucher une proposition introuvable | Recherche ouverte avec le titre et l'auteur |
+| U-6 | Copier un texte quelconque → « 2. Coller la réponse » | Message clair, propositions précédentes gardées |
+| U-7 | Fermer l'application et la rouvrir | Demande et propositions toujours là |
+| U-8 | Changer de collection dans Reco | Chaque collection garde ses propositions |
+| U-9 | Mode avion → « 2. Coller la réponse » | Propositions affichées, « Un catalogue n'a pas répondu », puis « Réessayer les catalogues » |
+| U-10 | Demander sans rien écrire | Propositions fondées sur la collection seule |
+
+Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.13.0 contenant une œuvre notée : U-1 et U-4 à U-9 conformes, avec
+quatre propositions écrites à la main. U-2 : le menu de partage reçoit la demande et la collection, mais l'application Claude
+n'y est pas installée. U-3 et U-10 : essayés hors application, avec les réponses réelles de Claude passées au même code :
+40 propositions sur 40 lues et retrouvées. **L'Oppo reste à tester**, surtout l'aller-retour avec l'application Claude.

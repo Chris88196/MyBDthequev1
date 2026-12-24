@@ -94,12 +94,12 @@ src/
   app/                     routes uniquement
     _layout.tsx
     index.tsx              accueil : logo et collections
-    (tabs)/                works (Œuvres), series, add, wishlist, settings
+    (tabs)/                index (Accueil), works (Œuvres), series, add, reco
     works/ editions/ series/ loans/ borrowers/ capture/ backup/
   bootstrap/               ouverture de la base, migrations, assemblage
   components/              composants partagés, thème
   features/
-    catalog/ series/ reading/ wishlist/ loans/ capture/ tracking/ backup/ dashboard/
+    catalog/ series/ reading/ reco/ loans/ capture/ tracking/ backup/ dashboard/
       services/  ui/  schemas.ts
   database/
     client.ts  transaction.ts  migrations/  repositories/  search/
@@ -326,6 +326,12 @@ L'en-tête `User-Agent` nomme l'application sans coordonnées personnelles.
 Décision automatique : identifiant externe déjà connu → mise à jour ; identifiant de série
 validé **et** numéro absent → ajout ; tout le reste → `sync_candidates`.
 
+**Reco** (0.14.0, `src/features/reco`) : l'application n'appelle aucune IA. `request.ts` écrit la demande, partagée par le
+menu d'Android ; `answer.ts` lit la réponse dans le presse-papiers, une ligne « Titre | Série | Auteurs | Raison » par
+œuvre ; `checkProposal.ts` cherche chaque œuvre dans les catalogues ci-dessus, car une IA peut en inventer et ne donne pas
+d'ISBN. Pour une série, seul le premier tome est accepté. Les dernières propositions de chaque collection sont gardées dans
+`app_settings`. Essai du 24 décembre 2026, collection fictive : 40 propositions sur 40 retrouvées, en 16 à 18 s pour dix.
+
 ## 8. Actualisation
 
 `TrackingService.refreshDue()` est le point d'entrée unique, appelé à la main, à l'ouverture
@@ -365,7 +371,7 @@ décompressée comptée pendant la lecture, validation Zod, SHA-256, `foreign_ke
 ## 10. Écrans
 
 **Depuis la 0.11.0 (A21)** : l'accueil est une page à part, affichée à chaque lancement, où l'on choisit une collection.
-Les onglets Œuvres et Séries n'affichent qu'elle ; Souhaits et Paramètres sont communs. La collection ouverte est gardée
+Les onglets Œuvres, Séries et Reco n'affichent qu'elle ; les Paramètres sont communs. La collection ouverte est gardée
 en mémoire par `CurrentCollectionProvider`, jamais enregistrée. La proposition d'origine ci-dessous est conservée pour
 mémoire.
 
