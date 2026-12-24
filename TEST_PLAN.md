@@ -306,3 +306,5 @@ conformes. S-5 essayé avec « Monter » ; S-8 : enregistré avec le bouton du h
 essayé. S-10 : une couverture de Blacksad placée devant la caméra virtuelle est lue en 5 s environ ; le titre est juste, les
 petits caractères sont mal lus ; la photo est effacée. S-11, au pire : recherche 36 ms, tri par série 68 ms, séries réunies
 77 ms, tris 17 ms, suite de la liste 19 ms, séries 63 ms. **L'Oppo reste à tester.**
+
+Essai sur l'Oppo Reno le 24 décembre 2026 : concluant, d'après l'utilisateur. Mesures de vitesse (S-11) non communiquées.
