@@ -300,3 +300,9 @@ liste, dépassé pour le tri par série et les séries.
 | S-9 | Ouvrir une œuvre au long résumé | 10 lignes ; un appui l'ouvre, un autre le referme ; réglage dans les Paramètres |
 | S-10 | Ajouter → « Photographier la couverture » | Les mots lus remplissent le champ ; on peut en ajouter, en retirer, corriger, puis chercher |
 | S-11 | Diagnostic → Mesurer la vitesse | À comparer aux mesures de la 0.12.0 |
+
+Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.12.0 contenant cinq œuvres et deux collections : S-1 à S-11
+conformes. S-5 essayé avec « Monter » ; S-8 : enregistré avec le bouton du haut ; S-9 : réglage du nombre de lignes non
+essayé. S-10 : une couverture de Blacksad placée devant la caméra virtuelle est lue en 5 s environ ; le titre est juste, les
+petits caractères sont mal lus ; la photo est effacée. S-11, au pire : recherche 36 ms, tri par série 68 ms, séries réunies
+77 ms, tris 17 ms, suite de la liste 19 ms, séries 63 ms. **L'Oppo reste à tester.**
