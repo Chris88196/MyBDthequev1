@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Field } from '@/components/form';
 import { Body, Button, Card, Screen } from '@/components/ui';
 import { parseIsbn } from '@/services/isbn/isbn';
+import { searchWords } from '@/services/lookup/textSearch';
 import { readIsbnFromCamera } from '@/services/ocr/isbnPhoto';
 import { errorMessage } from '@/utils/errors';
 
@@ -13,6 +14,8 @@ export default function AddScreen() {
   const [error, setError] = useState<string>();
   const [reading, setReading] = useState(false);
   const [photoError, setPhotoError] = useState<string>();
+  const [words, setWords] = useState('');
+  const [wordsError, setWordsError] = useState<string>();
   const open = (isbn: string) => {
     setText('');
     setError(undefined);
@@ -42,6 +45,10 @@ export default function AddScreen() {
     if (!isbn) return setError('ISBN incorrect : vérifiez les chiffres.');
     open(isbn);
   };
+  const searchText = () => {
+    if (!searchWords(words).length) return setWordsError('Tapez un titre ou un auteur.');
+    router.push({ pathname: '/search', params: { text: words.trim() } });
+  };
   return (
     <Screen title="Ajouter">
       <Card title="Avec l’ISBN">
@@ -60,6 +67,21 @@ export default function AddScreen() {
           error={error}
         />
         <Button label="Rechercher" selected={false} onPress={search} />
+      </Card>
+      <Card title="Par titre ou auteur">
+        <Field
+          label="Titre, série, auteur ou tome"
+          placeholder="Par exemple : blacksad 3"
+          value={words}
+          onChangeText={(value) => {
+            setWords(value);
+            setWordsError(undefined);
+          }}
+          returnKeyType="search"
+          onSubmitEditing={searchText}
+          error={wordsError}
+        />
+        <Button label="Chercher sur internet" onPress={searchText} />
       </Card>
       <Button label="Saisir à la main" selected={false} onPress={() => router.push('/books/new')} />
     </Screen>

@@ -49,6 +49,7 @@ Tous validés. Contexte de A1 : téléphone Android Oppo Reno disponible, pas de
 | **A20** | Refonte graphique aux couleurs du logo (issue nº 2, 23 décembre 2026) | Validée et intégrée à `main` le 24 décembre 2026 (0.10.0). Aucun changement des données ni des fonctions |
 | **A21** | Plusieurs collections ? (24 décembre 2026) | Oui, en 0.11.0. Une œuvre appartient à une collection et une seule ; dans deux collections, elle a deux enregistrements. Accueil à chaque lancement avec le logo et la liste des collections. Seule une collection vide se supprime, et il en reste toujours une. Vignette, nombre d'albums et article d'une série sont communs ; tomes possédés et manquants sont propres à chaque collection. Souhaits et Paramètres communs |
 | **A22** | Vocabulaire (24 décembre 2026) | « Œuvre » partout à l'écran ; « livre » ne désigne plus que l'objet en papier (dos du livre) |
+| **A23** | Chercher par titre ou auteur dès maintenant ? (24 décembre 2026) | Oui, en 0.12.0, dans l'onglet Ajouter. BnF et Open Library ensemble, Google Livres si rien n'est trouvé. Seules les œuvres ayant un ISBN sont proposées ; choisir en charge la fiche par ISBN. Réglages : 5, 10, 20 ou 30 résultats (10), toutes les éditions ou la plus récente (toutes), français ou toutes les langues (français). Seuls les mots saisis et la langue sont envoyés |
 
 Choix faits sans attendre, à contester si besoin : une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un
 tome « publié » ; « abandonné » signifie que la publication est arrêtée.

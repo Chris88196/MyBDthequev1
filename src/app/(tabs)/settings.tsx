@@ -5,10 +5,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { applyTheme, useContainer } from '@/bootstrap/AppProvider';
 import { Logo } from '@/components/Brand';
-import { Chip } from '@/components/form';
+import { Chip, ChoiceField } from '@/components/form';
 import { brand } from '@/components/theme';
 import { Body, Button, Card, Screen } from '@/components/ui';
-import { DEFAULT_GRID_COLUMNS, type AppSettings } from '@/database/repositories/settingsRepository';
+import { DEFAULT_GRID_COLUMNS, DEFAULT_SEARCH, type AppSettings } from '@/database/repositories/settingsRepository';
 
 const THEMES: { value: AppSettings['theme']; label: string }[] = [
   { value: 'system', label: 'Comme le téléphone' },
@@ -17,6 +17,16 @@ const THEMES: { value: AppSettings['theme']; label: string }[] = [
 ];
 
 const COLUMNS: AppSettings['gridColumns'][] = [2, 3, 4, 5];
+
+const SEARCH_LIMITS = [5, 10, 20, 30].map((value) => ({ value: String(value), label: String(value) }));
+const SEARCH_EDITIONS: { value: AppSettings['searchEditions']; label: string }[] = [
+  { value: 'all', label: 'Toutes' },
+  { value: 'latest', label: 'La plus récente' },
+];
+const SEARCH_LANGUAGES: { value: AppSettings['searchLanguage']; label: string }[] = [
+  { value: 'french', label: 'Français' },
+  { value: 'all', label: 'Toutes' },
+];
 
 export default function SettingsScreen() {
   const { settings } = useContainer();
@@ -76,6 +86,7 @@ export default function SettingsScreen() {
         </View>
         {error ? <Body tone="danger">{error}</Body> : null}
       </Card>
+      <SearchCard />
       <Card title="Couvertures">
         <Body tone="muted">Cherche sur internet la couverture des œuvres qui n’en ont pas, dans toutes les collections. Seul leur ISBN est envoyé.</Body>
         <Button label="Chercher les couvertures manquantes" onPress={() => router.push('/covers')} />
@@ -95,6 +106,62 @@ export default function SettingsScreen() {
         <Button label="Diagnostic et prototypes" onPress={() => router.push('/diagnostic')} />
       </Card>
     </Screen>
+  );
+}
+
+function SearchCard() {
+  const { settings } = useContainer();
+  const [values, setValues] = useState<typeof DEFAULT_SEARCH | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([settings.get('searchLimit'), settings.get('searchEditions'), settings.get('searchLanguage')]).then(
+      ([limit, editions, language]) =>
+        setValues({
+          searchLimit: limit ?? DEFAULT_SEARCH.searchLimit,
+          searchEditions: editions ?? DEFAULT_SEARCH.searchEditions,
+          searchLanguage: language ?? DEFAULT_SEARCH.searchLanguage,
+        }),
+      () => setError('Réglage illisible.'),
+    );
+  }, [settings]);
+
+  const save = async <K extends keyof typeof DEFAULT_SEARCH>(key: K, value: AppSettings[K]) => {
+    try {
+      await settings.set(key, value);
+      setValues((current) => current && { ...current, [key]: value });
+      setError(null);
+    } catch {
+      setError("Le réglage n'a pas pu être enregistré.");
+    }
+  };
+
+  return (
+    <Card title="Recherche par titre ou auteur">
+      {values ? (
+        <>
+          <ChoiceField
+            label="Nombre de résultats"
+            choices={SEARCH_LIMITS}
+            value={String(values.searchLimit)}
+            onChange={(value) => save('searchLimit', Number(value) as AppSettings['searchLimit'])}
+          />
+          <ChoiceField
+            label="Éditions d’une même œuvre"
+            choices={SEARCH_EDITIONS}
+            value={values.searchEditions}
+            onChange={(value) => save('searchEditions', value as AppSettings['searchEditions'])}
+          />
+          <ChoiceField
+            label="Langue des livres"
+            choices={SEARCH_LANGUAGES}
+            value={values.searchLanguage}
+            onChange={(value) => save('searchLanguage', value as AppSettings['searchLanguage'])}
+          />
+        </>
+      ) : null}
+      {error ? <Body tone="danger">{error}</Body> : null}
+    </Card>
   );
 }
 

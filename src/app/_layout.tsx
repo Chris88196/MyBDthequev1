@@ -37,6 +37,7 @@ export default function RootLayout() {
             <Stack.Screen name="books/[id]/edit" options={{ title: 'Modifier l’œuvre' }} />
             <Stack.Screen name="collections/edit" options={{ title: '' }} />
             <Stack.Screen name="series/[id]" options={{ title: '' }} />
+            <Stack.Screen name="search" options={{ title: 'Choisir une œuvre' }} />
             <Stack.Screen name="cover" options={{ headerShown: false, animation: 'fade' }} />
             <Stack.Screen name="covers" options={{ title: 'Couvertures manquantes' }} />
             <Stack.Screen name="series-update" options={{ title: 'Mise à jour des séries' }} />

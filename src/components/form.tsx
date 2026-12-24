@@ -4,7 +4,7 @@ import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-na
 import { brand, fonts, radius, useTheme } from './theme';
 import { Touchable } from './Touchable';
 
-export interface FieldProps extends Pick<TextInputProps, 'multiline' | 'keyboardType' | 'autoCapitalize' | 'placeholder' | 'onBlur'> {
+export interface FieldProps extends Pick<TextInputProps, 'multiline' | 'keyboardType' | 'autoCapitalize' | 'placeholder' | 'onBlur' | 'returnKeyType' | 'onSubmitEditing'> {
   label: string;
   value: string;
   onChangeText: (text: string) => void;

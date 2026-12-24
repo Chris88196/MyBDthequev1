@@ -1,8 +1,8 @@
 import { XMLParser } from 'fast-xml-parser';
 
-import { parseIsbn } from '@/services/isbn/isbn';
+import { parseIsbn, toIsbn13 } from '@/services/isbn/isbn';
 
-import type { FoundBook } from './types';
+import type { Candidate, FoundBook } from './types';
 
 interface Field {
   tag: string;
@@ -37,6 +37,35 @@ export const parseBnfVolumes = (xml: string) =>
     if (!book?.series || book.volume === null) return [];
     const isbn = readFields(record).find((field) => field.tag === '010')?.values('a')[0];
     return [{ series: book.series, volume: book.volume, isbn: isbn ? parseIsbn(isbn) : null, coverUrls: book.coverUrls }];
+  });
+
+/** Livres dont chaque mot est dans le titre ou chez l'auteur. `words` : lettres et chiffres seulement. */
+export const bnfSearchUrl = (words: string[], frenchOnly: boolean) =>
+  'https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=unimarcXchange&maximumRecords=50' +
+  `&query=${encodeURIComponent([
+    ...words.map((word) => `(bib.title all "${word}" or bib.author all "${word}")`),
+    'bib.doctype any "a"',
+    ...(frenchOnly ? ['bib.language any "fre"'] : []),
+  ].join(' and '))}`;
+
+/** Notices ayant un ISBN valable. */
+export const parseBnfSearch = (xml: string): Candidate[] =>
+  readRecords(xml).flatMap((record) => {
+    const book = toBook(record);
+    const fields = readFields(record);
+    const values = (tags: string[], codes: string[]) =>
+      fields.filter(({ tag }) => tags.includes(tag)).flatMap((field) => codes.flatMap(field.values));
+    const isbn = values(['010'], ['a']).map(parseIsbn).find((value) => value !== null);
+    if (!book || !isbn) return [];
+    const { summary: _, ...rest } = book;
+    const people = values(['700', '701', '702'], ['b', 'a']);
+    return [{
+      ...rest,
+      // Sans rôle reconnu, l'auteur principal vaut mieux que rien.
+      authors: rest.authors.length ? rest.authors : [values(['700'], ['b', 'a']).join(' ')].filter(Boolean),
+      isbn: toIsbn13(isbn),
+      searchable: [...values(['200'], ['a', 'e', 'h', 'i']), ...values(['225', '461'], ['a', 't', 'v']), ...people].join(' '),
+    }];
   });
 
 /** Lit la réponse de la BnF et garde la notice la plus complète. */
