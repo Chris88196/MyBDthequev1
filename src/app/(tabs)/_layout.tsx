@@ -1,9 +1,14 @@
+import { Redirect } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { fonts, useTheme } from '@/components/theme';
+import { useCurrentCollection } from '@/features/collections/CurrentCollection';
 
 export default function TabsLayout() {
   const theme = useTheme();
+  const { id } = useCurrentCollection();
+  // Les onglets n'ont de sens qu'avec une collection ouverte.
+  if (!id) return <Redirect href="/" />;
   return (
     <NativeTabs
       labelVisibilityMode="labeled"
@@ -14,8 +19,8 @@ export default function TabsLayout() {
         default: { color: theme.textMuted, fontFamily: fonts.semiBold },
         selected: { color: theme.accent, fontFamily: fonts.semiBold },
       }}>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Collection</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="works">
+        <NativeTabs.Trigger.Label>Œuvres</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="books.vertical" md="menu_book" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="series">

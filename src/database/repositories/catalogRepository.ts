@@ -1,5 +1,5 @@
 import { toIsbn13 } from '@/services/isbn/isbn';
-import type { Book, BookInput, CollectionItem, CollectionQuery, ImageRef, SeriesSummary, UncoveredBook } from '@/types/catalog';
+import type { Book, BookInput, CollectionItem, CollectionQuery, ImageRef, KnownBook, SeriesSummary, UncoveredBook } from '@/types/catalog';
 import { normalizeText } from '@/utils/text';
 
 import { first, type SqlDriver, type SqlValue } from '../driver';
@@ -23,13 +23,17 @@ export interface CatalogRepository {
   /** Prêts, lectures ou souhaits qui interdisent la suppression. */
   hasPersonalData(tx: Tx, id: string): Promise<boolean>;
   get(id: string): Promise<Book | null>;
-  findByIsbn(isbn: string): Promise<{ id: string; title: string }[]>;
+  /** Dans toutes les collections. */
+  findByIsbn(isbn: string): Promise<KnownBook[]>;
   list(query: CollectionQuery, offset: number, limit: number): Promise<CollectionItem[]>;
-  count(search: string): Promise<number>;
-  /** Séries ayant au moins un livre, par ordre alphabétique. */
-  listSeries(): Promise<SeriesSummary[]>;
-  /** Livres d'une série, par numéro de tome puis hors-séries. */
-  seriesBooks(seriesId: string): Promise<CollectionItem[]>;
+  count(query: Pick<CollectionQuery, 'collectionId' | 'search'>): Promise<number>;
+  /**
+   * Séries ayant au moins un livre, par ordre alphabétique. Les tomes sont ceux de la collection, ou de toutes
+   * si elle est absente ; la vignette, le nombre d'albums et l'article sont communs.
+   */
+  listSeries(collectionId?: string): Promise<SeriesSummary[]>;
+  /** Livres d'une série dans une collection, par numéro de tome puis hors-séries. */
+  seriesBooks(seriesId: string, collectionId: string): Promise<CollectionItem[]>;
   /** Vignette actuelle ; échoue si la série n'existe plus. */
   seriesPicture(tx: Tx, seriesId: string): Promise<ImageRef | null>;
   setSeriesPicture(tx: Tx, seriesId: string, imageId: string): Promise<void>;
@@ -156,11 +160,16 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
 
   const isbn13 = (isbn: string | null) => isbn && toIsbn13(isbn);
 
-  function filter(search: string): { where: string; params: SqlValue[] } {
-    if (!search.trim()) return { where: '', params: [] };
+  function filter({ collectionId, search }: Pick<CollectionQuery, 'collectionId' | 'search'>): { where: string; params: SqlValue[] } {
+    const where = 'WHERE e.collection_id = ?';
+    if (!search.trim()) return { where, params: [collectionId] };
     const match = toMatch(search);
     if (!match) return { where: 'WHERE 0', params: [] }; // ponctuation seule : rien à trouver
-    return { where: 'WHERE d.doc_id IN (SELECT rowid FROM search_fts WHERE search_fts MATCH ?)', params: [match] };
+    return {
+      // Le « + » écarte l'index des collections : partir des quelques résultats est plus rapide.
+      where: `WHERE +e.collection_id = ? AND d.doc_id IN (SELECT rowid FROM search_fts WHERE search_fts MATCH ?)`,
+      params: [collectionId, match],
+    };
   }
 
   return {
@@ -174,11 +183,11 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       await writeAuthors(tx, workId, book.authors);
       await tx.run(
         `INSERT INTO editions (id, work_id, title, isbn, isbn13, publisher_id, publication_date, cover_image_id,
-           created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           collection_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id, workId, book.title, book.isbn, isbn13(book.isbn),
           book.publisher && (await resolveName(tx, 'publishers', book.publisher, [])),
-          book.year === null ? null : String(book.year), coverId, at, at,
+          book.year === null ? null : String(book.year), coverId, book.collectionId, at, at,
         ],
       );
       await tx.run('INSERT INTO copies (id, edition_id, created_at, updated_at) VALUES (?, ?, ?, ?)', [newId(), id, at, at]);
@@ -189,7 +198,7 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       const row = await first<{ workId: string; publisherId: string | null }>(
         tx, 'SELECT work_id AS workId, publisher_id AS publisherId FROM editions WHERE id = ?', [id],
       );
-      if (!row) throw new Error("Ce livre n'existe plus.");
+      if (!row) throw new Error("Cette œuvre n'existe plus.");
       const at = now();
       await tx.run('UPDATE works SET title = ?, description = ?, updated_at = ? WHERE id = ?', [
         book.title, book.summary, at, row.workId,
@@ -197,11 +206,11 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       await writeAuthors(tx, row.workId, book.authors);
       // Une date plus précise déjà en base est gardée tant que l'année ne change pas.
       await tx.run(
-        `UPDATE editions SET title = ?, isbn = ?, isbn13 = ?, publisher_id = ?,
+        `UPDATE editions SET collection_id = ?, title = ?, isbn = ?, isbn13 = ?, publisher_id = ?,
            publication_date = CASE WHEN publication_year IS ? THEN publication_date ELSE ? END, updated_at = ?
          WHERE id = ?`,
         [
-          book.title, book.isbn, isbn13(book.isbn),
+          book.collectionId, book.title, book.isbn, isbn13(book.isbn),
           book.publisher && (await resolveName(tx, 'publishers', book.publisher, [row.publisherId])),
           book.year, book.year === null ? null : String(book.year), at, id,
         ],
@@ -220,7 +229,7 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     },
     async delete(tx, id) {
       const row = await first<{ workId: string }>(tx, 'SELECT work_id AS workId FROM editions WHERE id = ?', [id]);
-      if (!row) throw new Error("Ce livre n'existe plus.");
+      if (!row) throw new Error("Cette œuvre n'existe plus.");
       await tx.run('DELETE FROM copies WHERE edition_id = ?', [id]);
       await tx.run('DELETE FROM editions WHERE id = ?', [id]);
       await tx.run('DELETE FROM works WHERE id = ? AND id NOT IN (SELECT work_id FROM editions)', [row.workId]);
@@ -257,10 +266,11 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     async get(id) {
       const row = await first<Omit<Book, 'authors' | 'cover'> & { workId: string; coverId: string | null; coverPath: string | null }>(
         db,
-        `SELECT e.id, e.work_id AS workId, e.title, s.name AS series, se.volume_number AS volume, p.name AS publisher,
+        `SELECT e.id, e.collection_id AS collectionId, k.name AS collection, e.work_id AS workId, e.title, s.name AS series, se.volume_number AS volume, p.name AS publisher,
            e.publication_year AS year, e.isbn, e.rating,
            w.description AS summary, i.id AS coverId, i.relative_path AS coverPath
-         FROM editions e JOIN works w ON w.id = e.work_id LEFT JOIN publishers p ON p.id = e.publisher_id
+         FROM editions e JOIN collections k ON k.id = e.collection_id JOIN works w ON w.id = e.work_id
+         LEFT JOIN publishers p ON p.id = e.publisher_id
          LEFT JOIN series_entries se ON se.id = (${ENTRY_OF_EDITION}) LEFT JOIN series s ON s.id = se.series_id
          LEFT JOIN images i ON i.id = e.cover_image_id WHERE e.id = ?`,
         [id],
@@ -275,9 +285,13 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       return { ...book, authors: authors.map((author) => author.name), cover: toImageRef(coverId, coverPath) };
     },
     findByIsbn: (isbn) =>
-      db.all('SELECT id, title FROM editions WHERE isbn13 = ? ORDER BY created_at', [toIsbn13(isbn)]),
-    async list({ search, sort }, offset, limit) {
-      const { where, params } = filter(search);
+      db.all(
+        `SELECT e.id, e.title, e.collection_id AS collectionId, k.name AS collection
+         FROM editions e JOIN collections k ON k.id = e.collection_id WHERE e.isbn13 = ? ORDER BY e.created_at`,
+        [toIsbn13(isbn)],
+      ),
+    async list({ sort, ...query }, offset, limit) {
+      const { where, params } = filter(query);
       if (sort === 'SERIES') {
         const ids = await seriesPage(where, params, offset, limit);
         const items = await readItems('WHERE e.id IN (SELECT value FROM json_each(?))', 'e.id', [JSON.stringify(ids)]);
@@ -289,9 +303,11 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
         ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`;
       return readItems(`WHERE e.id IN (${page})`, ORDER[sort], [...params, limit, offset]);
     },
-    seriesBooks: (seriesId) =>
-      readItems('WHERE se.series_id = ?', 'se.sort_order, d.titles, e.id', [seriesId]),
-    async listSeries() {
+    seriesBooks: (seriesId, collectionId) =>
+      readItems('WHERE se.series_id = ? AND e.collection_id = ?', 'se.sort_order, d.titles, e.id', [seriesId, collectionId]),
+    async listSeries(collectionId) {
+      // Le « + » écarte l'index des collections : SQLite relirait toute la collection pour chaque série.
+      const inCollection = collectionId === undefined ? '' : 'AND +e.collection_id = ?';
       const rows = await db.all<{
         id: string; name: string; books: number; volumes: string | null; total: number | null;
         totalIsManual: number; wikipediaUrl: string | null;
@@ -302,11 +318,13 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
              s.wikipedia_url AS wikipediaUrl, s.image_id AS pictureId, count(*) AS books,
              group_concat(CAST(se.volume_number AS INTEGER)) AS volumes
            FROM series s JOIN series_entries se ON se.series_id = s.id JOIN edition_coverage ec ON ec.series_entry_id = se.id
+             JOIN editions e ON e.id = ec.edition_id ${inCollection}
            GROUP BY s.id) s
          LEFT JOIN images p ON p.id = s.pictureId
          LEFT JOIN images c ON c.id = (SELECT e.cover_image_id FROM series_entries se
            JOIN edition_coverage ec ON ec.series_entry_id = se.id JOIN editions e ON e.id = ec.edition_id
-           WHERE se.series_id = s.id AND e.cover_image_id IS NOT NULL ORDER BY se.sort_order, e.id LIMIT 1)`,
+           WHERE se.series_id = s.id AND e.cover_image_id IS NOT NULL ${inCollection} ORDER BY se.sort_order, e.id LIMIT 1)`,
+        collectionId === undefined ? [] : [collectionId, collectionId],
       );
       // SQLite ne classe pas les lettres accentuées comme en français.
       return rows
@@ -352,9 +370,11 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     async setRating(tx, id, rating) {
       await tx.run('UPDATE editions SET rating = ?, updated_at = ? WHERE id = ?', [rating, now(), id]);
     },
-    async count(search) {
-      const { where, params } = filter(search);
-      return (await first<{ n: number }>(db, `SELECT count(*) AS n FROM search_documents d ${where}`, params))!.n;
+    async count(query) {
+      const { where, params } = filter(query);
+      return (await first<{ n: number }>(
+        db, `SELECT count(*) AS n FROM editions e JOIN search_documents d ON d.edition_id = e.id ${where}`, params,
+      ))!.n;
     },
     async suggest(kind, text) {
       const key = normalizeText(text);

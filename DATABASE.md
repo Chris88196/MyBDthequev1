@@ -31,6 +31,7 @@ erDiagram
   WORKS ||--o{ EDITIONS : "publiée sous"
   WORKS ||--o{ WORK_AUTHORS : ""
   AUTHORS ||--o{ WORK_AUTHORS : ""
+  COLLECTIONS ||--o{ EDITIONS : "rangée dans"
   PUBLISHERS |o--o{ EDITIONS : ""
   IMAGES |o--o{ EDITIONS : couverture
   EDITIONS ||--o{ COPIES : "possédée en"
@@ -496,6 +497,27 @@ ALTER TABLE series ADD COLUMN wikipedia_url TEXT;
 ALTER TABLE editions ADD COLUMN rating INTEGER CHECK (rating IS NULL OR rating BETWEEN 0 AND 5);
 ```
 
+### 0007_collections
+
+Chaque œuvre à l'écran, donc chaque édition, appartient à une collection et une seule. La même œuvre dans deux
+collections donne deux enregistrements indépendants. Les œuvres déjà saisies rejoignent « Mes BD », dont l'UUID est
+fixe : il est identique sur tous les appareils. SQLite exige une valeur par défaut pour ajouter une colonne obligatoire ;
+l'application, elle, indique toujours la collection. Les séries, auteurs et éditeurs restent communs.
+
+```sql
+CREATE TABLE collections (
+  id TEXT PRIMARY KEY CHECK (length(id) = 36),
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+) STRICT;
+INSERT INTO collections (id, name, created_at, updated_at) VALUES
+ ('00000000-0000-4000-8000-000000000101','Mes BD','2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z');
+ALTER TABLE editions ADD COLUMN collection_id TEXT NOT NULL DEFAULT '00000000-0000-4000-8000-000000000101'
+  REFERENCES collections(id) ON DELETE RESTRICT;
+CREATE INDEX idx_editions_collection ON editions(collection_id);
+```
+
 ## 5. Règles de suppression
 
 `RESTRICT` par défaut : SQLite refuse, le service calcule l'impact, l'affiche, puis
@@ -507,6 +529,7 @@ supprime explicitement dans une transaction après confirmation.
 | Édition | Bloquée si exemplaires, souhaits ou lectures |
 | Exemplaire | Bloquée si prêts, même rendus |
 | Série | Bloquée si tomes ou historique. Les œuvres ne sont jamais supprimées avec elle |
+| Collection | Bloquée si elle contient une œuvre, ou s'il n'en reste pas d'autre |
 | Emprunteur | Bloquée s'il a des prêts : proposer la désactivation |
 | Auteur, éditeur | Bloquée si utilisé |
 | Image | `cover_image_id` passe à NULL ; fichier supprimé après le commit |
@@ -525,6 +548,7 @@ supprime explicitement dans une transaction après confirmation.
   via `edition_coverage`. La lire ne marque pas les tomes comme lus.
 - **Tome souhaité sans édition connue** : le service crée une œuvre et une édition minimales.
   Elles n'apparaissent pas dans la collection, qui se limite aux éditions ayant un exemplaire.
+- **Nom d'une collection** : unique, à la casse et aux accents près. Contrôlé par le service.
 - **Emprunteur désactivé** : interdit tant qu'il a un prêt actif.
 - **Index de recherche** : mis à jour par `SearchIndexer` dans la même transaction que la
   donnée, y compris quand un auteur, un éditeur ou une série est renommé.

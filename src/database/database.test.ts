@@ -91,6 +91,18 @@ describe('migrations', () => {
   });
 });
 
+it('range les œuvres déjà saisies dans « Mes BD »', async () => {
+  const db = openNodeDriver();
+  await migrate(db, migrations.slice(0, 6));
+  const edition = await addEdition(db, await addWork(db));
+  await initializeDatabase(db);
+  expect(await db.all('SELECT e.id, k.name FROM editions e JOIN collections k ON k.id = e.collection_id')).toEqual([
+    { id: edition, name: 'Mes BD' },
+  ]);
+  await expect(db.run('UPDATE editions SET collection_id = NULL')).rejects.toThrow('NOT NULL');
+  await expect(db.run('DELETE FROM collections')).rejects.toThrow('FOREIGN KEY');
+});
+
 describe('fichier de base', () => {
   let directory: string;
   beforeEach(() => (directory = mkdtempSync(join(tmpdir(), 'biblio-'))));

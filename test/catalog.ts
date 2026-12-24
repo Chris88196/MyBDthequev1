@@ -2,16 +2,21 @@ import { randomUUID } from 'node:crypto';
 
 import { initializeDatabase } from '@/database/client';
 import { createCatalogRepository } from '@/database/repositories/catalogRepository';
+import { createCollectionRepository } from '@/database/repositories/collectionRepository';
 import { createImageRepository } from '@/database/repositories/imageRepository';
 import { createTransactionRunner } from '@/database/transaction';
 import { createCatalogService } from '@/features/catalog/services/catalogService';
+import { createCollectionService } from '@/features/collections/collectionService';
 import { createImageStorage } from '@/services/images/imageStorage';
 import type { BookInput } from '@/types/catalog';
 
 import { openNodeDriver } from './nodeDriver';
 
+/** « Mes BD », créée avec la base. */
+export const MES_BD = '00000000-0000-4000-8000-000000000101';
+
 export const book = (extra: Partial<BookInput> = {}): BookInput => ({
-  title: 'Âme rouge', series: null, volume: null, authors: ['Juan Díaz Canales', 'Juanjo Guarnido'], publisher: 'Dargaud', year: 2005,
+  collectionId: MES_BD, title: 'Âme rouge', series: null, volume: null, authors: ['Juan Díaz Canales', 'Juanjo Guarnido'], publisher: 'Dargaud', year: 2005,
   isbn: null, summary: null, ...extra,
 });
 
@@ -41,6 +46,9 @@ export async function setupCatalog() {
   });
   const count = async (table: string) => (await db.all<{ n: number }>(`SELECT count(*) AS n FROM ${table}`))[0]!.n;
   const search = async (text: string) =>
-    (await catalog.list({ search: text, sort: 'TITLE' }, 0, 50)).map((item) => item.title);
-  return { db, catalog, files, count, search, onChange };
+    (await catalog.list({ collectionId: MES_BD, search: text, sort: 'TITLE' }, 0, 50)).map((item) => item.title);
+  const collections = createCollectionService({
+    repository: createCollectionRepository(db, randomUUID, now), transactions, onChange,
+  });
+  return { db, catalog, collections, files, count, search, onChange };
 }

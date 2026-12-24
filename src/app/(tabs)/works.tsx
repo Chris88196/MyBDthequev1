@@ -4,7 +4,7 @@ import { FlatList, StyleSheet, Text, TextInput, useWindowDimensions, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useContainer } from '@/bootstrap/AppProvider';
-import { Backdrop, EmptyState, LogoMark } from '@/components/Brand';
+import { Backdrop, EmptyState } from '@/components/Brand';
 import { CoverImage } from '@/components/CoverImage';
 import { Chip } from '@/components/form';
 import { fonts, useTheme } from '@/components/theme';
@@ -13,6 +13,8 @@ import { Body, Button, Figure } from '@/components/ui';
 import { DEFAULT_GRID_COLUMNS, type AppSettings } from '@/database/repositories/settingsRepository';
 import { BookListItem, describe } from '@/features/catalog/ui/BookListItem';
 import { useCollection } from '@/features/catalog/ui/useCollection';
+import { CollectionHeader } from '@/features/collections/CollectionHeader';
+import { useCollectionId } from '@/features/collections/CurrentCollection';
 import type { CollectionItem, CollectionQuery } from '@/types/catalog';
 
 const SORTS: { value: CollectionQuery['sort']; label: string }[] = [
@@ -26,7 +28,7 @@ const TYPING_PAUSE_MS = 150;
 /** Espace entre deux colonnes. */
 const GAP = 12;
 
-export default function CollectionScreen() {
+export default function WorksScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -36,7 +38,7 @@ export default function CollectionScreen() {
   const [sort, setSort] = useState<CollectionQuery['sort']>('TITLE');
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
-  const { data, error, loadMore, reload } = useCollection({ search, sort });
+  const { data, error, loadMore, reload } = useCollection({ collectionId: useCollectionId(), search, sort });
   const [gridColumns, setGridColumns] = useState<AppSettings['gridColumns']>(DEFAULT_GRID_COLUMNS);
   const columns = layout === 'grid' ? gridColumns : 1;
 
@@ -65,10 +67,10 @@ export default function CollectionScreen() {
   const open = (item: CollectionItem) => router.push({ pathname: '/books/[id]', params: { id: item.id } });
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top + 12 }]}>
+    <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top + 8 }]}>
       <Backdrop />
+      <CollectionHeader />
       <View style={styles.searchBar}>
-        <LogoMark size={40} />
         <TextInput
           accessibilityLabel="Rechercher"
           placeholder="Titre, série, auteur, ISBN…"
@@ -112,7 +114,7 @@ export default function CollectionScreen() {
                 {data ? (
                   <>
                     <Figure>{data.total}</Figure>
-                    {` ${data.search ? 'résultat' : 'livre'}${data.total > 1 ? 's' : ''}`}
+                    {` ${data.search ? 'résultat' : 'œuvre'}${data.total > 1 ? 's' : ''}`}
                   </>
                 ) : (
                   ' '
@@ -129,11 +131,11 @@ export default function CollectionScreen() {
               <Button label="Réessayer" onPress={reload} />
             </View>
           ) : data?.search ? (
-            <Body>Aucun livre ne correspond à « {data.search} ».</Body>
+            <Body>Aucune œuvre ne correspond à « {data.search} ».</Body>
           ) : data ? (
             <EmptyState>
-              <Body>Aucun livre pour l’instant.</Body>
-              <Button label="Ajouter un livre" onPress={() => router.push('/books/new')} />
+              <Body>Aucune œuvre pour l’instant.</Body>
+              <Button label="Ajouter une œuvre" onPress={() => router.push('/books/new')} />
             </EmptyState>
           ) : undefined
         }
@@ -167,7 +169,7 @@ const styles = StyleSheet.create({
   row: { gap: GAP },
   header: { gap: 12, paddingBottom: 4 },
   screen: { flex: 1 },
-  searchBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
+  searchBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
   search: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 24, paddingHorizontal: 18, fontSize: 16, fontFamily: fonts.regular },
   summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

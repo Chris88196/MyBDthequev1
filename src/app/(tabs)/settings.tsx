@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { applyTheme, useContainer } from '@/bootstrap/AppProvider';
-import { LogoPlate } from '@/components/Brand';
+import { Logo } from '@/components/Brand';
 import { Chip } from '@/components/form';
+import { brand } from '@/components/theme';
 import { Body, Button, Card, Screen } from '@/components/ui';
 import { DEFAULT_GRID_COLUMNS, type AppSettings } from '@/database/repositories/settingsRepository';
 
@@ -61,7 +62,7 @@ export default function SettingsScreen() {
         {THEMES.map(({ value, label }) => (
           <Button key={value} label={label} selected={theme === value} onPress={() => choose(value)} />
         ))}
-        <Body>Colonnes de la collection en grille</Body>
+        <Body>Colonnes de la grille des œuvres</Body>
         <View style={styles.choices}>
           {COLUMNS.map((value) => (
             <Chip
@@ -76,18 +77,20 @@ export default function SettingsScreen() {
         {error ? <Body tone="danger">{error}</Body> : null}
       </Card>
       <Card title="Couvertures">
-        <Body tone="muted">Cherche sur internet la couverture des livres qui n’en ont pas. Seul leur ISBN est envoyé.</Body>
+        <Body tone="muted">Cherche sur internet la couverture des œuvres qui n’en ont pas, dans toutes les collections. Seul leur ISBN est envoyé.</Body>
         <Button label="Chercher les couvertures manquantes" onPress={() => router.push('/covers')} />
       </Card>
       <Card title="Séries">
         <Body tone="muted">
-          Cherche sur internet une vignette et le nombre d’albums de chaque série. Seuls son nom et l’ISBN de ses premiers tomes sont
+          Cherche sur internet une vignette et le nombre d’albums de chaque série, dans toutes les collections. Seuls son nom et l’ISBN de ses premiers tomes sont
           envoyés. Une vignette déjà présente est gardée.
         </Body>
         <Button label="Mettre à jour les séries" onPress={() => router.push('/series-update')} />
       </Card>
       <Card title="Application">
-        <LogoPlate />
+        <View style={styles.plate}>
+          <Logo />
+        </View>
         <Body>Version {Constants.expoConfig?.version ?? 'inconnue'}</Body>
         <Button label="Diagnostic et prototypes" onPress={() => router.push('/diagnostic')} />
       </Card>
@@ -95,4 +98,7 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({ choices: { flexDirection: 'row', gap: 12 } });
+const styles = StyleSheet.create({
+  choices: { flexDirection: 'row', gap: 12 },
+  plate: { aspectRatio: 733 / 594, borderRadius: 14, padding: 12, backgroundColor: brand.night },
+});

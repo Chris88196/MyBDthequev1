@@ -1,4 +1,12 @@
+export interface Collection {
+  id: string;
+  name: string;
+  /** Nombre d'œuvres. */
+  books: number;
+}
+
 export interface BookInput {
+  collectionId: string;
   title: string;
   series: string | null;
   /** Numéro du tome dans la série ; null pour un hors-série. */
@@ -17,6 +25,8 @@ export interface ImageRef {
 
 export interface Book extends BookInput {
   id: string;
+  /** Nom de sa collection. */
+  collection: string;
   /** Étoiles, de 0 à 5 ; null si le livre n'est pas noté. */
   rating: number | null;
   cover: ImageRef | null;
@@ -30,7 +40,15 @@ export interface UncoveredBook {
 
 export type CoverChange = { kind: 'keep' } | { kind: 'remove' } | { kind: 'replace'; uri: string };
 
+export interface KnownBook {
+  id: string;
+  title: string;
+  collectionId: string;
+  collection: string;
+}
+
 export interface CollectionQuery {
+  collectionId: string;
   /** Mots cherchés dans le titre, l'auteur, l'éditeur et l'ISBN ; vide pour tout afficher. */
   search: string;
   sort: 'TITLE' | 'SERIES' | 'AUTHOR' | 'YEAR' | 'ADDED_AT';

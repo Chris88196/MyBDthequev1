@@ -16,6 +16,7 @@ const optional = <T>(parse: (text: string) => T | null, message: string) =>
 
 export const bookSchema = z
   .object({
+  collectionId: z.string().min(1, 'Choisissez une collection.'),
   title: z.string().trim().min(1, 'Le titre est obligatoire.').max(500, 'Titre trop long.'),
   series: optionalText,
   volume: optional((text) => (/^\d{1,4}$/.test(text) ? Number(text) : null), 'Tome attendu : un nombre, par exemple 3.'),
@@ -29,13 +30,18 @@ export const bookSchema = z
     path: ['series'], message: 'Indiquez la série de ce tome.',
   });
 
+export const collectionSchema = z.object({
+  name: z.string().trim().min(1, 'Le nom est obligatoire.').max(60, 'Nom trop long.'),
+});
+
 export type BookFormValues = z.input<typeof bookSchema>;
 
 export const emptyBook: BookFormValues = {
-  title: '', series: '', volume: '', authors: '', publisher: '', year: '', isbn: '', summary: '',
+  collectionId: '', title: '', series: '', volume: '', authors: '', publisher: '', year: '', isbn: '', summary: '',
 };
 
 export const bookToForm = (book: BookInput): BookFormValues => ({
+  collectionId: book.collectionId,
   title: book.title,
   series: book.series ?? '',
   volume: book.volume === null ? '' : String(book.volume),

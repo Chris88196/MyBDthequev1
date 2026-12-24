@@ -67,6 +67,32 @@ export function Field({ label, value, onChangeText, error, suggest, onBlur, ...i
   );
 }
 
+/** Un choix parmi quelques-uns. */
+export function ChoiceField(props: {
+  label: string;
+  choices: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.field}>
+      <Text style={[styles.label, { color: theme.text }]}>{props.label}</Text>
+      <View style={styles.chips}>
+        {props.choices.map(({ value, label }) => (
+          <Chip
+            key={value}
+            label={label}
+            accessibilityLabel={`${props.label} : ${label}`}
+            selected={value === props.value}
+            onPress={() => props.onChange(value)}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export function Chip(props: { label: string; selected?: boolean; onPress: () => void; accessibilityLabel?: string }) {
   const theme = useTheme();
   return (
