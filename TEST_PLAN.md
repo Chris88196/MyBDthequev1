@@ -280,3 +280,7 @@ Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.11.0 sans œuvre
 œuvres (R-1) n'a donc pas été revue, la base ne changeant pas. Sur neuf recherches réelles : premiers résultats en 2 à 5 s,
 liste complète en 3 à 8 s. Constaté, non corrigé : avec « la plus récente », un album nommé « tome 5 » par une source et par
 son titre par l'autre garde deux lignes. **L'Oppo reste à tester.**
+
+Essai sur l'Oppo Reno le 24 décembre 2026 : concluant. Vitesse avec 10 000 œuvres : recherche 203 ms, tri par série 422 ms,
+tris 155 ms, suite de la liste 203 ms, séries 291 ms. L'objectif de 200 ms est frôlé pour la recherche et la suite de la
+liste, dépassé pour le tri par série et les séries.
