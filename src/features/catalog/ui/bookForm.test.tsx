@@ -26,7 +26,7 @@ it.each([
   await render(<BookForm defaults={saved} cover={{ id: 'i', relativePath: 'covers/i.jpg' }} onSubmit={onSubmit} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Remplir avec internet' }));
   await screen.findByText(/^Fiche trouvée/);
-  await fireEvent.press(screen.getByRole('button', { name: 'Enregistrer' }));
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Enregistrer' })[0]!);
   await waitFor(() =>
     expect(onSubmit).toHaveBeenCalledWith({ ...book, collectionId: 'c', isbn: '9782205059250' }, cover, expect.any(Function)),
   );
@@ -41,6 +41,13 @@ it('change une œuvre de collection, choix affiché seulement s’il y en a plus
   mockCollections.mockResolvedValueOnce([{ id: 'c', name: 'Mes BD', books: 1 }, { id: 'j', name: 'Collection de Jean', books: 0 }]);
   await render(<BookForm defaults={saved} cover={null} onSubmit={onSubmit} />);
   await fireEvent.press(await screen.findByText('Collection de Jean'));
-  await fireEvent.press(screen.getByRole('button', { name: 'Enregistrer' }));
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Enregistrer' })[0]!);
   await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ collectionId: 'j' }), { kind: 'keep' }, expect.any(Function)));
+});
+
+it('répète « Enregistrer » en haut dès que le titre est rempli', async () => {
+  await render(<BookForm defaults={{ ...emptyBook, collectionId: 'c' }} cover={null} onSubmit={jest.fn()} />);
+  expect(screen.getAllByRole('button', { name: 'Enregistrer' })).toHaveLength(1);
+  await fireEvent.changeText(screen.getByLabelText('Titre'), 'Âme rouge');
+  expect(screen.getAllByRole('button', { name: 'Enregistrer' })).toHaveLength(2);
 });

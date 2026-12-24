@@ -18,7 +18,7 @@ const mockContainer = {
   changes: { subscribe: () => () => undefined },
 };
 jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => mockContainer }));
-jest.mock('@/features/collections/CurrentCollection', () => ({ useCollectionId: () => 'c' }));
+jest.mock('@/features/collections/CurrentCollection', () => ({ useCollectionId: () => 'c', useCurrentCollection: () => ({ current: null, all: [] }) }));
 jest.mock('expo-router', () => ({ Stack: { Screen: () => null }, useLocalSearchParams: () => ({ id: 's' }), useRouter: () => mockRouter }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/services/images/camera', () => ({ takePhoto: async () => null, pickImage: async () => 'file:///choix.jpg' }));
@@ -33,8 +33,6 @@ it('affiche la part possédée, ou le nombre d’œuvres si le total est inconnu
   await screen.findByText('2 albums sur 7 (28 %)');
   screen.getByText('Manque : 2, 4 à 7');
   expect(mockContainer.catalog.listSeries).toHaveBeenCalledWith('c');
-  await fireEvent.press(await screen.findByText('Mes BD'));
-  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
   await unmount();
   mockSeries.total = null;
   await render(<SeriesListScreen />);

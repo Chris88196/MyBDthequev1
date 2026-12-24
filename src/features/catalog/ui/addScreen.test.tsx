@@ -105,3 +105,31 @@ it('cherche par titre ou auteur, sauf si le champ est vide', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Chercher sur internet' }));
   expect(mockPush.mock.calls).toEqual([[{ pathname: '/search', params: { text: 'blacksad 3' } }]]);
 });
+
+const line = (text: string, y: number, height: number) => ({ text, box: { x: 0, y, width: 100, height } });
+
+it('photographie la couverture, propose les mots lus et efface la photo', async () => {
+  mockRecognize.mockResolvedValue([line('DARGAUD', 900, 95), line('Canales\nGuarnido', 20, 40), line('BLACKSAD', 100, 100), line('Âme rouge', 300, 60)]);
+  await render(<AddScreen />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Photographier la couverture' }));
+  const field = () => screen.getByLabelText('Titre, série, auteur ou tome').props.value;
+  await waitFor(() => expect(field()).toBe('BLACKSAD Âme rouge'));
+  expect(mockDelete.mock.calls).toEqual([[PHOTO]]);
+  await fireEvent.press(screen.getByText('Âme rouge'));
+  await fireEvent.press(screen.getByText('Guarnido'));
+  expect(field()).toBe('BLACKSAD Guarnido');
+  await fireEvent.press(screen.getByRole('button', { name: 'Chercher sur internet' }));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/search', params: { text: 'BLACKSAD Guarnido' } });
+});
+
+it('garde la saisie quand la couverture est illisible ou la photo annulée', async () => {
+  mockRecognize.mockResolvedValue([line('*', 0, 10)]);
+  await render(<AddScreen />);
+  await fireEvent.changeText(screen.getByLabelText('Titre, série, auteur ou tome'), 'thorgal');
+  await fireEvent.press(screen.getByRole('button', { name: 'Photographier la couverture' }));
+  await screen.findByText(/Aucun texte lu/);
+  mockCamera.mockResolvedValueOnce({ canceled: true, assets: null });
+  await fireEvent.press(screen.getByRole('button', { name: 'Photographier la couverture' }));
+  expect(screen.getByLabelText('Titre, série, auteur ou tome').props.value).toBe('thorgal');
+  expect(mockDelete).toHaveBeenCalledTimes(1);
+});

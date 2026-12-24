@@ -2,18 +2,22 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { Alert } from 'react-native';
 
 import EditCollectionScreen from '@/app/collections/edit';
-import HomeScreen from '@/app/index';
+import HomeScreen from '@/app/(tabs)/index';
 
+import { CollectionHeader } from './CollectionHeader';
 import { CurrentCollectionProvider, useCollectionId } from './CurrentCollection';
 
 let mockAll = [{ id: 'c', name: 'Mes BD', books: 12 }, { id: 'j', name: 'Collection de Jean', books: 0 }];
 let mockParams: { id?: string } = {};
-const mockRouter = { push: jest.fn(), back: jest.fn() };
+const mockRouter = { push: jest.fn(), navigate: jest.fn(), back: jest.fn() };
 const mockCollections = {
   list: async () => mockAll, create: jest.fn(async () => 'n'), rename: jest.fn(async () => undefined), delete: jest.fn(async () => undefined),
+  move: jest.fn(async () => undefined),
 };
 jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => mockContainer }));
-const mockContainer = { collections: mockCollections, changes: { subscribe: () => () => undefined } };
+let mockLast: string | null = null;
+const mockSettings = { get: async () => mockLast, set: jest.fn(async () => undefined) };
+const mockContainer = { collections: mockCollections, settings: mockSettings, changes: { subscribe: () => () => undefined } };
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null }, useIsFocused: () => true, useLocalSearchParams: () => mockParams, useRouter: () => mockRouter,
   usePreventRemove: () => () => undefined,
@@ -22,6 +26,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
+  mockLast = null;
 });
 
 it('liste les collections, ouvre celle touchée et modifie par appui long', async () => {
@@ -34,11 +39,39 @@ it('liste les collections, ouvre celle touchée et modifie par appui long', asyn
   expect(screen.getByLabelText('Bulléo, mes collections à lire')).toBeOnTheScreen();
   await fireEvent.press(await screen.findByLabelText('Mes BD, 12 œuvres'));
   expect(current).toBe('c');
-  expect(mockRouter.push).toHaveBeenLastCalledWith('/works');
+  expect(mockRouter.navigate).toHaveBeenLastCalledWith('/works');
+  expect(mockSettings.set).toHaveBeenLastCalledWith('lastCollectionId', 'c');
+  await fireEvent.press(screen.getByRole('button', { name: 'Paramètres' }));
+  expect(mockRouter.push).toHaveBeenLastCalledWith('/settings');
   await fireEvent(screen.getByLabelText('Collection de Jean, 0 œuvre'), 'longPress');
   expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/collections/edit', params: { id: 'j' } });
   await fireEvent.press(screen.getByRole('button', { name: '+ Nouvelle collection' }));
   expect(mockRouter.push).toHaveBeenLastCalledWith('/collections/edit');
+});
+
+it('rouvre la dernière collection utilisée et en change par le menu, sans quitter l’onglet', async () => {
+  mockLast = 'j';
+  await render(<CurrentCollectionProvider><CollectionHeader /></CurrentCollectionProvider>);
+  await fireEvent.press(await screen.findByLabelText('Collection Collection de Jean, changer'));
+  await fireEvent.press(screen.getByLabelText('Mes BD (12)'));
+  await screen.findByLabelText('Collection Mes BD, changer');
+  expect(mockSettings.set).toHaveBeenCalledWith('lastCollectionId', 'c');
+  expect(mockRouter.push).not.toHaveBeenCalled();
+});
+
+it('ouvre la première collection si la dernière a été supprimée', async () => {
+  mockLast = 'supprimée';
+  await render(<CurrentCollectionProvider><CollectionHeader /></CurrentCollectionProvider>);
+  await screen.findByLabelText('Collection Mes BD, changer');
+});
+
+it('déplace une collection, sauf au bout de la liste', async () => {
+  mockParams = { id: 'c' };
+  await render(<EditCollectionScreen />);
+  await fireEvent.press(await screen.findByRole('button', { name: '↑ Monter' }));
+  expect(mockCollections.move).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: '↓ Descendre' }));
+  expect(mockCollections.move).toHaveBeenCalledWith('c', 1);
 });
 
 it('crée une collection, nom obligatoire', async () => {

@@ -6,9 +6,10 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useContainer } from '@/bootstrap/AppProvider';
 import { CoverImage } from '@/components/CoverImage';
 import { Touchable } from '@/components/Touchable';
-import { Body, Button, Card, Screen } from '@/components/ui';
+import { Body, Button, Screen } from '@/components/ui';
 import { seriesLabel } from '@/features/catalog/series';
 import { RatingStars } from '@/features/catalog/ui/RatingStars';
+import { Summary } from '@/features/catalog/ui/Summary';
 import { useQuery } from '@/hooks/useQuery';
 import { errorMessage } from '@/utils/errors';
 
@@ -75,11 +76,7 @@ export default function BookScreen() {
         </View>
       </Animated.View>
       <RatingStars rating={book.rating} onRate={rate} />
-      {book.summary ? (
-        <Card title="Résumé">
-          <Body>{book.summary}</Body>
-        </Card>
-      ) : null}
+      {book.summary ? <Summary text={book.summary} /> : null}
       <Button label="Modifier" selected={!added} onPress={() => router.push({ pathname: '/books/[id]/edit', params: { id } })} />
       <Button label="Supprimer" tone="danger" selected={false} disabled={deleting} onPress={confirmRemoval} />
       {added ? <Button label="Ajouter une autre œuvre" onPress={() => router.dismissTo('/add')} /> : null}

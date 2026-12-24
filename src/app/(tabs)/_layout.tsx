@@ -1,14 +1,9 @@
-import { Redirect } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { fonts, useTheme } from '@/components/theme';
-import { useCurrentCollection } from '@/features/collections/CurrentCollection';
 
 export default function TabsLayout() {
   const theme = useTheme();
-  const { id } = useCurrentCollection();
-  // Les onglets n'ont de sens qu'avec une collection ouverte.
-  if (!id) return <Redirect href="/" />;
   return (
     <NativeTabs
       labelVisibilityMode="labeled"
@@ -19,6 +14,10 @@ export default function TabsLayout() {
         default: { color: theme.textMuted, fontFamily: fonts.semiBold },
         selected: { color: theme.accent, fontFamily: fonts.semiBold },
       }}>
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Label>Accueil</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="house" md="home" />
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="works">
         <NativeTabs.Trigger.Label>Œuvres</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="books.vertical" md="menu_book" />
@@ -34,10 +33,6 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="wishlist">
         <NativeTabs.Trigger.Label>Souhaits</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="heart" md="favorite" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="settings">
-        <NativeTabs.Trigger.Label>Paramètres</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="gearshape" md="settings" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

@@ -1,41 +1,41 @@
-import { useIsFocused, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { useRouter } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useContainer } from '@/bootstrap/AppProvider';
 import { Backdrop, Logo } from '@/components/Brand';
-import { brand, radius, useTheme } from '@/components/theme';
+import { IconButton } from '@/components/IconButton';
+import { radius, useTheme } from '@/components/theme';
 import { Touchable } from '@/components/Touchable';
 import { Body, Button, Figure } from '@/components/ui';
 import { useCurrentCollection } from '@/features/collections/CurrentCollection';
 import { useQuery } from '@/hooks/useQuery';
 import type { Collection } from '@/types/catalog';
 
-/** Accueil : le logo en haut, les collections en bas. */
+/** Accueil : le logo en haut, les collections en bas, sur un même fond. */
 export default function HomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const focused = useIsFocused();
   const { collections } = useContainer();
   const { choose } = useCurrentCollection();
   const { data, error, reload } = useQuery(collections.list);
 
   const open = ({ id }: Collection) => {
     choose(id);
-    router.push('/works');
+    router.navigate('/works');
   };
 
   return (
     <View style={[styles.half, { backgroundColor: theme.background }]}>
-      {/* Le haut est sombre dans les deux thèmes. L'accueil reste monté sous les autres écrans. */}
-      {focused ? <StatusBar style="light" /> : null}
-      <View style={[styles.half, styles.logo, { paddingTop: insets.top + 12 }]}>
+      <Backdrop />
+      <View style={[styles.half, { paddingTop: insets.top + 12 }]}>
         <Logo />
+        <View style={[styles.settings, { top: insets.top + 8 }]}>
+          <IconButton icon={{ ios: 'gearshape', android: 'settings' }} label="Paramètres" onPress={() => router.push('/settings')} />
+        </View>
       </View>
       <View style={styles.half}>
-        <Backdrop />
         <FlatList
           contentContainerStyle={styles.content}
           data={data ?? []}
@@ -48,14 +48,14 @@ export default function HomeScreen() {
               </View>
             ) : undefined
           }
-          ListFooterComponent={data ? <Body tone="muted">Appui long sur une collection pour la renommer ou la supprimer.</Body> : undefined}
+          ListFooterComponent={data ? <Body tone="muted">Appui long sur une collection pour la renommer, la déplacer ou la supprimer.</Body> : undefined}
           renderItem={({ item }) => {
             const edit = () => router.push({ pathname: '/collections/edit', params: { id: item.id } });
             return (
               <Touchable
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name}, ${item.books} œuvre${item.books > 1 ? 's' : ''}`}
-                accessibilityActions={[{ name: 'longpress', label: 'Renommer ou supprimer' }]}
+                accessibilityActions={[{ name: 'longpress', label: 'Modifier' }]}
                 onAccessibilityAction={edit}
                 onPress={() => open(item)}
                 onLongPress={edit}
@@ -71,7 +71,7 @@ export default function HomeScreen() {
             );
           }}
         />
-        <View style={[styles.add, { paddingBottom: insets.bottom + 12 }]}>
+        <View style={styles.add}>
           <Button label="+ Nouvelle collection" onPress={() => router.push('/collections/edit')} />
         </View>
       </View>
@@ -81,7 +81,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   half: { flex: 1 },
-  logo: { backgroundColor: brand.night, paddingHorizontal: 16, paddingBottom: 16 },
+  settings: { position: 'absolute', right: 16 },
   content: { padding: 16, gap: 10 },
   error: { gap: 16 },
   item: {
@@ -89,5 +89,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.card, borderWidth: 1,
   },
   name: { flex: 1 },
-  add: { paddingHorizontal: 16, paddingTop: 4 },
+  add: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 },
 });

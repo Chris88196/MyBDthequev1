@@ -284,3 +284,25 @@ son titre par l'autre garde deux lignes. **L'Oppo reste à tester.**
 Essai sur l'Oppo Reno le 24 décembre 2026 : concluant. Vitesse avec 10 000 œuvres : recherche 203 ms, tri par série 422 ms,
 tris 155 ms, suite de la liste 203 ms, séries 291 ms. L'objectif de 200 ms est frôlé pour la recherche et la suite de la
 liste, dépassé pour le tri par série et les séries.
+
+## 17. Liste de contrôle sur appareil, version 0.13.0
+
+| N° | Action | Résultat attendu |
+|---|---|---|
+| S-1 | Installer par-dessus la 0.12.0 | Collections et œuvres conservées, collections dans l'ordre de création |
+| S-2 | Regarder l'accueil en clair puis en sombre | Un seul fond, aucune coupure ; « Bulléo » lisible ; la roue ouvre les Paramètres |
+| S-3 | Œuvres ou Séries → « Changer » | Menu des collections ; le choix change la liste sans quitter l'onglet |
+| S-4 | Relancer l'application, ouvrir Œuvres sans passer par une collection | Dernière collection utilisée |
+| S-5 | Appui long sur une collection → « Descendre » | L'ordre change sur l'accueil, dans le menu et dans la fiche |
+| S-6 | Œuvres : changer le tri, inverser l'ordre | La liste suit ; sans auteur, année ou série : toujours à la fin |
+| S-7 | Réunir les séries | Une vignette en pile par série d'au moins deux œuvres, avec leur nombre ; l'appui ouvre la série |
+| S-8 | Nouvelle œuvre, titre rempli | « Enregistrer » en haut et en bas ; collections sur une ligne |
+| S-9 | Ouvrir une œuvre au long résumé | 10 lignes ; un appui l'ouvre, un autre le referme ; réglage dans les Paramètres |
+| S-10 | Ajouter → « Photographier la couverture » | Les mots lus remplissent le champ ; on peut en ajouter, en retirer, corriger, puis chercher |
+| S-11 | Diagnostic → Mesurer la vitesse | À comparer aux mesures de la 0.12.0 |
+
+Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.12.0 contenant cinq œuvres et deux collections : S-1 à S-11
+conformes. S-5 essayé avec « Monter » ; S-8 : enregistré avec le bouton du haut ; S-9 : réglage du nombre de lignes non
+essayé. S-10 : une couverture de Blacksad placée devant la caméra virtuelle est lue en 5 s environ ; le titre est juste, les
+petits caractères sont mal lus ; la photo est effacée. S-11, au pire : recherche 36 ms, tri par série 68 ms, séries réunies
+77 ms, tris 17 ms, suite de la liste 19 ms, séries 63 ms. **L'Oppo reste à tester.**

@@ -518,6 +518,16 @@ ALTER TABLE editions ADD COLUMN collection_id TEXT NOT NULL DEFAULT '00000000-00
 CREATE INDEX idx_editions_collection ON editions(collection_id);
 ```
 
+### 0008_collection_order
+
+Ordre des collections, choisi à la main. Au départ : l'ordre de création.
+
+```sql
+ALTER TABLE collections ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+UPDATE collections SET position =
+  (SELECT count(*) FROM collections c WHERE (c.created_at, c.id) < (collections.created_at, collections.id));
+```
+
 ## 5. Règles de suppression
 
 `RESTRICT` par défaut : SQLite refuse, le service calcule l'impact, l'affiche, puis

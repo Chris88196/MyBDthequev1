@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { brand, fonts, radius, useTheme } from './theme';
 import { Touchable } from './Touchable';
@@ -73,22 +73,36 @@ export function ChoiceField(props: {
   choices: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
+  /** Sur une seule ligne, à faire défiler. */
+  singleLine?: boolean;
 }) {
   const theme = useTheme();
+  const line = useRef<ScrollViewInstance>(null);
+  const chips = props.choices.map(({ value, label }) => (
+    <View
+      key={value}
+      // Le choix retenu peut être hors de l'écran à l'ouverture.
+      onLayout={({ nativeEvent: { layout } }) => {
+        if (props.singleLine && value === props.value) line.current?.scrollTo({ x: Math.max(0, layout.x - 24), animated: false });
+      }}>
+      <Chip
+        label={label}
+        accessibilityLabel={`${props.label} : ${label}`}
+        selected={value === props.value}
+        onPress={() => props.onChange(value)}
+      />
+    </View>
+  ));
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: theme.text }]}>{props.label}</Text>
-      <View style={styles.chips}>
-        {props.choices.map(({ value, label }) => (
-          <Chip
-            key={value}
-            label={label}
-            accessibilityLabel={`${props.label} : ${label}`}
-            selected={value === props.value}
-            onPress={() => props.onChange(value)}
-          />
-        ))}
-      </View>
+      {props.singleLine ? (
+        <ScrollView ref={line} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.line}>
+          {chips}
+        </ScrollView>
+      ) : (
+        <View style={styles.chips}>{chips}</View>
+      )}
     </View>
   );
 }
@@ -123,6 +137,7 @@ const styles = StyleSheet.create({
   multiline: { minHeight: 96, textAlignVertical: 'top' },
   error: { fontSize: 14, fontFamily: fonts.regular },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  line: { gap: 8, paddingRight: 16 },
   chip: { minHeight: 40, borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, justifyContent: 'center' },
   chipLabel: { fontSize: 15, fontFamily: fonts.semiBold },
 });

@@ -46,7 +46,7 @@ export async function setupCatalog() {
   });
   const count = async (table: string) => (await db.all<{ n: number }>(`SELECT count(*) AS n FROM ${table}`))[0]!.n;
   const search = async (text: string) =>
-    (await catalog.list({ collectionId: MES_BD, search: text, sort: 'TITLE' }, 0, 50)).map((item) => item.title);
+    (await catalog.list({ collectionId: MES_BD, search: text, sort: 'TITLE', reversed: false, collapsed: false }, 0, 50)).map((item) => item.title);
   const collections = createCollectionService({
     repository: createCollectionRepository(db, randomUUID, now), transactions, onChange,
   });
