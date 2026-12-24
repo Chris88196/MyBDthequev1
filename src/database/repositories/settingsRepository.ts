@@ -6,9 +6,16 @@ export interface AppSettings {
   theme: 'system' | 'light' | 'dark';
   collectionLayout: 'grid' | 'list';
   gridColumns: 2 | 3 | 4 | 5;
+  /** Recherche par titre ou auteur. */
+  searchLimit: 5 | 10 | 20 | 30;
+  searchEditions: 'all' | 'latest';
+  searchLanguage: 'french' | 'all';
 }
 
 export const DEFAULT_GRID_COLUMNS: AppSettings['gridColumns'] = 3;
+export const DEFAULT_SEARCH: Pick<AppSettings, 'searchLimit' | 'searchEditions' | 'searchLanguage'> = {
+  searchLimit: 10, searchEditions: 'all', searchLanguage: 'french',
+};
 
 export interface SettingsRepository {
   get<K extends keyof AppSettings>(key: K): Promise<AppSettings[K] | null>;

@@ -1,9 +1,10 @@
 import { XMLParser } from 'fast-xml-parser';
 
-import { toIsbn10 } from '@/services/isbn/isbn';
+import { parseIsbn, toIsbn10, toIsbn13 } from '@/services/isbn/isbn';
 
 import { clean, toVolume, toYear } from './bnf';
-import type { FoundBook } from './types';
+import { splitTitle } from './splitTitle';
+import type { Candidate, FoundBook } from './types';
 
 const parser = new XMLParser({
   removeNSPrefix: true,
@@ -34,6 +35,24 @@ export function parseGoogle(xml: string, isbn: string): FoundBook | null {
     summary: text(entry.description),
     coverUrls: [],
   };
+}
+
+export const googleSearchUrl = (query: string, frenchOnly: boolean) =>
+  `https://www.google.com/books/feeds/volumes?max-results=20${frenchOnly ? '&lr=fr' : ''}&q=${encodeURIComponent(query)}`;
+
+export function parseGoogleSearch(xml: string, frenchOnly: boolean): Candidate[] {
+  const entries: any[] = parser.parse(xml)?.feed?.entry ?? [];
+  return entries.flatMap((entry): Candidate[] => {
+    const title = text(entry.title?.[0]);
+    const isbn = (entry.identifier ?? []).map((id: unknown) => parseIsbn(String(id).replace(/^ISBN:/, ''))).find((id: string | null) => id !== null);
+    // Google renvoie aussi d'autres langues malgré la demande.
+    if (!title || !isbn || (frenchOnly && entry.language !== 'fr')) return [];
+    const authors = [...new Set<string>((entry.creator ?? []).map(text).filter(Boolean))];
+    return [{
+      ...splitTitle(title), authors, publisher: text(entry.publisher?.[0]), year: toYear(String(entry.date ?? '')), coverUrls: [],
+      isbn: toIsbn13(isbn), searchable: [...entry.title.map(text), ...authors].join(' '),
+    }];
+  });
 }
 
 const NAMED: Record<string, string> = { '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>', '&amp;': '&' };

@@ -17,6 +17,7 @@ import { createImageStorage } from '@/services/images/imageStorage';
 import { createBookLookup } from '@/services/lookup/bookLookup';
 import { createSeriesLookup } from '@/services/lookup/seriesLookup';
 import { downloadToCache, getText } from '@/services/lookup/network';
+import { createTextSearch } from '@/services/lookup/textSearch';
 import { locateActiveLibrary, toNativePath } from '@/services/library/libraryLocator';
 import { createChangeSignal } from '@/utils/changeSignal';
 
@@ -70,6 +71,7 @@ export async function createContainer() {
     catalog,
     collections,
     lookup: createBookLookup({ getText, download: downloadToCache }),
+    textSearch: createTextSearch({ getText }),
     seriesLookup: createSeriesLookup({ getText, download: downloadToCache }),
     images,
     recentImages: (limit: number) => imageRepository.listRecent(limit),

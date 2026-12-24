@@ -264,3 +264,19 @@ conformes, sauf le renommage (K-6), couvert par les tests automatisés seulement
 émulateur : recherche 173 ms au pire, tri par série 360 à 428 ms, séries 370 à 513 ms. L'objectif de 200 ms est dépassé
 sur ces deux lignes, mais la 0.10.0 donne 362 et 398 ms dans les mêmes conditions : à mesurer sur l'Oppo.
 **L'Oppo reste à tester.**
+
+## 16. Liste de contrôle sur appareil, version 0.12.0
+
+| Id | Action | Attendu |
+|---|---|---|
+| R-1 | Installer par-dessus la 0.11.0 | Version 0.12.0, collections et œuvres conservées |
+| R-2 | Ajouter → « one piece 12 » → Chercher sur internet | Tome 12 proposé, avec couverture |
+| R-3 | Toucher une proposition | Fiche remplie par son ISBN, enregistrée dans la collection ouverte |
+| R-4 | Refaire la même recherche | L'œuvre porte « Déjà dans » et le nom de sa collection |
+| R-5 | Paramètres → 5 résultats, la plus récente | La recherche suivante en tient compte, une ligne par album |
+| R-6 | Chercher en mode avion | Message d'erreur et bouton Réessayer |
+
+Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.11.0 sans œuvre : R-1 à R-6 conformes ; la conservation des
+œuvres (R-1) n'a donc pas été revue, la base ne changeant pas. Sur neuf recherches réelles : premiers résultats en 2 à 5 s,
+liste complète en 3 à 8 s. Constaté, non corrigé : avec « la plus récente », un album nommé « tome 5 » par une source et par
+son titre par l'autre garde deux lignes. **L'Oppo reste à tester.**

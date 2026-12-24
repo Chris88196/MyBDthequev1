@@ -96,3 +96,12 @@ it('propose de corriger un numéro mal lu', async () => {
   expect(screen.getByLabelText('Ou tapez l’ISBN (sans le X final)').props.value).toBe('2800100803');
   expect(mockPush).not.toHaveBeenCalled();
 });
+
+it('cherche par titre ou auteur, sauf si le champ est vide', async () => {
+  await render(<AddScreen />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Chercher sur internet' }));
+  expect(screen.getByText('Tapez un titre ou un auteur.')).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('Titre, série, auteur ou tome'), ' blacksad 3 ');
+  await fireEvent.press(screen.getByRole('button', { name: 'Chercher sur internet' }));
+  expect(mockPush.mock.calls).toEqual([[{ pathname: '/search', params: { text: 'blacksad 3' } }]]);
+});
