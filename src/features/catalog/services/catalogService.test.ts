@@ -1,0 +1,188 @@
+import { toMatch } from '@/database/search/searchQuery';
+
+import { book, setupCatalog } from '../../../../test/catalog';
+
+it('crée un livre complet et le relit', async () => {
+  const { catalog, files, count, onChange } = await setupCatalog();
+  const input = book({ isbn: '2205059254', summary: 'Une enquête.' });
+  const id = await catalog.create(input, 'photo');
+  const saved = (await catalog.get(id))!;
+  expect(saved).toEqual({ ...input, id, rating: null, cover: expect.anything() });
+  expect([...files]).toEqual([saved.cover!.relativePath]);
+  expect(await count('copies')).toBe(1);
+  expect(onChange).toHaveBeenCalledTimes(1);
+});
+
+it('modifie tous les champs et réutilise auteurs et éditeurs', async () => {
+  const { catalog, count, search } = await setupCatalog();
+  const id = await catalog.create(book(), null);
+  await catalog.create(book({ title: 'Autre', authors: ['juan diaz canales'], publisher: 'DARGAUD' }), null);
+  expect([await count('authors'), await count('publishers')]).toEqual([2, 1]);
+  const changed = { title: 'Nouveau', series: 'Tintin', volume: 3, authors: ['Hergé'], publisher: 'Casterman', year: 1950, isbn: '9782205059250', summary: 'Texte' };
+  await catalog.update(id, changed, { kind: 'keep' });
+  expect(await catalog.get(id)).toEqual({ ...changed, id, rating: null, cover: null });
+  expect(await search('herge')).toEqual(['Nouveau']);
+  expect(await search('guarnido')).toEqual([]);
+  expect([await count('authors'), await count('publishers')]).toEqual([2, 2]);
+});
+
+it("corrige l'orthographe d'un nom déjà lié, sans laisser une autre fiche l'altérer", async () => {
+  const { catalog, count } = await setupCatalog();
+  const id = await catalog.create(book({ authors: ['Herge'], publisher: 'Editions Moulinsart' }), null);
+  await catalog.update(id, book({ authors: ['Hergé'], publisher: 'Éditions Moulinsart' }), { kind: 'keep' });
+  const other = await catalog.create(book(), null);
+  await catalog.update(other, book({ authors: ['HERGE'], publisher: 'EDITIONS MOULINSART' }), { kind: 'keep' });
+  for (const each of [id, other]) {
+    expect(await catalog.get(each)).toMatchObject({ authors: ['Hergé'], publisher: 'Éditions Moulinsart' });
+  }
+  expect([await count('authors'), await count('publishers')]).toEqual([1, 1]);
+});
+
+it('remplace puis retire la couverture sans laisser de fichier', async () => {
+  const { catalog, files, count } = await setupCatalog();
+  const id = await catalog.create(book(), 'a');
+  const before = (await catalog.get(id))!.cover!;
+  await catalog.update(id, book(), { kind: 'replace', uri: 'b' });
+  const after = (await catalog.get(id))!.cover!;
+  expect(after.id).not.toBe(before.id);
+  expect([...files]).toEqual([after.relativePath]);
+  await catalog.update(id, book(), { kind: 'remove' });
+  expect((await catalog.get(id))!.cover).toBeNull();
+  expect([files.size, await count('images')]).toEqual([0, 0]);
+});
+
+it('supprime un livre et tout ce qui en dépend', async () => {
+  const { catalog, count, files } = await setupCatalog();
+  await catalog.delete(await catalog.create(book({ series: 'Blacksad', volume: 3 }), 'a'));
+  for (const table of ['works', 'editions', 'copies', 'images', 'authors', 'publishers', 'series', 'series_entries', 'search_documents']) {
+    expect([table, await count(table)]).toEqual([table, 0]);
+  }
+  expect(files.size).toBe(0);
+});
+
+it('refuse de supprimer un livre prêté', async () => {
+  const { catalog, db, count } = await setupCatalog();
+  const id = await catalog.create(book(), null);
+  await db.run("INSERT INTO borrowers VALUES ('00000000-0000-4000-8000-0000000000aa', 'Alex', NULL, 1, 'x', 'x')");
+  await db.run(
+    `INSERT INTO loans SELECT '00000000-0000-4000-8000-0000000000ab', id, '00000000-0000-4000-8000-0000000000aa',
+      '2026-01-01', NULL, '2026-01-02', NULL, 'x', 'x' FROM copies`);
+  await expect(catalog.delete(id)).rejects.toThrow('liés à ce livre');
+  expect(await count('copies')).toBe(1);
+});
+
+it('garde les fiches détaillées créées avec la version 0.2.0', async () => {
+  const { catalog, db, count } = await setupCatalog();
+  const first = await catalog.create(book(), null);
+  // Seconde édition de la même œuvre, date complète, deux rôles pour un même auteur.
+  await db.run("UPDATE editions SET publication_date = '2005-11-03'");
+  await db.run("INSERT INTO work_authors SELECT work_id, author_id, 'ARTIST', 5 FROM work_authors");
+  const second = '00000000-0000-4000-8000-0000000000ba';
+  await db.run(
+    `INSERT INTO editions (id, work_id, title, created_at, updated_at) SELECT ?, work_id, 'Red Soul', 'x', 'x' FROM editions`, [second]);
+  expect((await catalog.get(first))!.authors).toEqual(['Juan Díaz Canales', 'Juanjo Guarnido']);
+  await catalog.update(first, book({ summary: 'Ajouté' }), { kind: 'keep' });
+  expect(await db.all('SELECT publication_date AS d FROM editions WHERE id = ?', [first])).toEqual([{ d: '2005-11-03' }]);
+  await catalog.delete(first);
+  expect((await catalog.get(second))!.title).toBe('Red Soul');
+  expect(await count('works')).toBe(1);
+});
+
+it('cherche sans accents dans le titre, l’auteur, l’éditeur et l’ISBN', async () => {
+  const { catalog, search } = await setupCatalog();
+  await catalog.create(book({ isbn: '2205059254' }), null);
+  await catalog.create(book({ title: "L'Œuvre au noir", authors: ['Marguerite Yourcenar'], publisher: 'Gallimard' }), null);
+  for (const text of ['ame', 'ÂME ROU', 'rouge guarnido', 'darg', '2205059254', '978-2-205-05925-0', '978-2-205', '97822050']) {
+    expect([text, await search(text)]).toEqual([text, ['Âme rouge']]);
+  }
+  for (const text of ['oeuvre', 'l’œuvre', "l'oeuvre au", 'yourcenar noir']) {
+    expect([text, await search(text)]).toEqual([text, ["L'Œuvre au noir"]]);
+  }
+  for (const text of ['ouge', 'ame yourcenar', '"', '* OR', '???']) expect([text, await search(text)]).toEqual([text, []]);
+  expect(await search('  ')).toHaveLength(2);
+  expect([await catalog.count('ame'), await catalog.count(''), await catalog.count('?')]).toEqual([1, 2, 0]);
+  expect(toMatch('NEAR(a b)')).toBe('"near"* "a"* "b"*');
+});
+
+it('trie et pagine la collection', async () => {
+  const { catalog } = await setupCatalog();
+  await catalog.create(book({ title: 'Zorro', year: 1990, authors: ['Abel'] }), null);
+  await catalog.create(book({ title: 'Âme', year: null, authors: [] }), null);
+  await catalog.create(book({ title: 'blacksad', year: 2005, authors: ['Émile', 'Zoé'] }), null);
+  const titles = async (sort: 'TITLE' | 'AUTHOR' | 'YEAR' | 'ADDED_AT', offset = 0, limit = 10) =>
+    (await catalog.list({ search: '', sort }, offset, limit)).map((item) => item.title);
+  expect(await titles('TITLE')).toEqual(['Âme', 'blacksad', 'Zorro']);
+  expect(await titles('AUTHOR')).toEqual(['Zorro', 'blacksad', 'Âme']);
+  expect(await titles('YEAR')).toEqual(['blacksad', 'Zorro', 'Âme']);
+  expect(await titles('ADDED_AT')).toEqual(['blacksad', 'Âme', 'Zorro']);
+  expect(await titles('TITLE', 1, 1)).toEqual(['blacksad']);
+  expect((await catalog.list({ search: '', sort: 'YEAR' }, 0, 1))[0]!.authors).toBe('Émile, Zoé');
+});
+
+it('signale un ISBN déjà connu et propose les noms existants', async () => {
+  const { catalog } = await setupCatalog();
+  const id = await catalog.create(book({ isbn: '9782205059250' }), null);
+  expect(await catalog.findByIsbn('2205059254')).toEqual([{ id, title: 'Âme rouge' }]);
+  expect(await catalog.suggest('authors', ' guar')).toEqual(['Juanjo Guarnido']);
+  expect(await catalog.suggest('publishers', 'darg')).toEqual(['Dargaud']);
+});
+
+it('range les livres par série et suit les changements', async () => {
+  const { catalog, count, search } = await setupCatalog();
+  const add = (title: string, series: string | null, volume: number | null) => catalog.create(book({ title, series, volume }), null);
+  const third = await add('Âme rouge', 'Blacksad', 3);
+  await add('Quelque part', 'blacksad', 1);
+  await add('Quelque part, luxe', 'Blacksad', 1);
+  const extra = await add('Les dessous', 'Blacksad', null);
+  await add('Seul', null, null);
+  await add('Le lac', 'Élise', 0);
+  const [blacksad, elise] = await catalog.listSeries();
+  expect(blacksad).toMatchObject({ name: 'Blacksad', books: 4, volumes: [1, 3] });
+  expect(elise).toMatchObject({ name: 'Élise', books: 1, volumes: [0] });
+  expect((await catalog.seriesBooks(blacksad!.id)).map((item) => [item.title, item.volume])).toEqual([
+    ['Quelque part', 1], ['Quelque part, luxe', 1], ['Âme rouge', 3], ['Les dessous', null],
+  ]);
+  expect(await catalog.get(third)).toMatchObject({ series: 'Blacksad', volume: 3 });
+  expect(await search('blacksad 3')).toEqual(['Âme rouge']);
+
+  await catalog.update(third, book({ title: 'Âme rouge', series: 'Blacksad', volume: 4 }), { kind: 'keep' });
+  await catalog.update(extra, book({ title: 'Les dessous' }), { kind: 'keep' });
+  expect((await catalog.listSeries())[0]).toMatchObject({ books: 3, volumes: [1, 4] });
+  expect(await catalog.get(extra)).toMatchObject({ series: null, volume: null });
+  expect(await count('series_entries')).toBe(3);
+  expect(await catalog.suggest('series', 'eli')).toEqual(['Élise']);
+});
+
+it('trie par série puis par tome, les livres sans série à la fin', async () => {
+  const { catalog } = await setupCatalog();
+  const add = (title: string, series: string | null, volume: number | null) => catalog.create(book({ title, series, volume }), null);
+  await add('Abel', null, null);
+  await add('Dix', 'Thorgal', 10);
+  await add('Deux', 'Thorgal', 2);
+  await add('Hors-série', 'Thorgal', null);
+  await add('Le lac', 'Élise', 1);
+  await add('Zoé', null, null);
+  await add('Ombres', 'blacksad', 1);
+  const titles = async (offset: number, limit: number, search = '') =>
+    (await catalog.list({ search, sort: 'SERIES' }, offset, limit)).map((item) => item.title);
+  const all = ['Ombres', 'Le lac', 'Deux', 'Dix', 'Hors-série', 'Abel', 'Zoé'];
+  expect(await titles(0, 50)).toEqual(all);
+  expect([...(await titles(0, 3)), ...(await titles(3, 3)), ...(await titles(6, 3))]).toEqual(all);
+  expect(await titles(0, 50, 'thorgal')).toEqual(['Deux', 'Dix', 'Hors-série']);
+});
+
+it('note un livre de 0 à 5, sans confondre zéro et « pas noté »', async () => {
+  const { catalog } = await setupCatalog();
+  const id = await catalog.create(book(), null);
+  const rating = async () => [(await catalog.get(id))!.rating, (await catalog.list({ search: '', sort: 'TITLE' }, 0, 1))[0]!.rating];
+  expect(await rating()).toEqual([null, null]);
+  for (const value of [5, 0, null, 3]) {
+    await catalog.setRating(id, value);
+    expect(await rating()).toEqual([value, value]);
+  }
+  await expect(catalog.setRating(id, 6)).rejects.toThrow();
+  await catalog.update(id, book({ title: 'Modifié' }), { kind: 'keep' });
+  expect(await rating()).toEqual([3, 3]);
+  await catalog.delete(id);
+  expect(await catalog.get(id)).toBeNull();
+});

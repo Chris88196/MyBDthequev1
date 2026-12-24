@@ -475,6 +475,27 @@ CREATE INDEX idx_candidates_status ON sync_candidates(status);
 CREATE INDEX idx_candidates_entry ON sync_candidates(matched_entry_id);
 ```
 
+### 0005_series_image
+
+Vignette de la série. Le nombre d'albums trouvé en ligne va dans `series.total_volumes`, créé dès la 0001.
+
+```sql
+ALTER TABLE series ADD COLUMN image_id TEXT REFERENCES images(id) ON DELETE SET NULL;
+CREATE INDEX idx_series_image ON series(image_id);
+```
+
+### 0006_rating_series
+
+Nombre d'albums corrigé à la main (jamais remplacé par une mise à jour), article de Wikipédia de la série, et
+note du livre : `NULL` tant qu'il n'est pas noté, 0 étant une vraie note. Elle est indépendante des lectures :
+`reading_records.rating` reste vide.
+
+```sql
+ALTER TABLE series ADD COLUMN total_is_manual INTEGER NOT NULL DEFAULT 0 CHECK (total_is_manual IN (0,1));
+ALTER TABLE series ADD COLUMN wikipedia_url TEXT;
+ALTER TABLE editions ADD COLUMN rating INTEGER CHECK (rating IS NULL OR rating BETWEEN 0 AND 5);
+```
+
 ## 5. Règles de suppression
 
 `RESTRICT` par défaut : SQLite refuse, le service calcule l'impact, l'affiche, puis
@@ -520,7 +541,7 @@ supprime explicitement dans une transaction après confirmation.
 
 ## 8. Validation effectuée en phase 0
 
-Les quatre blocs SQL de ce document ont été extraits puis exécutés avec Node 24
+Les quatre premiers blocs SQL de ce document ont été extraits puis exécutés avec Node 24
 (SQLite 3.54.1) : contraintes, triggers, vues, règles de suppression et intégrité FTS
 sont conformes. Mesures sur 10 000 éditions et 501 séries, **sur le serveur de
 développement et non sur un téléphone** :

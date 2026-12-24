@@ -31,6 +31,16 @@ public class TextRecognitionModule: Module {
         ]
       }
     }
+
+    AsyncFunction("scanBarcodes") { (uri: URL) -> [String] in
+      guard let image = UIImage(contentsOfFile: uri.path), let cgImage = image.cgImage else {
+        throw UnreadableImageException()
+      }
+      let request = VNDetectBarcodesRequest()
+      request.symbologies = [.ean13]
+      try VNImageRequestHandler(cgImage: cgImage).perform([request])
+      return (request.results ?? []).compactMap { $0.payloadStringValue }
+    }
   }
 }
 

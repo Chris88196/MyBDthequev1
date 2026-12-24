@@ -1,0 +1,67 @@
+export interface BookInput {
+  title: string;
+  series: string | null;
+  /** Numéro du tome dans la série ; null pour un hors-série. */
+  volume: number | null;
+  authors: string[];
+  publisher: string | null;
+  year: number | null;
+  isbn: string | null;
+  summary: string | null;
+}
+
+export interface ImageRef {
+  id: string;
+  relativePath: string;
+}
+
+export interface Book extends BookInput {
+  id: string;
+  /** Étoiles, de 0 à 5 ; null si le livre n'est pas noté. */
+  rating: number | null;
+  cover: ImageRef | null;
+}
+
+export interface UncoveredBook {
+  id: string;
+  title: string;
+  isbn: string | null;
+}
+
+export type CoverChange = { kind: 'keep' } | { kind: 'remove' } | { kind: 'replace'; uri: string };
+
+export interface CollectionQuery {
+  /** Mots cherchés dans le titre, l'auteur, l'éditeur et l'ISBN ; vide pour tout afficher. */
+  search: string;
+  sort: 'TITLE' | 'SERIES' | 'AUTHOR' | 'YEAR' | 'ADDED_AT';
+}
+
+export interface CollectionItem {
+  id: string;
+  title: string;
+  series: string | null;
+  volume: number | null;
+  authors: string | null;
+  publisher: string | null;
+  year: number | null;
+  rating: number | null;
+  cover: ImageRef | null;
+}
+
+export interface SeriesSummary {
+  id: string;
+  name: string;
+  /** Nombre de livres possédés, hors-séries compris. */
+  books: number;
+  /** Tomes possédés, dans l'ordre et sans doublon. */
+  volumes: number[];
+  /** Nombre d'albums parus, trouvé en ligne ou corrigé à la main ; null s'il est inconnu. */
+  total: number | null;
+  totalIsManual: boolean;
+  /** Article de la série ; null si aucune mise à jour ne l'a trouvé. */
+  wikipediaUrl: string | null;
+  /** Vignette propre à la série, trouvée en ligne ou choisie à la main. */
+  picture: ImageRef | null;
+  /** Image à afficher : la vignette, à défaut la couverture du premier livre possédé qui en a une. */
+  cover: ImageRef | null;
+}

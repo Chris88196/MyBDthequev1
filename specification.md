@@ -4,7 +4,7 @@
 **Version :** 1.0  
 **Statut :** Référence initiale du projet  
 **Plateformes :** Android et iOS  
-**Nom provisoire :** Ma Bibliothèque
+**Nom :** Bulleo (anciennement « Ma Bibliothèque »)
 
 ---
 
@@ -487,6 +487,8 @@ La recherche doit porter sur :
 La recherche doit être rapide et insensible à la casse et aux accents.
 
 ## 4.3 Filtres
+
+Reportés : voir la décision A13 de `ROADMAP.md`.
 
 Prévoir :
 - Type de publication.

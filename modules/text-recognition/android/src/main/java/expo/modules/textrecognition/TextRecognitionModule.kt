@@ -1,6 +1,9 @@
 package expo.modules.textrecognition
 
 import android.net.Uri
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -15,12 +18,7 @@ class TextRecognitionModule : Module() {
     Name("TextRecognition")
 
     AsyncFunction("recognize") { uri: String, promise: Promise ->
-      val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
-      val image = try {
-        InputImage.fromFilePath(context, Uri.parse(uri))
-      } catch (error: Exception) {
-        throw CodedException("ERR_OCR_IMAGE", "Image illisible : ${error.message}", error)
-      }
+      val image = loadImage(uri)
       val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
       recognizer.process(image)
         .addOnSuccessListener { result ->
@@ -38,6 +36,28 @@ class TextRecognitionModule : Module() {
           promise.reject(CodedException("ERR_OCR", "Reconnaissance impossible : ${error.message}", error))
         }
         .addOnCompleteListener { recognizer.close() }
+    }
+
+    AsyncFunction("scanBarcodes") { uri: String, promise: Promise ->
+      val image = loadImage(uri)
+      val scanner = BarcodeScanning.getClient(
+        BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13).build()
+      )
+      scanner.process(image)
+        .addOnSuccessListener { codes -> promise.resolve(codes.mapNotNull { it.rawValue }) }
+        .addOnFailureListener { error ->
+          promise.reject(CodedException("ERR_BARCODE", "Lecture du code-barres impossible : ${error.message}", error))
+        }
+        .addOnCompleteListener { scanner.close() }
+    }
+  }
+
+  private fun loadImage(uri: String): InputImage {
+    val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+    return try {
+      InputImage.fromFilePath(context, Uri.parse(uri))
+    } catch (error: Exception) {
+      throw CodedException("ERR_OCR_IMAGE", "Image illisible : ${error.message}", error)
     }
   }
 }

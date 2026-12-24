@@ -1,10 +1,13 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { applyTheme, useContainer } from '@/bootstrap/AppProvider';
+import { LogoPlate } from '@/components/Brand';
+import { Chip } from '@/components/form';
 import { Body, Button, Card, Screen } from '@/components/ui';
-import type { AppSettings } from '@/database/repositories/settingsRepository';
+import { DEFAULT_GRID_COLUMNS, type AppSettings } from '@/database/repositories/settingsRepository';
 
 const THEMES: { value: AppSettings['theme']; label: string }[] = [
   { value: 'system', label: 'Comme le téléphone' },
@@ -12,15 +15,21 @@ const THEMES: { value: AppSettings['theme']; label: string }[] = [
   { value: 'dark', label: 'Sombre' },
 ];
 
+const COLUMNS: AppSettings['gridColumns'][] = [2, 3, 4, 5];
+
 export default function SettingsScreen() {
   const { settings } = useContainer();
   const router = useRouter();
   const [theme, setTheme] = useState<AppSettings['theme'] | null>(null);
+  const [columns, setColumns] = useState<AppSettings['gridColumns'] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    settings.get('theme').then(
-      (value) => setTheme(value ?? 'system'),
+    Promise.all([settings.get('theme'), settings.get('gridColumns')]).then(
+      ([savedTheme, savedColumns]) => {
+        setTheme(savedTheme ?? 'system');
+        setColumns(savedColumns ?? DEFAULT_GRID_COLUMNS);
+      },
       () => setError('Réglage illisible.'),
     );
   }, [settings]);
@@ -36,18 +45,54 @@ export default function SettingsScreen() {
     }
   };
 
+  const chooseColumns = async (value: AppSettings['gridColumns']) => {
+    try {
+      await settings.set('gridColumns', value);
+      setColumns(value);
+      setError(null);
+    } catch {
+      setError("Le réglage n'a pas pu être enregistré.");
+    }
+  };
+
   return (
     <Screen title="Paramètres">
       <Card title="Apparence">
         {THEMES.map(({ value, label }) => (
           <Button key={value} label={label} selected={theme === value} onPress={() => choose(value)} />
         ))}
+        <Body>Colonnes de la collection en grille</Body>
+        <View style={styles.choices}>
+          {COLUMNS.map((value) => (
+            <Chip
+              key={value}
+              label={String(value)}
+              accessibilityLabel={`${value} colonnes`}
+              selected={columns === value}
+              onPress={() => chooseColumns(value)}
+            />
+          ))}
+        </View>
         {error ? <Body tone="danger">{error}</Body> : null}
       </Card>
+      <Card title="Couvertures">
+        <Body tone="muted">Cherche sur internet la couverture des livres qui n’en ont pas. Seul leur ISBN est envoyé.</Body>
+        <Button label="Chercher les couvertures manquantes" onPress={() => router.push('/covers')} />
+      </Card>
+      <Card title="Séries">
+        <Body tone="muted">
+          Cherche sur internet une vignette et le nombre d’albums de chaque série. Seuls son nom et l’ISBN de ses premiers tomes sont
+          envoyés. Une vignette déjà présente est gardée.
+        </Body>
+        <Button label="Mettre à jour les séries" onPress={() => router.push('/series-update')} />
+      </Card>
       <Card title="Application">
+        <LogoPlate />
         <Body>Version {Constants.expoConfig?.version ?? 'inconnue'}</Body>
         <Button label="Diagnostic et prototypes" onPress={() => router.push('/diagnostic')} />
       </Card>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({ choices: { flexDirection: 'row', gap: 12 } });

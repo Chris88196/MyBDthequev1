@@ -4,16 +4,24 @@ import { File } from 'expo-file-system';
 import { initializeDatabase } from '@/database/client';
 import { openExpoDriver } from '@/database/expoDriver';
 import { checkIntegrity, getSchemaVersion } from '@/database/migrator';
+import { createCatalogRepository } from '@/database/repositories/catalogRepository';
 import { createImageRepository } from '@/database/repositories/imageRepository';
 import { createSettingsRepository, type AppSettings } from '@/database/repositories/settingsRepository';
 import { createTransactionRunner } from '@/database/transaction';
+import { createCatalogService } from '@/features/catalog/services/catalogService';
+import { clearTemporaryPhotos } from '@/services/images/camera';
 import { createLibraryFiles, createThumbnailCache, expoImageProcessor } from '@/services/images/expoImages';
 import { createImageStorage } from '@/services/images/imageStorage';
+import { createBookLookup } from '@/services/lookup/bookLookup';
+import { createSeriesLookup } from '@/services/lookup/seriesLookup';
+import { downloadToCache, getText } from '@/services/lookup/network';
 import { locateActiveLibrary, toNativePath } from '@/services/library/libraryLocator';
+import { createChangeSignal } from '@/utils/changeSignal';
 
 const now = () => new Date().toISOString();
 
 export async function createContainer() {
+  clearTemporaryPhotos();
   const library = locateActiveLibrary(randomUUID);
   const driver = await openExpoDriver('library.db', toNativePath(library.root.uri));
   await initializeDatabase(driver, {
@@ -40,7 +48,20 @@ export async function createContainer() {
     now,
   });
 
+  const changes = createChangeSignal();
+  const catalog = createCatalogService({
+    repository: createCatalogRepository(driver, randomUUID, now),
+    imageRepository,
+    images,
+    transactions,
+    onChange: changes.emit,
+  });
+
   return {
+    changes,
+    catalog,
+    lookup: createBookLookup({ getText, download: downloadToCache }),
+    seriesLookup: createSeriesLookup({ getText, download: downloadToCache }),
     images,
     recentImages: (limit: number) => imageRepository.listRecent(limit),
     settings: {

@@ -9,11 +9,11 @@ résultats et votre accord avant la suivante.
 |---|---|---|
 | **0. Conception** | Ces quatre documents | Arbitrages A1 à A8 tranchés |
 | **1. Socle** | Projet Expo SDK 58, navigation, thème clair/sombre, base et migrations, stockage des images, tests, intégration continue. **Prototypes jetables** : OCR et ZIP de 1 Go | L'application s'installe sur un vrai téléphone, garde ses données après redémarrage ; les deux prototypes sont mesurés |
-| **2. Catalogue** | Œuvres, éditions, exemplaires, auteurs, éditeurs, séries, tomes manquants, recherche, filtres | Recherche fluide sur 10 000 éditions, sur appareil |
+| **2. Catalogue** | Œuvres, éditions, exemplaires, auteurs, éditeurs, séries, tomes manquants, recherche, lecture de l'ISBN sur photo | Recherche fluide sur 10 000 éditions, sur appareil |
 | **3. Gestion personnelle** | Lectures, notes, souhaits, prêts, emprunteurs, tableau de bord | Scénarios Lectures et Prêts validés |
 | **3 bis. Sauvegarde complète** | Export complet et restauration | Restauration sur appareil vierge sans perte |
 | **4. Suivi des séries** | Connecteurs BnF, Wikidata, Open Library ; actualisation, validation des doutes, notifications | Nouveau tome détecté sans doublon |
-| **5. Photographie** | Capture, recadrage, OCR, scan ISBN, fiche préremplie | Ajout possible même sans aucune reconnaissance |
+| **5. Photographie** | Recadrage, lecture du titre sur la couverture (la lecture de l'ISBN est faite en phase 2, A14) | Ajout possible même sans aucune reconnaissance |
 | **6. Sauvegarde, suite** | Exports partiels, fusion | Fusion de deux sauvegardes sans doublon ; Android vers iOS dès qu'un iPhone est disponible |
 | **7. Finalisation** | Performances, accessibilité, documentation, installation | Recette complète sur les deux plateformes |
 
@@ -35,10 +35,26 @@ Tous validés. Contexte de A1 : téléphone Android Oppo Reno disponible, pas de
 | **A6** | Valider les dépendances ajoutées ? | Oui, liste dans `ARCHITECTURE.md` §2 |
 | **A7** | Avancer la sauvegarde complète après la phase 3 ? | Oui |
 | **A8** | Compter les hors-séries dans les manquants ? | Non, compteur séparé |
+| **A9** | Quelles informations saisir pour un livre ? (23 décembre 2026, après essai de la 0.2.0) | Titre, auteur, éditeur, année, ISBN, résumé, et une photo de couverture facultative. Rien d'autre |
+| **A10** | Quelles informations pour une série ? (23 décembre 2026) | Son nom et le numéro de tome, saisis dans la fiche du livre. Les tomes manquants sont déduits des numéros possédés |
+| **A11** | Avancer la recherche en ligne par ISBN ? (23 décembre 2026) | Oui, dès la phase 2 : BnF puis Open Library, couverture comprise |
+| **A12** | Nom de l'application (23 décembre 2026) | Bulleo. L'identifiant Android ne change pas, pour garder les données |
+| **A13** | Ajouter des filtres à la collection ? (23 décembre 2026) | Non en phase 2 : la recherche et les tris suffisent. À revoir avec les prêts et les lectures |
+| **A14** | Lire l'ISBN sur une photo dès la phase 2 ? (23 décembre 2026) | Oui, par reconnaissance de texte sur le téléphone. La photo est effacée après la lecture |
+| **A15** | Chercher ailleurs quand la BnF et Open Library ne suffisent pas ? (23 décembre 2026) | Oui : Google Livres pour les fiches, adresse d'image d'Amazon en dernier recours pour les couvertures. Seul l'ISBN est envoyé |
+| **A16** | Compléter les couvertures en une fois ? (23 décembre 2026) | Oui : bouton dans les Paramètres, compte rendu livre par livre. Les livres sans ISBN sont signalés, pas cherchés |
+| **A17** | Illustrer les séries et montrer la part possédée ? (23 décembre 2026) | Oui : bouton « Mettre à jour les séries » dans les Paramètres. Vignette modifiable à la main, nombre d'albums trouvé en ligne, barre de progression dans la liste |
+| **A18** | Noter les livres dès la phase 2 ? (23 décembre 2026) | Oui : 0 à 5 étoiles entières sur la fiche, indépendantes des lectures. Remplace les demi-étoiles du cahier des charges et la note par lecture |
+| **A19** | Réglages de la collection et des séries (23 décembre 2026) | Grille de 2 à 5 colonnes, tri par série avec les livres sans série à la fin, nombre d'albums corrigeable, lien vers Wikipédia |
+| **A20** | Refonte graphique aux couleurs du logo (issue nº 2, 23 décembre 2026) | À l'essai en 0.10.0, sur la branche `refonte-graphique`. L'ancienne apparence reste intacte sur `phase-2-catalogue` et au tag `v0.9.0`. Aucun changement des données ni des fonctions |
 
-Choix faits sans attendre, à contester si besoin : la note affichée est celle de la dernière
-lecture notée ; une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un
+Choix faits sans attendre, à contester si besoin : une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un
 tome « publié » ; « abandonné » signifie que la publication est arrêtée.
+
+**Portée de A9.** Cette décision remplace les champs détaillés de `specification.md` (type, genre,
+rôles des auteurs, éditions multiples, format, prix, état, emplacement…). La base garde sa structure :
+un livre y est une édition, son œuvre et un exemplaire, car les prêts et les séries s'y rattachent.
+Les colonnes devenues inutiles restent vides ; aucune migration n'est nécessaire.
 
 ## 3. Installation et coûts
 

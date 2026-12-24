@@ -49,6 +49,10 @@ export function createThumbnailCache(): ThumbnailCache {
       const file = fileFor(imageId);
       return file.exists ? file.uri : null;
     },
+    delete(imageId) {
+      const file = fileFor(imageId);
+      if (file.exists) file.delete();
+    },
     async save(imageId, sourceUri) {
       // Recréé à chaque fois : le système peut vider le cache à tout moment.
       directory.create({ intermediates: true, idempotent: true });

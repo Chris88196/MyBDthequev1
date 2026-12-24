@@ -1,4 +1,4 @@
-# Ma Bibliothèque
+# Bulleo
 
 Application mobile personnelle de gestion de livres et de bandes dessinées : locale, sans
 compte ni serveur. Android d'abord ; le code reste compatible iOS, non testé à ce jour.
@@ -27,18 +27,18 @@ Il faut Java 17 ou plus et le SDK Android, par défaut dans `~/android-sdk` (sin
 `build-tools;36.0.0`, `build-tools;37.0.0`, `ndk;27.1.12297006`, `cmake;3.22.1`.
 
 ```bash
-npm run apk      # crée dist/ma-bibliotheque-<version>.apk (arm64)
+npm run apk      # crée dist/bulleo-<version>.apk (arm64)
 ```
 
 Vérifier ensuite qu'il démarre sur l'appareil ou l'émulateur connecté :
 
 ```bash
-scripts/smoke-android.sh dist/ma-bibliotheque-<version>.apk
+scripts/smoke-android.sh dist/bulleo-<version>.apk
 ```
 
 Cette étape est obligatoire avant toute remise : les tests Jest ne voient ni les modules natifs
 manquants, ni les effets de l'optimiseur R8.
 
-L'APK est signé avec la clé de débogage publique du modèle Expo. Elle convient aux essais ;
-une clé privée est à créer **avant** de saisir la vraie collection, car changer de clé oblige
-à désinstaller l'application, donc à perdre ses données.
+L'APK est signé avec une clé privée, gardée hors du dépôt (`BIBLIO_KEYS`). Ni cette clé ni
+l'identifiant `fr.mabibliotheque.app` ne doivent changer, même si l'application s'appelle
+désormais Bulleo : Android y verrait une autre application, sans les livres déjà saisis.

@@ -4,7 +4,11 @@ import type { Tx } from '../transaction';
 export interface AppSettings {
   libraryId: string;
   theme: 'system' | 'light' | 'dark';
+  collectionLayout: 'grid' | 'list';
+  gridColumns: 2 | 3 | 4 | 5;
 }
+
+export const DEFAULT_GRID_COLUMNS: AppSettings['gridColumns'] = 3;
 
 export interface SettingsRepository {
   get<K extends keyof AppSettings>(key: K): Promise<AppSettings[K] | null>;

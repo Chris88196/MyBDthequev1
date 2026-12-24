@@ -102,3 +102,146 @@ l'émulateur non représentatives : OCR 16 à 18 s, ZIP 9 Mo/s.
 Sur l'Oppo Reno (Android 13), APK 0.1.0 : l'utilisateur déclare que tous les essais ont fonctionné.
 Durées de lecture de texte, débits ZIP, textes reconnus et modèle exact non communiqués : à relever
 avant la phase 3 bis (ZIP) et la phase 5 (OCR).
+
+## 7. Liste de contrôle sur appareil, étapes 2.1 et 2.2
+
+| Id | Action | Attendu |
+|---|---|---|
+| P2-1 | Ajouter une BD : titre, auteurs, éditeur, date, couverture | La fiche s'ouvre, complète |
+| P2-2 | Enregistrer sans titre, ou avec un ISBN faux | Message sous le champ, rien n'est enregistré |
+| P2-3 | Commencer une saisie puis revenir en arrière | Confirmation avant l'abandon |
+| P2-4 | Corriger le titre de l'œuvre et l'accent d'un auteur | Fiche et collection à jour |
+| P2-5 | Ajouter un second exemplaire, puis une autre édition | Comptes exacts sur la fiche |
+| P2-6 | Ressaisir un ISBN déjà connu | Proposition d'ouvrir la fiche existante |
+| P2-7 | Passer en liste, fermer complètement, rouvrir | Données et affichage en liste conservés |
+| P2-8 | Supprimer un exemplaire, puis une édition | Conséquences annoncées, puis retour à la collection |
+
+Résultats sur émulateur Android 15 (x86_64), version 0.2.0 : P2-1 à P2-8 conformes, avec une
+couverture importée et des textes saisis sans accents ; la correction d'un accent est couverte par
+les tests automatisés. **L'Oppo reste à tester**, dont la prise de photo.
+
+Ces fiches détaillées ont été retirées après l'essai de la 0.2.0 (décision A9 de `ROADMAP.md`).
+
+## 8. Liste de contrôle sur appareil, version 0.3.0
+
+| Id | Action | Attendu |
+|---|---|---|
+| R-1 | Ajouter un livre avec tous ses champs et une photo | Fiche complète |
+| R-2 | Enregistrer sans titre | Message près du bouton, rien n'est enregistré |
+| R-3 | Modifier le livre | Fiche et collection à jour |
+| R-4 | Chercher un titre sans ses accents, puis un auteur, un éditeur, un ISBN | Résultats pendant la frappe |
+| R-5 | Chercher un mot absent, puis effacer | Message clair, puis collection entière |
+| R-6 | Trier par auteur, année, ajout récent | Ordre correct |
+| R-7 | Installer par-dessus la 0.2.0 | Livres déjà saisis conservés |
+| R-8 | Supprimer un livre | Confirmation, puis retour à la collection |
+
+Résultats sur émulateur Android 15 (x86_64) : R-1 à R-5, R-7 et R-8 conformes, avec une couverture
+importée ; R-6 vérifié à l'écran pour l'ajout récent, par les tests automatisés pour les autres tris.
+**L'Oppo reste à tester.**
+
+## 9. Liste de contrôle sur appareil, version 0.4.0 (Bulleo)
+
+| Id | Action | Attendu |
+|---|---|---|
+| S-1 | Installer par-dessus la version précédente | Nom « Bulleo », livres déjà saisis conservés |
+| S-2 | Onglet Ajouter : chercher 9782800151557 | Fiche remplie, série « Pierre Tombal », tome 28, couverture |
+| S-3 | Chercher un ISBN introuvable | Message clair, saisie à la main possible |
+| S-4 | Chercher en mode avion | Message sur la connexion, saisie gardée |
+| S-5 | Modifier un livre déjà saisi : « Remplir avec internet » | Seuls les champs vides sont remplis |
+| S-6 | Onglet Séries | Séries, nombre de livres, tomes manquants ; un appui ouvre la liste des livres |
+| S-7 | Changer la série ou le tome d'un livre | Onglet Séries à jour |
+
+Résultats sur émulateur Android 15 (x86_64) : S-1 à S-6 conformes. S-1 a utilisé le code JavaScript de
+la 0.3.0 dans un APK x86_64. S-7 est couvert par les tests automatisés, et à l'écran pour l'ajout d'une
+série à un livre existant. **L'Oppo reste à tester.**
+
+## 10. Liste de contrôle sur appareil, version 0.5.0 (fin de la phase 2)
+
+| Id | Action | Attendu |
+|---|---|---|
+| T-1 | Installer par-dessus la version précédente | Livres déjà saisis conservés |
+| T-2 | Ajouter → Photographier l'ISBN, au dos d'un livre | ISBN lu, fiche remplie |
+| T-3 | Ouvrir la galerie du téléphone | La photo de l'ISBN n'y est pas |
+| T-4 | Photographier une page sans ISBN | Message clair, saisie possible |
+| T-5 | Annuler la prise de vue | Retour à l'onglet Ajouter, sans message |
+| T-6 | Photographier un ISBN en mode avion | ISBN lu, puis message sur la connexion |
+| T-7 | Modifier un livre avec couverture : « Remplir avec internet », puis enregistrer | Textes et couverture trouvés remplacent les anciens ; le reste est gardé |
+| T-8 | Paramètres → Diagnostic → Mesurer la vitesse | « Objectif de 200 ms respecté » |
+
+Résultats sur émulateur Android 15 (x86_64) : T-1 (depuis la 0.4.0), T-2, T-3, T-5, T-7 et T-8 conformes.
+L'ISBN a été lu sur un dos de livre fabriqué pour l'essai, placé devant la caméra virtuelle ; après la
+lecture, la photo n'était ni dans le cache ni dans la galerie. T-4 est couvert par les tests automatisés,
+T-6 n'a pas été essayé. Vitesse (T-8) : recherche 60 ms, tris 75 ms, 1 200 livres affichés 146 ms, séries
+197 ms. **L'Oppo reste à tester** : la phase 2 sera close après cet essai.
+
+Résultats sur l'Oppo Reno : ISBN lu sur certains livres seulement (T-2) ; photo absente de la galerie
+(T-3) ; remplacement conforme (T-7). Vitesse : recherche 151 ms, tris 138 ms, 1 200 livres affichés
+316 ms, séries 229 ms. Les deux derniers dépassent 200 ms : corrigé dans la 0.6.0.
+
+## 11. Liste de contrôle sur appareil, version 0.6.0
+
+| Id | Action | Attendu |
+|---|---|---|
+| U-1 | Installer par-dessus la version précédente | Livres déjà saisis conservés |
+| U-2 | Photographier les ISBN qui n'étaient pas lus | ISBN lu, avec ou sans code-barres |
+| U-3 | Chercher un livre auparavant introuvable | Fiche trouvée, ou message clair |
+| U-4 | Chercher un livre auparavant sans couverture | Couverture trouvée, sauf ISBN en 979 sans image |
+| U-5 | Fiche d'un livre : toucher la couverture, puis toucher de nouveau | Plein écran, puis retour à la fiche |
+| U-6 | Couverture en plein écran : bouton retour | Retour à la fiche, pas à la collection |
+| U-7 | Diagnostic → Mesurer la vitesse | « Objectif de 200 ms respecté » |
+
+Résultats sur émulateur Android 15 (x86_64) : U-1 (depuis la 0.5.0) et U-4 à U-7 conformes. U-2 : ancien ISBN
+sans le mot « ISBN », non lu par la 0.5.0, et code-barres sans chiffres lisibles, tous deux lus. U-3 est
+couvert par les tests automatisés. Vitesse, au pire de deux mesures : recherche 57 ms, tris 55 ms, séries
+188 ms. La ligne « 1 200 livres » mesure désormais la lecture de la page suivante (38 ms), seule à être faite
+pendant le défilement. **L'Oppo reste à tester.**
+
+## 12. Liste de contrôle sur appareil, version 0.7.0
+
+| Id | Action | Attendu |
+|---|---|---|
+| V-1 | Installer par-dessus la version précédente, puis Paramètres | Version 0.7.0, livres conservés |
+| V-2 | Taper l'ISBN 2800100303 | « 60 gags de Boule et Bill », avec couverture |
+| V-3 | Enregistrer, puis « Ajouter un autre livre » | Onglet Ajouter, sans repasser par la collection |
+| V-4 | Toucher la couverture, dans la fiche puis dans le formulaire | Plein écran ; appui ou bouton retour : écran précédent |
+| V-5 | Paramètres → Chercher les couvertures manquantes | Résultat affiché pour chaque livre, couvertures ajoutées |
+| V-6 | Photographier l'ISBN des albums de 1981, 1986 et 1987 | ISBN lu, ou numéro proposé à corriger |
+
+Résultats sur émulateur Android 15 (x86_64) : V-2 à V-5 conformes ; V-5 essayé avec un livre connu, un ISBN
+sans couverture et un livre sans ISBN. V-1 : l'installation par-dessus la 0.6.0 n'a pas été essayée ; la base
+n'a pas changé. V-6 : ISBN lu sur 10 photos fabriquées sur 14, échec sur les 4 floues ou très pâles.
+**L'Oppo reste à tester.**
+
+## 13. Liste de contrôle sur appareil, version 0.8.0
+
+| Id | Action | Attendu |
+|---|---|---|
+| S-1 | Installer par-dessus la 0.7.0 | Version 0.8.0, livres et couvertures conservés |
+| S-2 | Paramètres → Mettre à jour les séries | Compte rendu par série : nombre d'albums et vignette |
+| S-3 | Onglet Séries | Vignette, barre et pourcentage d'albums possédés |
+| S-4 | Ouvrir une série → Changer la vignette | Nouvelle image, dans la série et dans la liste |
+| S-5 | Relancer la mise à jour | La vignette choisie en S-4 est gardée |
+| S-6 | Enregistrer un nouveau livre | « Ajouter un autre livre » en bas de la fiche |
+
+Résultats sur émulateur Android 15 (x86_64) : S-1 à S-6 conformes, avec trois livres saisis dans la 0.7.0 puis
+Blacksad (7 albums) et One Piece (115 albums). La recherche seule a aussi été essayée sur une douzaine d'autres séries : pour
+Gaston, dont la fiche Wikipédia détaille quatre éditions, l'application retient 19 albums au lieu de 24 environ.
+Ensuite, seul l'arrondi du pourcentage a changé (1 % au moins dès qu'un album est possédé) : couvert par les tests
+automatisés, non revu sur émulateur. **L'Oppo reste à tester.**
+
+## 14. Liste de contrôle sur appareil, version 0.9.0
+
+| Id | Action | Attendu |
+|---|---|---|
+| N-1 | Installer par-dessus la 0.8.0 | Version 0.9.0, livres, vignettes et nombres d'albums conservés |
+| N-2 | Série → Corriger le nombre d'albums, puis mise à jour des séries | Le nombre corrigé est gardé |
+| N-3 | Série → Voir la page Wikipédia | L'article de la série s'ouvre dans le navigateur |
+| N-4 | Paramètres → 2, 3, 4 puis 5 colonnes | La grille de la collection change au retour |
+| N-5 | Collection → tri Série | Séries par ordre alphabétique, tomes dans l'ordre, livres sans série à la fin |
+| N-6 | Fiche d'un livre → étoiles | Note gardée ; même étoile touchée deux fois : zéro ; Effacer la note |
+
+Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.8.0 contenant quatre livres et trois séries : N-1, N-2 et
+N-4 à N-6 conformes. N-3 : le bouton ouvre bien Chrome, arrêté sur son écran de premier démarrage ; l'adresse a été
+vérifiée à part. Tri par série sur 10 000 livres : 60 ms au pire sur le serveur, non mesuré sur téléphone.
+Constaté, non corrigé : Open Library peut donner une collection d'éditeur comme série (« Le livre de poche -- 2033 »).
+**L'Oppo reste à tester.**

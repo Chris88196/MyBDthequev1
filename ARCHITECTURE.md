@@ -44,8 +44,9 @@ Minimum : Android 7, iOS 16.4, Xcode 26.4.
 | `expo-background-task`, `expo-task-manager` | Actualisation en arrière-plan | 4 |
 | `expo-notifications` | Notifications **locales** seulement. Embarque la bibliothèque Firebase Messaging sur Android ; aucun jeton push n'est demandé | 4 |
 | `expo-secure-store` | Clé API éventuelle, hors base et hors sauvegarde | 4 |
-| `fast-xml-parser` | Réponses XML de la BnF | 4 |
+| `fast-xml-parser` | Réponses XML de la BnF | 2 |
 | `fflate` | ZIP en flux, JavaScript pur | 1 (prototype), 3 bis |
+| `@expo-google-fonts/manrope` | Police de l'identité visuelle, intégrée à l'APK par `expo-font` | 2 |
 | `expo-sharing` | Remise du fichier exporté à l'utilisateur | 3 bis |
 
 Développement : `jest` 30, `jest-expo` 58, `test-renderer` 1, `typescript` 6.0,
@@ -260,6 +261,14 @@ Chaîne : capture → recadrage → JPEG 1 200 px + vignette 300 px → OCR → 
 tome, éditeurs connus ; le plus grand texte est candidat titre) → recherche → choix → fiche
 modifiable. Chaque étape peut échouer sans bloquer la saisie manuelle ni perdre la photo.
 
+**Lecture de l'ISBN (A14, en service)** : `src/services/ocr/isbnPhoto.ts` photographie, lit le
+code-barres, à défaut le texte, puis efface la photo, même après un échec. Elle ne passe ni par la galerie ni par la bibliothèque. Si
+Android ferme l'application pendant la prise de vue, le cache est vidé au démarrage suivant.
+`src/services/isbn/findIsbn.ts` ne retient qu'un numéro dont la clé de contrôle est juste.
+Un numéro qui suit le mot ISBN mais dont la clé est fausse est proposé à la correction. Essai sur émulateur
+avec 14 photos fabriquées : ML Kit lit un texte de 11 pixels de haut, tourné ou penché, mais pas un texte flou
+ou très pâle. Agrandir, réduire, tourner ou contraster la photo n'en a sauvé aucune : inutile de le refaire.
+
 ## 7. Sources bibliographiques
 
 Essais réels du 22 décembre 2026, peu nombreux : ils indiquent une tendance, pas un taux de
@@ -267,16 +276,49 @@ couverture.
 
 | Source | Constat | Rôle proposé |
 |---|---|---|
-| **BnF, API SRU** | Sans clé. Notice « Blacksad » avec ISBN, série, tome et rôles des auteurs. `bib.fuzzyISBN` trouve ISBN-10, ISBN-13 et EAN, alors que `bib.isbn` avec l'ISBN-13 échoue sur une notice de 2006. Pas de couverture. Catalogue en transition (Noemi) en 2026 | Principale pour l'ISBN |
+| **BnF, API SRU** | Sans clé. Notice « Blacksad » avec ISBN, série, tome et rôles des auteurs. `bib.fuzzyISBN` trouve ISBN-10, ISBN-13 et EAN, alors que `bib.isbn` avec l'ISBN-13 échoue sur une notice de 2006. Couvertures pour une partie des notices (`/couverture`). Catalogue en transition (Noemi) en 2026 | Principale pour l'ISBN |
 | **Wikidata** | Sans clé. Blacksad : 7 tomes numérotés ; Thorgal : 42 éléments. Une série testée (Lanfeust de Troy) sans résultat, homonymes fréquents | Liste des tomes, validation obligatoire |
 | **Open Library** | Sans clé, 1 requête/s. Rien trouvé pour l'ISBN français testé. Déconseillée par l'éditeur comme socle de service tiers | Complément, couvertures |
-| **Google Books** | Appel sans clé refusé : quota journalier à 0 (erreur 429) | Facultative, désactivée, clé fournie par l'utilisateur |
+| **Google Books** | API actuelle : appel sans clé refusé (erreur 429). Ancien flux public `books/feeds/volumes` : répond sans clé | Secours pour l'ISBN |
+| **Amazon, images** | Adresse par ISBN-10, non documentée | Dernier recours pour la couverture |
 | **Bedetheque / BDGest** | Aucune API publique trouvée | Exclue : pas de scraping sans accord écrit |
 
 Conséquence : le suivi trouvera surtout des tomes **déjà parus**, parfois avec retard. Les
 annonces reposeront en grande partie sur la saisie manuelle.
 
 Règles : délai d'attente, une requête à la fois par source, cache, arrêt sur 429.
+Dans la recherche par ISBN (`src/services/lookup`), la BnF est prioritaire ; Google Livres prend le
+relais si elle ne connaît pas le livre ou ne répond pas ; Open Library complète. La couverture vient de
+la première source qui en a une : BnF, Open Library, puis Amazon. Ce qui est trouvé remplace la saisie,
+couverture comprise ; ce qui ne l'est pas la laisse intacte.
+
+Essai du 23 décembre 2026 sur 30 ISBN français tirés du catalogue BnF : fiche dans l'ancien flux public
+de Google pour 26 (3 des 4 autres : refus passager 403), dans Open Library pour 7. Couverture chez Amazon
+pour les 28 ISBN en 978, dans Open Library pour 4, à la BnF pour 4 des 15 qu'elle a eu le temps de traiter
+avant de cesser de répondre. Ni l'ancien flux de Google ni l'adresse d'image d'Amazon ne sont garantis :
+s'ils disparaissent, la recherche continue sans eux. Les livres en 979 n'ont pas d'image chez Amazon.
+
+Google est interrogé à une seconde adresse si la première refuse (0.7.0).
+
+**Couvertures manquantes** : lancée depuis les Paramètres, la recherche (`coverSearch.ts`) traite les livres
+un par un et rend compte de chacun. Elle ne remplace jamais une couverture existante et s'arrête quand on
+quitte l'écran.
+
+**Mise à jour des séries** (0.8.0, `seriesLookup.ts`) : lancée depuis les Paramètres, série par série.
+- *Nombre d'albums* : fiche de l'article de Wikipédia en français qui porte exactement le nom de la série, à
+  l'article près (« Une aventure d'Astérix » = « Astérix »). À défaut, plus grand tome connu de la BnF, qui peut
+  être en retard : ce nombre ne fait jamais baisser celui déjà enregistré.
+- *Vignette* : couverture du premier tome qui en a une (BnF, Open Library, Amazon), puis photo de Wikipédia. Sans
+  vignette, l'application montre la couverture du premier livre possédé. Une vignette existante est toujours gardée.
+- *Limites mesurées le 23 décembre 2026* : Wikipédia refuse les demandes trop rapprochées (erreur 429) ; la BnF met
+  de 3 à plus de 30 secondes pour 100 notices. Elle n'est donc interrogée que s'il manque quelque chose. Relancer
+  la mise à jour complète ce qui a manqué.
+
+Depuis la 0.9.0, un nombre d'albums corrigé à la main n'est plus jamais remplacé, et l'adresse de l'article de
+Wikipédia est gardée, même quand son nombre d'albums n'est pas clair.
+
+Une image reçue n'est gardée que si c'est un JPEG, un PNG ou un WebP : la BnF envoie parfois un TIFF.
+
 Seuls un ISBN, un titre, un auteur, un éditeur ou un identifiant de série sont envoyés.
 L'en-tête `User-Agent` nomme l'application sans coordonnées personnelles.
 
@@ -326,7 +368,7 @@ l'accueil est l'en-tête repliable de l'onglet Collection.
 
 ```text
 +--------------------------+   +--------------------------+
-| Ma Bibliothèque          |   | Séries      [Suivies v]  |
+| Bulleo                   |   | Séries      [Suivies v]  |
 | 412 œuvres  430 éd.      |   | Blacksad         6/7     |
 | 12 manquants  3 prêts    |   | [=========== ] 1 manque  |
 | Nouveautés >             |   | Thorgal          40/42   |

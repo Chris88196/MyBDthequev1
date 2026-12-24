@@ -2,6 +2,8 @@ import { migration0001 } from './0001_catalogue';
 import { migration0002 } from './0002_search';
 import { migration0003 } from './0003_personal';
 import { migration0004 } from './0004_tracking';
+import { migration0005 } from './0005_series_image';
+import { migration0006 } from './0006_rating_series';
 import type { Migration } from './types';
 
 export type { Migration };
@@ -10,4 +12,6 @@ export const migrations: readonly Migration[] = [
   migration0002,
   migration0003,
   migration0004,
+  migration0005,
+  migration0006,
 ];
