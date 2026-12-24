@@ -1,16 +1,23 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import NewBookScreen from '@/app/books/new';
 
 const mockCatalog = {
   create: jest.fn(async (_book: unknown, _cover: unknown) => 'nouvel-id'),
-  findByIsbn: jest.fn(async () => []),
+  findByIsbn: jest.fn(async (): Promise<object[]> => []),
   suggest: jest.fn(async () => ['Juanjo Guarnido']),
 };
 const mockReplace = jest.fn();
 const mockLookup = jest.fn();
 let mockParams: { isbn?: string } = {};
-jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => ({ catalog: mockCatalog, lookup: { findByIsbn: mockLookup }, images: {} }) }));
+// Objet unique, comme dans l'application : useQuery relit ses données quand ces fonctions changent.
+const mockContainer = {
+  catalog: mockCatalog, lookup: { findByIsbn: mockLookup }, images: {},
+  collections: { list: async () => [{ id: 'c', name: 'Mes BD', books: 0 }] }, changes: { subscribe: () => () => undefined },
+};
+jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => mockContainer }));
+jest.mock('@/features/collections/CurrentCollection', () => ({ useCollectionId: () => 'c' }));
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useRouter: () => ({ replace: mockReplace }),
@@ -42,7 +49,7 @@ it('complète le dernier auteur, enregistre puis ouvre la fiche', async () => {
   await save();
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/books/[id]', params: { id: 'nouvel-id', added: 'oui' } }));
   expect(mockCatalog.create).toHaveBeenCalledWith(
-    { title: 'Âme rouge', series: null, volume: null, authors: ['Canales', 'Juanjo Guarnido'], publisher: null, year: 2005, isbn: null, summary: null },
+    { collectionId: 'c', title: 'Âme rouge', series: null, volume: null, authors: ['Canales', 'Juanjo Guarnido'], publisher: null, year: 2005, isbn: null, summary: null },
     null,
   );
 });
@@ -69,7 +76,7 @@ it('cherche l’ISBN reçu une seule fois, remplit la fiche et l’enregistre av
   expect(screen.getByLabelText('Série (facultatif)').props.value).toBe('Blacksad');
   expect(screen.getByLabelText('Agrandir la couverture')).toBeOnTheScreen();
   await save();
-  await waitFor(() => expect(mockCatalog.create).toHaveBeenCalledWith({ ...found.book, isbn: '9782205059250' }, 'file:///couverture.jpg'));
+  await waitFor(() => expect(mockCatalog.create).toHaveBeenCalledWith({ ...found.book, collectionId: 'c', isbn: '9782205059250' }, 'file:///couverture.jpg'));
   expect(mockLookup).toHaveBeenCalledTimes(1);
 });
 
@@ -85,7 +92,7 @@ it('explique une recherche sans résultat ou en échec, puis remplace la saisie 
   await fireEvent.changeText(screen.getByLabelText('Résumé'), 'Mon résumé');
   mockLookup.mockResolvedValueOnce(null);
   await search();
-  expect(await screen.findByText(/Aucun livre trouvé/)).toBeOnTheScreen();
+  expect(await screen.findByText(/Aucune œuvre trouvée/)).toBeOnTheScreen();
   mockLookup.mockRejectedValueOnce(new Error('Recherche impossible'));
   await search();
   expect(await screen.findByText('Recherche impossible')).toBeOnTheScreen();
@@ -95,4 +102,20 @@ it('explique une recherche sans résultat ou en échec, puis remplace la saisie 
   const value = (label: string) => screen.getByLabelText(label).props.value;
   expect([value('Titre'), value('Série (facultatif)'), value('Tome'), value('Éditeur')]).toEqual(['Âme rouge', 'Blacksad', '3', 'Dargaud']);
   expect(value('Résumé')).toBe('Mon résumé'); // absent d'internet : la saisie reste
+});
+
+it('dit dans quelle collection se trouve un ISBN déjà connu, et permet de l’ajouter quand même', async () => {
+  const elsewhere = { id: 'x', title: 'Âme rouge', collectionId: 'j', collection: 'Collection de Jean' };
+  const here = { ...elsewhere, id: 'y', collectionId: 'c', collection: 'Mes BD' };
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => void buttons?.[1]?.onPress?.());
+  mockCatalog.findByIsbn.mockResolvedValueOnce([elsewhere]).mockResolvedValueOnce([elsewhere, here]);
+  await render(<NewBookScreen />);
+  await fireEvent.changeText(screen.getByLabelText('Titre'), 'Âme rouge');
+  await fireEvent.changeText(screen.getByLabelText('ISBN'), '9782205059250');
+  for (const [i, name] of ['Collection de Jean', 'Mes BD'].entries()) {
+    await save();
+    await waitFor(() => expect(mockCatalog.create).toHaveBeenCalledTimes(i + 1));
+    expect(alert.mock.lastCall![1]).toContain(`dans la collection « ${name} »`);
+  }
+  alert.mockRestore();
 });

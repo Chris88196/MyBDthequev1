@@ -46,7 +46,9 @@ Tous validés. Contexte de A1 : téléphone Android Oppo Reno disponible, pas de
 | **A17** | Illustrer les séries et montrer la part possédée ? (23 décembre 2026) | Oui : bouton « Mettre à jour les séries » dans les Paramètres. Vignette modifiable à la main, nombre d'albums trouvé en ligne, barre de progression dans la liste |
 | **A18** | Noter les livres dès la phase 2 ? (23 décembre 2026) | Oui : 0 à 5 étoiles entières sur la fiche, indépendantes des lectures. Remplace les demi-étoiles du cahier des charges et la note par lecture |
 | **A19** | Réglages de la collection et des séries (23 décembre 2026) | Grille de 2 à 5 colonnes, tri par série avec les livres sans série à la fin, nombre d'albums corrigeable, lien vers Wikipédia |
-| **A20** | Refonte graphique aux couleurs du logo (issue nº 2, 23 décembre 2026) | À l'essai en 0.10.0, sur la branche `refonte-graphique`. L'ancienne apparence reste intacte sur `phase-2-catalogue` et au tag `v0.9.0`. Aucun changement des données ni des fonctions |
+| **A20** | Refonte graphique aux couleurs du logo (issue nº 2, 23 décembre 2026) | Validée et intégrée à `main` le 24 décembre 2026 (0.10.0). Aucun changement des données ni des fonctions |
+| **A21** | Plusieurs collections ? (24 décembre 2026) | Oui, en 0.11.0. Une œuvre appartient à une collection et une seule ; dans deux collections, elle a deux enregistrements. Accueil à chaque lancement avec le logo et la liste des collections. Seule une collection vide se supprime, et il en reste toujours une. Vignette, nombre d'albums et article d'une série sont communs ; tomes possédés et manquants sont propres à chaque collection. Souhaits et Paramètres communs |
+| **A22** | Vocabulaire (24 décembre 2026) | « Œuvre » partout à l'écran ; « livre » ne désigne plus que l'objet en papier (dos du livre) |
 
 Choix faits sans attendre, à contester si besoin : une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un
 tome « publié » ; « abandonné » signifie que la publication est arrêtée.

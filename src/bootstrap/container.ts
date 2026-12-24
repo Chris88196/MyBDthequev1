@@ -5,10 +5,12 @@ import { initializeDatabase } from '@/database/client';
 import { openExpoDriver } from '@/database/expoDriver';
 import { checkIntegrity, getSchemaVersion } from '@/database/migrator';
 import { createCatalogRepository } from '@/database/repositories/catalogRepository';
+import { createCollectionRepository } from '@/database/repositories/collectionRepository';
 import { createImageRepository } from '@/database/repositories/imageRepository';
 import { createSettingsRepository, type AppSettings } from '@/database/repositories/settingsRepository';
 import { createTransactionRunner } from '@/database/transaction';
 import { createCatalogService } from '@/features/catalog/services/catalogService';
+import { createCollectionService } from '@/features/collections/collectionService';
 import { clearTemporaryPhotos } from '@/services/images/camera';
 import { createLibraryFiles, createThumbnailCache, expoImageProcessor } from '@/services/images/expoImages';
 import { createImageStorage } from '@/services/images/imageStorage';
@@ -57,9 +59,16 @@ export async function createContainer() {
     onChange: changes.emit,
   });
 
+  const collections = createCollectionService({
+    repository: createCollectionRepository(driver, randomUUID, now),
+    transactions,
+    onChange: changes.emit,
+  });
+
   return {
     changes,
     catalog,
+    collections,
     lookup: createBookLookup({ getText, download: downloadToCache }),
     seriesLookup: createSeriesLookup({ getText, download: downloadToCache }),
     images,

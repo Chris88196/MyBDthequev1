@@ -6,6 +6,9 @@ export const brand = {
   /** Réservé aux éléments importants : bouton principal, progression, filets. */
   gradient: 'linear-gradient(120deg, #7138F5 0%, #A33DF0 48%, #FF8A32 100%)',
   onBrand: '#FFFFFF',
+  /** Fond du logo complet, dans les deux thèmes. */
+  night: '#020111',
+  slogan: '#AC6BF5',
 };
 
 const dark = {

@@ -56,7 +56,7 @@ export function createBookLookup({ getText, download }: Dependencies) {
       }
       // « Introuvable » n'est vrai que si toutes les sources ont répondu.
       if (answers.some(({ failed }) => failed)) {
-        throw new Error('Livre non trouvé, mais un catalogue n’a pas répondu. Réessayez plus tard, ou remplissez la fiche à la main.');
+        throw new Error('Œuvre non trouvée, mais un catalogue n’a pas répondu. Réessayez plus tard, ou remplissez la fiche à la main.');
       }
       return null;
     }

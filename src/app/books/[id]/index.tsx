@@ -24,7 +24,7 @@ export default function BookScreen() {
     return (
       <Screen>
         {error ? <Body tone="danger">{error}</Body> : null}
-        {!loading && !error && !deleting ? <Body>Ce livre n’existe plus.</Body> : null}
+        {!loading && !error && !deleting ? <Body>Cette œuvre n’existe plus.</Body> : null}
       </Screen>
     );
   }
@@ -47,7 +47,7 @@ export default function BookScreen() {
     }
   };
   const confirmRemoval = () =>
-    Alert.alert('Supprimer ce livre ?', 'Cette action est définitive.', [
+    Alert.alert('Supprimer cette œuvre ?', 'Cette action est définitive.', [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Supprimer', style: 'destructive', onPress: remove },
     ]);
@@ -55,7 +55,7 @@ export default function BookScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: book.title }} />
-      {/* Le livre qui vient d'être enregistré arrive en douceur. */}
+      {/* L'œuvre qui vient d'être enregistrée arrive en douceur. */}
       <Animated.View entering={added ? FadeInDown.duration(250) : undefined} style={styles.header}>
         <Touchable
           accessibilityRole="imagebutton"
@@ -71,6 +71,7 @@ export default function BookScreen() {
           {book.authors.length ? <Body>{book.authors.join(', ')}</Body> : null}
           {book.publisher || book.year ? <Body>{[book.publisher, book.year].filter(Boolean).join(', ')}</Body> : null}
           {book.isbn ? <Body tone="muted">ISBN {book.isbn}</Body> : null}
+          <Body tone="muted">Collection : {book.collection}</Body>
         </View>
       </Animated.View>
       <RatingStars rating={book.rating} onRate={rate} />
@@ -81,7 +82,7 @@ export default function BookScreen() {
       ) : null}
       <Button label="Modifier" selected={!added} onPress={() => router.push({ pathname: '/books/[id]/edit', params: { id } })} />
       <Button label="Supprimer" tone="danger" selected={false} disabled={deleting} onPress={confirmRemoval} />
-      {added ? <Button label="Ajouter un autre livre" onPress={() => router.dismissTo('/add')} /> : null}
+      {added ? <Button label="Ajouter une autre œuvre" onPress={() => router.dismissTo('/add')} /> : null}
     </Screen>
   );
 }

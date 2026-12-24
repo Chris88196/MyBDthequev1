@@ -245,3 +245,22 @@ N-4 à N-6 conformes. N-3 : le bouton ouvre bien Chrome, arrêté sur son écran
 vérifiée à part. Tri par série sur 10 000 livres : 60 ms au pire sur le serveur, non mesuré sur téléphone.
 Constaté, non corrigé : Open Library peut donner une collection d'éditeur comme série (« Le livre de poche -- 2033 »).
 **L'Oppo reste à tester.**
+
+## 15. Liste de contrôle sur appareil, version 0.11.0
+
+| Id | Action | Attendu |
+|---|---|---|
+| K-1 | Installer par-dessus la 0.10.0 | Accueil avec le logo et « Mes BD », qui contient toutes les œuvres déjà saisies |
+| K-2 | + Nouvelle collection → « Collection de Jean » | Elle apparaît dans la liste, avec 0 œuvre |
+| K-3 | Ouvrir une collection | Son nom en haut des onglets Œuvres et Séries, qui n'affichent qu'elle |
+| K-4 | Modifier une œuvre → choisir l'autre collection | Elle change de collection, avec sa note et sa couverture |
+| K-5 | Toucher le nom de la collection | Retour à l'accueil |
+| K-6 | Appui long sur une collection | Renommer ; suppression possible seulement si elle est vide |
+| K-7 | Ajouter un ISBN déjà présent dans une autre collection | Le message nomme cette collection ; « Ajouter quand même » crée une seconde fiche |
+| K-8 | Fermer puis relancer l'application | Retour à l'accueil |
+
+Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.10.0 contenant une œuvre notée avec sa couverture : K-1 à K-8
+conformes, sauf le renommage (K-6), couvert par les tests automatisés seulement. Vitesse avec 10 000 œuvres, sur cet
+émulateur : recherche 173 ms au pire, tri par série 360 à 428 ms, séries 370 à 513 ms. L'objectif de 200 ms est dépassé
+sur ces deux lignes, mais la 0.10.0 donne 362 et 398 ms dans les mêmes conditions : à mesurer sur l'Oppo.
+**L'Oppo reste à tester.**

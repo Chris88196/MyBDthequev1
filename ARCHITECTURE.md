@@ -93,7 +93,8 @@ modules/
 src/
   app/                     routes uniquement
     _layout.tsx
-    (tabs)/                index (Collection), series, add, wishlist, settings
+    index.tsx              accueil : logo et collections
+    (tabs)/                works (Œuvres), series, add, wishlist, settings
     works/ editions/ series/ loans/ borrowers/ capture/ backup/
   bootstrap/               ouverture de la base, migrations, assemblage
   components/              composants partagés, thème
@@ -362,6 +363,11 @@ peuvent qu'être fusionnés.
 décompressée comptée pendant la lecture, validation Zod, SHA-256, `foreign_key_check`.
 
 ## 10. Écrans
+
+**Depuis la 0.11.0 (A21)** : l'accueil est une page à part, affichée à chaque lancement, où l'on choisit une collection.
+Les onglets Œuvres et Séries n'affichent qu'elle ; Souhaits et Paramètres sont communs. La collection ouverte est gardée
+en mémoire par `CurrentCollectionProvider`, jamais enregistrée. La proposition d'origine ci-dessous est conservée pour
+mémoire.
 
 Le §11.1 fixe cinq onglets et le §11.2 décrit un accueil qui n'a pas d'onglet. Proposition :
 l'accueil est l'en-tête repliable de l'onglet Collection.

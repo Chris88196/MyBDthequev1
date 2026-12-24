@@ -6,17 +6,19 @@ import SeriesUpdateScreen from '@/app/series-update';
 import SeriesBooksScreen from '@/app/series/[id]';
 
 const mockSeries = { id: 's', name: 'Blacksad', books: 2, volumes: [1, 3], total: 7 as number | null, totalIsManual: false, wikipediaUrl: null as string | null, picture: null, cover: null };
-const mockRouter = { push: jest.fn() };
+const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
 const mockContainer = {
   catalog: {
-    listSeries: async () => [mockSeries], getSeries: async () => mockSeries, seriesBooks: async () => [],
+    listSeries: jest.fn(async (_collectionId?: string) => [mockSeries]), getSeries: async () => mockSeries, seriesBooks: async () => [],
     replaceSeriesPicture: jest.fn(async () => undefined), setSeriesFacts: jest.fn(async () => undefined), setManualTotal: jest.fn(async () => undefined), addSeriesPicture: jest.fn(async () => undefined),
   },
   seriesLookup: async () => ({ total: 7, atLeast: false, wikipediaUrl: 'https://w', pictureUri: 'file:///v.jpg' }),
+  collections: { get: async () => ({ id: 'c', name: 'Mes BD', books: 2 }) },
   images: {},
   changes: { subscribe: () => () => undefined },
 };
 jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => mockContainer }));
+jest.mock('@/features/collections/CurrentCollection', () => ({ useCollectionId: () => 'c' }));
 jest.mock('expo-router', () => ({ Stack: { Screen: () => null }, useLocalSearchParams: () => ({ id: 's' }), useRouter: () => mockRouter }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/services/images/camera', () => ({ takePhoto: async () => null, pickImage: async () => 'file:///choix.jpg' }));
@@ -26,14 +28,17 @@ beforeEach(() => {
   mockSeries.wikipediaUrl = null;
 });
 
-it('affiche la part possédée, ou le nombre de livres si le total est inconnu', async () => {
+it('affiche la part possédée, ou le nombre d’œuvres si le total est inconnu', async () => {
   const { unmount } = await render(<SeriesListScreen />);
   await screen.findByText('2 albums sur 7 (28 %)');
   screen.getByText('Manque : 2, 4 à 7');
+  expect(mockContainer.catalog.listSeries).toHaveBeenCalledWith('c');
+  await fireEvent.press(await screen.findByText('Mes BD'));
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
   await unmount();
   mockSeries.total = null;
   await render(<SeriesListScreen />);
-  await screen.findByText('2 livres');
+  await screen.findByText('2 œuvres');
   screen.getByText('Manque : 2');
   expect(screen.queryByText(/sur/)).toBeNull();
 });

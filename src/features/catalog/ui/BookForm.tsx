@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { useContainer } from '@/bootstrap/AppProvider';
-import { Field, type FieldProps } from '@/components/form';
+import { ChoiceField, Field, type FieldProps } from '@/components/form';
 import { Body, Button } from '@/components/ui';
+import { useQuery } from '@/hooks/useQuery';
 import { parseIsbn } from '@/services/isbn/isbn';
 import type { BookInput, CoverChange, ImageRef } from '@/types/catalog';
 
@@ -24,7 +25,8 @@ interface Props {
 }
 
 export function BookForm({ defaults, cover, searchIsbn, onSubmit }: Props) {
-  const { catalog, lookup } = useContainer();
+  const { catalog, collections, lookup } = useContainer();
+  const { data: choices } = useQuery(collections.list);
   const [change, setChange] = useState<CoverChange>({ kind: 'keep' });
   const form = useForm<BookFormValues, unknown, BookInput>({ resolver: zodResolver(bookSchema), defaultValues: defaults });
 
@@ -39,8 +41,8 @@ export function BookForm({ defaults, cover, searchIsbn, onSubmit }: Props) {
     setSearching(true);
     try {
       const found = await lookup.findByIsbn(isbn);
-      if (!found) return setNotice({ text: 'Aucun livre trouvé pour cet ISBN. Remplissez la fiche à la main.', failed: true });
-      const values = bookToForm({ ...found.book, isbn });
+      if (!found) return setNotice({ text: 'Aucune œuvre trouvée pour cet ISBN. Remplissez la fiche à la main.', failed: true });
+      const values = bookToForm({ ...found.book, isbn, collectionId: form.getValues('collectionId') });
       for (const name of Object.keys(values) as (keyof BookFormValues)[]) {
         // Le tome suit sa série : l'ancien numéro n'a pas de sens dans une autre série.
         const replace = name === 'volume' ? values.series || values.volume : values[name];
@@ -87,6 +89,23 @@ export function BookForm({ defaults, cover, searchIsbn, onSubmit }: Props) {
       submitLabel="Enregistrer"
       extraDirty={change.kind !== 'keep'}
       onSubmit={(book, leave) => onSubmit(book, change, leave)}>
+      <Controller
+        control={form.control}
+        name="collectionId"
+        render={({ field: input }) =>
+          // Avec une seule collection, il n'y a rien à choisir.
+          choices && (choices.length > 1 || !input.value) ? (
+            <ChoiceField
+              label="Collection"
+              choices={choices.map(({ id, name }) => ({ value: id, label: name }))}
+              value={input.value}
+              onChange={input.onChange}
+            />
+          ) : (
+            <></>
+          )
+        }
+      />
       {field('isbn', { label: 'ISBN', autoCapitalize: 'characters' })}
       <Button label={searching ? 'Recherche en cours…' : 'Remplir avec internet'} selected={false} busy={searching} onPress={search} />
       {notice ? <Body tone={notice.failed ? 'danger' : 'muted'}>{notice.text}</Body> : null}

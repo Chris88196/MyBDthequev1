@@ -1,6 +1,6 @@
 import { parseIsbn, toIsbn10, toIsbn13 } from '@/services/isbn/isbn';
 
-import { bookSchema, bookToForm, emptyBook } from './schemas';
+import { bookSchema, bookToForm, emptyBook as blank } from './schemas';
 import { missingVolumes, seriesProgress } from './series';
 
 it('reconnaît les ISBN et contrôle leur clé', () => {
@@ -14,11 +14,14 @@ it('reconnaît les ISBN et contrôle leur clé', () => {
   expect(toIsbn10('9791032305690')).toBeNull();
 });
 
+const emptyBook = { ...blank, collectionId: 'c' };
+
 it('valide et convertit le formulaire', () => {
   expect(bookSchema.safeParse(emptyBook).success).toBe(false);
   expect(bookSchema.parse({ ...emptyBook, title: ' Astérix ' })).toEqual({
-    title: 'Astérix', series: null, volume: null, authors: [], publisher: null, year: null, isbn: null, summary: null,
+    collectionId: 'c', title: 'Astérix', series: null, volume: null, authors: [], publisher: null, year: null, isbn: null, summary: null,
   });
+  expect(bookSchema.safeParse({ ...blank, title: 'A' }).success).toBe(false); // collection obligatoire
   const parsed = bookSchema.parse({ ...emptyBook, title: 'A', series: 'Astérix', volume: '1', authors: 'Goscinny , Uderzo,', year: '1961' });
   expect(parsed).toMatchObject({ authors: ['Goscinny', 'Uderzo'], year: 1961 });
   expect(bookSchema.parse(bookToForm(parsed))).toEqual(parsed);

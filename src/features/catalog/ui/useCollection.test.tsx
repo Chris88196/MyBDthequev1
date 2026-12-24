@@ -10,7 +10,7 @@ const mockContainer = { catalog: { list: mockList, count: async () => mockRows.l
 jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => mockContainer }));
 
 it('ne lit que la page suivante, et relit tout ce qui est affiché après une modification', async () => {
-  const { result } = await renderHook(() => useCollection({ search: '', sort: 'TITLE' }));
+  const { result } = await renderHook(() => useCollection({ collectionId: 'c', search: '', sort: 'TITLE' }));
   await waitFor(() => expect(result.current.data?.items).toHaveLength(60));
   await act(async () => result.current.loadMore());
   await waitFor(() => expect(result.current.data?.items).toHaveLength(120));

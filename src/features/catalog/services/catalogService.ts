@@ -35,7 +35,8 @@ export function createCatalogService(deps: Dependencies) {
     count: repository.count,
     listSeries: repository.listSeries,
     seriesBooks: repository.seriesBooks,
-    getSeries: async (id: string) => (await repository.listSeries()).find((series) => series.id === id) ?? null,
+    getSeries: async (id: string, collectionId: string) =>
+      (await repository.listSeries(collectionId)).find((series) => series.id === id) ?? null,
     listWithoutCover: repository.listWithoutCover,
 
     create: (book: BookInput, coverUri: string | null): Promise<string> =>
@@ -66,7 +67,7 @@ export function createCatalogService(deps: Dependencies) {
     /** Ajoute une couverture trouvée en ligne, sans jamais remplacer celle choisie entre-temps. */
     addCover: (id: string, coverUri: string) =>
       write(coverUri, async (tx, coverId) => {
-        if (!(await repository.isWithoutCover(tx, id))) throw new Error('Ce livre a été modifié ou supprimé pendant la recherche.');
+        if (!(await repository.isWithoutCover(tx, id))) throw new Error('Cette œuvre a été modifiée ou supprimée pendant la recherche.');
         await repository.setCover(tx, id, coverId);
       }),
 
@@ -74,7 +75,7 @@ export function createCatalogService(deps: Dependencies) {
       const discarded: ImageRef[] = [];
       await write(null, async (tx) => {
         if (await repository.hasPersonalData(tx, id)) {
-          throw new Error('Des prêts, lectures ou souhaits sont liés à ce livre.');
+          throw new Error('Des prêts, lectures ou souhaits sont liés à cette œuvre.');
         }
         const cover = await imageRepository.coverOf(tx, id);
         await repository.delete(tx, id);

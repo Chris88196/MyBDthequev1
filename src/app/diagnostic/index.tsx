@@ -73,8 +73,8 @@ function SpeedCard() {
     }
   };
   return (
-    <Card title="Vitesse avec 10 000 livres">
-      <Body tone="muted">Utilise une base temporaire de livres inventés, puis l’efface. Vos livres ne sont pas touchés.</Body>
+    <Card title="Vitesse avec 10 000 œuvres">
+      <Body tone="muted">Utilise une base temporaire d’œuvres inventées, puis l’efface. Vos œuvres ne sont pas touchées.</Body>
       <Button label="Mesurer la vitesse" busy={progress !== null} onPress={run} />
       {progress ? <Body>{progress}</Body> : null}
       {result ? <Body tone={result.failed ? 'danger' : 'default'}>{result.text}</Body> : null}

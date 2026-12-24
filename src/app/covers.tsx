@@ -25,7 +25,7 @@ export default function CoversScreen() {
   return (
     <BatchScreen
       run={run}
-      emptyText="Tous vos livres ont une couverture."
+      emptyText="Toutes vos œuvres ont une couverture."
       summary={(reports) => {
         const found = reports.filter(({ outcome }) => outcome === 'found').length;
         return `${found} couverture${found > 1 ? 's' : ''} ajoutée${found > 1 ? 's' : ''}`;

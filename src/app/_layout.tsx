@@ -5,6 +5,7 @@ import { useColorScheme } from 'react-native';
 
 import { AppProvider } from '@/bootstrap/AppProvider';
 import { fonts, themes } from '@/components/theme';
+import { CurrentCollectionProvider } from '@/features/collections/CurrentCollection';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,17 +28,21 @@ export default function RootLayout() {
       }}>
       <StatusBar style="auto" />
       <AppProvider>
-        <Stack screenOptions={{ headerShadowVisible: false, headerTitleStyle: { fontFamily: fonts.bold, fontSize: 18 } }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Retour' }} />
-          <Stack.Screen name="books/new" options={{ title: 'Nouveau livre' }} />
-          <Stack.Screen name="books/[id]/index" options={{ title: '' }} />
-          <Stack.Screen name="books/[id]/edit" options={{ title: 'Modifier le livre' }} />
-          <Stack.Screen name="series/[id]" options={{ title: '' }} />
-          <Stack.Screen name="cover" options={{ headerShown: false, animation: 'fade' }} />
-          <Stack.Screen name="covers" options={{ title: 'Couvertures manquantes' }} />
-          <Stack.Screen name="series-update" options={{ title: 'Mise à jour des séries' }} />
-          <Stack.Screen name="diagnostic/index" options={{ title: 'Diagnostic' }} />
-        </Stack>
+        <CurrentCollectionProvider>
+          <Stack screenOptions={{ headerShadowVisible: false, headerTitleStyle: { fontFamily: fonts.bold, fontSize: 18 } }}>
+            <Stack.Screen name="index" options={{ headerShown: false, title: 'Accueil' }} />
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Retour' }} />
+            <Stack.Screen name="books/new" options={{ title: 'Nouvelle œuvre' }} />
+            <Stack.Screen name="books/[id]/index" options={{ title: '' }} />
+            <Stack.Screen name="books/[id]/edit" options={{ title: 'Modifier l’œuvre' }} />
+            <Stack.Screen name="collections/edit" options={{ title: '' }} />
+            <Stack.Screen name="series/[id]" options={{ title: '' }} />
+            <Stack.Screen name="cover" options={{ headerShown: false, animation: 'fade' }} />
+            <Stack.Screen name="covers" options={{ title: 'Couvertures manquantes' }} />
+            <Stack.Screen name="series-update" options={{ title: 'Mise à jour des séries' }} />
+            <Stack.Screen name="diagnostic/index" options={{ title: 'Diagnostic' }} />
+          </Stack>
+        </CurrentCollectionProvider>
       </AppProvider>
     </ThemeProvider>
   );

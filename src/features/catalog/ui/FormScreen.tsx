@@ -13,11 +13,13 @@ interface Props<I extends FieldValues, O> {
   onSubmit: (values: O, leave: (navigate: () => void) => void) => Promise<void>;
   /** Modification hors formulaire, par exemple la couverture. */
   extraDirty?: boolean;
+  /** Sous le bouton d'enregistrement. */
+  footer?: (leave: (navigate: () => void) => void) => ReactNode;
   children: ReactNode;
 }
 
 /** Cadre commun des formulaires : validation, erreurs et protection de la saisie non enregistrée. */
-export function FormScreen<I extends FieldValues, O>({ form, submitLabel, onSubmit, extraDirty = false, children }: Props<I, O>) {
+export function FormScreen<I extends FieldValues, O>({ form, submitLabel, onSubmit, extraDirty = false, footer, children }: Props<I, O>) {
   const [error, setError] = useState<string | null>(null);
   const [left, setLeft] = useState(false);
   const { isDirty, isSubmitting } = form.formState;
@@ -36,15 +38,17 @@ export function FormScreen<I extends FieldValues, O>({ form, submitLabel, onSubm
     ]),
   );
 
+  const leave = (navigate: () => void) => {
+    setLeft(true);
+    allowLeaving();
+    navigate();
+  };
+
   const submit = form.handleSubmit(
     async (values) => {
       setError(null);
       try {
-        await onSubmit(values, (navigate) => {
-          setLeft(true);
-          allowLeaving();
-          navigate();
-        });
+        await onSubmit(values, leave);
       } catch (cause) {
         setError(`Enregistrement impossible : ${errorMessage(cause)}`);
       }
@@ -58,6 +62,7 @@ export function FormScreen<I extends FieldValues, O>({ form, submitLabel, onSubm
       {children}
       {error ? <Body tone="danger">{error}</Body> : null}
       <Button label={submitLabel} busy={isSubmitting} onPress={submit} />
+      {footer?.(leave)}
     </Screen>
   );
 }

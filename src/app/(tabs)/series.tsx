@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +11,8 @@ import { Touchable } from '@/components/Touchable';
 import { Body, Button, ScreenTitle } from '@/components/ui';
 import { missingVolumes } from '@/features/catalog/series';
 import { SeriesProgress } from '@/features/catalog/ui/SeriesProgress';
+import { CollectionHeader } from '@/features/collections/CollectionHeader';
+import { useCollectionId } from '@/features/collections/CurrentCollection';
 import { useQuery } from '@/hooks/useQuery';
 
 export default function SeriesScreen() {
@@ -17,12 +20,14 @@ export default function SeriesScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { catalog } = useContainer();
-  const { data, error, reload } = useQuery(catalog.listSeries);
+  const collectionId = useCollectionId();
+  const { data, error, reload } = useQuery(useCallback(() => catalog.listSeries(collectionId), [catalog, collectionId]));
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+    <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top + 8 }]}>
       <Backdrop />
+      <CollectionHeader />
       <FlatList
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        contentContainerStyle={styles.content}
         data={data ?? []}
         keyExtractor={(series) => series.id}
         ListHeaderComponent={<ScreenTitle>Séries</ScreenTitle>}
@@ -34,7 +39,7 @@ export default function SeriesScreen() {
             </View>
           ) : data ? (
             <EmptyState>
-              <Body>Aucune série. Indiquez une série et un tome dans la fiche d’un livre : elle apparaîtra ici.</Body>
+              <Body>Aucune série. Indiquez une série et un tome dans la fiche d’une œuvre : elle apparaîtra ici.</Body>
             </EmptyState>
           ) : undefined
         }
@@ -48,7 +53,7 @@ export default function SeriesScreen() {
               <CoverImage cover={item.cover} title={item.name} style={styles.picture} />
               <View style={styles.facts}>
                 <Body strong>{item.name}</Body>
-                {item.total ? null : <Body tone="muted">{`${item.books} livre${item.books > 1 ? 's' : ''}`}</Body>}
+                {item.total ? null : <Body tone="muted">{`${item.books} œuvre${item.books > 1 ? 's' : ''}`}</Body>}
                 <SeriesProgress series={item} />
                 {missing ? <Body>Manque : {missing}</Body> : null}
               </View>
@@ -62,7 +67,7 @@ export default function SeriesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingBottom: 32, gap: 12 },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, gap: 12 },
   empty: { gap: 16 },
   picture: { width: 72 },
   facts: { flex: 1, gap: 4 },

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import BookScreen from '@/app/books/[id]/index';
 
-const mockBook = { id: 'a', title: 'Âme rouge', series: null, volume: null, authors: [], publisher: null, year: null, isbn: null, summary: null, rating: null as number | null };
+const mockBook = { id: 'a', collectionId: 'c', collection: 'Mes BD', title: 'Âme rouge', series: null, volume: null, authors: [], publisher: null, year: null, isbn: null, summary: null, rating: null as number | null };
 let mockCover: object | null;
 let mockParams: { id: string; added?: string };
 const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
@@ -39,19 +39,19 @@ it('n’agrandit rien sans couverture', async () => {
 it('propose un autre ajout seulement après un enregistrement', async () => {
   const { unmount } = await render(<BookScreen />);
   await screen.findByText('Modifier');
-  expect(screen.queryByText('Ajouter un autre livre')).toBeNull();
+  expect(screen.queryByText('Ajouter une autre œuvre')).toBeNull();
   await unmount();
   mockParams = { id: 'a', added: 'oui' };
   await render(<BookScreen />);
-  await screen.findByText('Ajouter un autre livre');
-  expect(screen.getAllByRole('button').at(-1)).toHaveTextContent('Ajouter un autre livre');
-  await fireEvent.press(screen.getByText('Ajouter un autre livre'));
+  await screen.findByText('Ajouter une autre œuvre');
+  expect(screen.getAllByRole('button').at(-1)).toHaveTextContent('Ajouter une autre œuvre');
+  await fireEvent.press(screen.getByText('Ajouter une autre œuvre'));
   expect(mockRouter.dismissTo).toHaveBeenCalledWith('/add');
 });
 
-it('note le livre, puis met zéro en touchant la même étoile, ou efface la note', async () => {
+it('note l’œuvre, puis met zéro en touchant la même étoile, ou efface la note', async () => {
   const { unmount } = await render(<BookScreen />);
-  await screen.findByText('Pas encore noté');
+  await screen.findByText('Pas encore notée');
   expect(screen.queryByText('Effacer la note')).toBeNull();
   await fireEvent.press(screen.getByLabelText('Noter 4 sur 5'));
   expect(mockContainer.catalog.setRating).toHaveBeenLastCalledWith('a', 4);

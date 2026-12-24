@@ -9,6 +9,7 @@ import { missingVolumes } from '@/features/catalog/series';
 import { BookListItem } from '@/features/catalog/ui/BookListItem';
 import { SeriesProgress } from '@/features/catalog/ui/SeriesProgress';
 import { SeriesTotalEditor } from '@/features/catalog/ui/SeriesTotalEditor';
+import { useCollectionId } from '@/features/collections/CurrentCollection';
 import { useQuery } from '@/hooks/useQuery';
 import { pickImage, takePhoto } from '@/services/images/camera';
 import { wikipediaSearchPage } from '@/services/lookup/wikipedia';
@@ -17,10 +18,14 @@ import { errorMessage } from '@/utils/errors';
 export default function SeriesBooksScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { catalog } = useContainer();
+  const collectionId = useCollectionId();
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const { data, error } = useQuery(
-    useCallback(async () => ({ series: await catalog.getSeries(id), books: await catalog.seriesBooks(id) }), [catalog, id]),
+    useCallback(
+      async () => ({ series: await catalog.getSeries(id, collectionId), books: await catalog.seriesBooks(id, collectionId) }),
+      [catalog, id, collectionId],
+    ),
   );
   const series = data?.series;
   const missing = series ? missingVolumes(series.volumes, series.total) : '';
@@ -50,7 +55,7 @@ export default function SeriesBooksScreen() {
     <Screen>
       <Stack.Screen options={{ title: series?.name ?? '' }} />
       {error ? <Body tone="danger">{error}</Body> : null}
-      {data && !series ? <Body>Cette série n’a plus de livre.</Body> : null}
+      {data && !series ? <Body>Cette collection n’a plus d’œuvre de cette série.</Body> : null}
       {series ? (
         <View style={styles.header}>
           <CoverImage cover={series.cover} title={series.name} style={styles.picture} />
