@@ -19,16 +19,17 @@ async function setup() {
   const findSeries = jest.fn(async (_name: string) => FACTS);
   let ids = 0;
   /** Chaque appel correspond à un lancement de l'application. */
-  const launch = () =>
+  const launch = (parallel = 1, since: string | null = null) =>
     createUpdater({
       catalog: base.catalog,
-      openSources: (signal) => {
+      syncedSince: async () => since,
+      openSources: async (signal) => {
         const guard = <A extends unknown[], R>(task: (...args: A) => Promise<R>) => async (...args: A) => {
           const result = await task(...args);
           if (signal.aborted) throw new StoppedError();
           return result;
         };
-        return { findMissing: guard(findMissing), findSeries: guard(findSeries) };
+        return { parallel, findMissing: guard(findMissing), findSeries: guard(findSeries) };
       },
       storage: {
         loadQueue: async () => saved.queue, loadCursor: async () => saved.cursor,
@@ -155,4 +156,67 @@ it('relance seulement ce qui est resté sans réponse, et met en file une second
   const second = await until(updater, 'done');
   expect(second.phases.map(({ total }) => total)).toEqual([1]);
   expect(findMissing).toHaveBeenCalledTimes(4);
+});
+
+it('traite plusieurs œuvres à la fois, compte dans l’ordre et avance pendant qu’une source traîne', async () => {
+  const { add, launch, findMissing } = await setup();
+  const ids = await add(8);
+  let active = 0;
+  let most = 0;
+  let release = () => undefined as void;
+  findMissing.mockImplementation(async () => {
+    most = Math.max(most, ++active);
+    if (findMissing.mock.calls.length === 1) await new Promise<void>((resolve) => (release = resolve));
+    else await new Promise((resolve) => setTimeout(resolve, 1));
+    active--;
+    return NOTHING;
+  });
+  const updater = launch(3);
+  updater.start([{ kind: 'books', ids }]);
+  while (findMissing.mock.calls.length < 8) await new Promise((resolve) => setTimeout(resolve, 1));
+  expect(updater.getState().phases[0]!.done).toBe(0);
+  release();
+  const { phases } = await until(updater, 'done');
+  expect(most).toBe(3);
+  expect(phases[0]!.reports.map(({ id }) => id)).toEqual(ids);
+  expect(findMissing).toHaveBeenCalledTimes(8);
+});
+
+it('à plusieurs à la fois, perd la connexion puis reprend sans rien sauter', async () => {
+  const { add, launch, findMissing, app } = await setup();
+  const ids = await add(12);
+  findMissing.mockResolvedValueOnce(NOTHING).mockRejectedValue(new Error('réseau'));
+  const updater = launch(3);
+  updater.start([{ kind: 'books', ids }]);
+  expect((await until(updater, 'waiting')).phases[0]!.done).toBe(1);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const calls = findMissing.mock.calls.length;
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(findMissing).toHaveBeenCalledTimes(calls); // plus rien n'est demandé en attendant
+  findMissing.mockResolvedValue(NOTHING);
+  app.back();
+  const { phases } = await until(updater, 'done');
+  expect(phases[0]!.reports.map(({ id }) => id)).toEqual(ids);
+});
+
+it('retient la date de synchronisation, ou KO, et laisse de côté ce qui est récent', async () => {
+  const { catalog, add, launch, findMissing, findSeries } = await setup();
+  const ids = await add(2, 'Thorgal');
+  findMissing.mockResolvedValueOnce({ ...NOTHING, incomplete: true });
+  const old = '2000-01-01T00:00:00.000Z';
+  const updater = launch(1, old);
+  updater.start([{ kind: 'books', ids }, { kind: 'series' }]);
+  await until(updater, 'done');
+  expect(await catalog.get(ids[0]!)).toMatchObject({ lastSyncedAt: null, syncFailed: true });
+  expect(await catalog.get(ids[1]!)).toMatchObject({ lastSyncedAt: expect.stringMatching(/^2026-/), syncFailed: false });
+  const due = async (since: string | null) => (await catalog.listIncomplete(since)).map(({ id }) => id);
+  expect(await due(old)).toEqual([ids[0]]); // KO : toujours refaite
+  expect(await due(null)).toEqual(ids);
+  expect(await due('2099-01-01T00:00:00.000Z')).toEqual(ids);
+  updater.start([{ kind: 'series' }]);
+  expect((await until(updater, 'done')).phases[0]).toMatchObject({ total: 0 });
+  expect(findSeries).toHaveBeenCalledTimes(1);
+  // Un autre ISBN, c'est une autre recherche.
+  await catalog.update(ids[1]!, { ...(await catalog.get(ids[1]!))!, isbn: '9782205059250' }, { kind: 'keep' });
+  expect(await catalog.get(ids[1]!)).toMatchObject({ lastSyncedAt: null, syncFailed: false });
 });

@@ -5,18 +5,21 @@ interface Dependencies {
   download: (url: string) => Promise<string>;
   /** Vrai si une adresse de contact accompagne les demandes : les sources acceptent alors un rythme plus rapide. */
   identified: boolean;
+  /** Multiplie ces temps ; en dessous de 1, seulement pour les sources sans limite connue. */
+  factor?: number;
   signal: AbortSignal;
 }
 
 /**
  * Temps entre deux demandes à une même source, en millisecondes : sans, puis avec une adresse de contact.
+ * `strict` : limite constatée, à ne jamais dépasser.
  * Mesuré le 25 décembre 2026 : avec contact, Wikipédia accepte 60 demandes en 30 s ; sans, elle bloque après 10.
  */
-const PACES: [url: RegExp, anonymous: number, identified: number][] = [
-  [/^https:\/\/[^/]*wikipedia\.org\//, 3000, 700],
+const PACES: [url: RegExp, anonymous: number, identified: number, strict: boolean][] = [
+  [/^https:\/\/[^/]*wikipedia\.org\//, 3000, 700, true],
   // Les couvertures demandées par ISBN sont limitées à 100 par tranche de 5 minutes ; pas celles demandées par numéro.
-  [/^https:\/\/covers\.openlibrary\.org\/b\/isbn\//, 3000, 3000],
-  [/^https:\/\/[^/]*openlibrary\.org\//, 1000, 400],
+  [/^https:\/\/covers\.openlibrary\.org\/b\/isbn\//, 3000, 3000, true],
+  [/^https:\/\/[^/]*openlibrary\.org\//, 1000, 400, false],
 ];
 const DEFAULT_PACE = 300;
 /** Attentes successives quand la source n'en indique aucune. */
@@ -31,7 +34,7 @@ const DOWN_MS = 5 * 60_000;
 const hostOf = (url: string) => /^https?:\/\/([^/:]+)/.exec(url)?.[1] ?? '';
 
 /** Accès aux sources pour les longues séries de demandes : un rythme par source, et l'attente qu'elle réclame. */
-export function createPatientAccess({ fetchText, download, identified, signal }: Dependencies) {
+export function createPatientAccess({ fetchText, download, identified, factor = 1, signal }: Dependencies) {
   /** Moment à partir duquel chaque source peut être interrogée. */
   const free = new Map<string, number>();
   /** Demandes de suite restées sans réponse, et fin de la mise à l'écart. */
@@ -57,7 +60,7 @@ export function createPatientAccess({ fetchText, download, identified, signal }:
     const pace = PACES.find(([pattern]) => pattern.test(url));
     const now = Date.now();
     const start = Math.max(now, free.get(host) ?? 0);
-    free.set(host, start + (pace ? pace[identified ? 2 : 1] : DEFAULT_PACE));
+    free.set(host, start + (pace ? pace[identified ? 2 : 1] : DEFAULT_PACE) * (pace?.[3] ? Math.max(1, factor) : factor));
     await wait(start - now);
     return host;
   }

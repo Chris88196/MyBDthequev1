@@ -2,12 +2,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import SettingsScreen from '@/app/settings';
 import SearchScreen from '@/app/search';
+import { takeAddRequest } from '@/features/catalog/addRequest';
 
 const mockResult = {
   isbn: '9782205059250', isbns: ['9782205059250', '9782205055641'], title: 'Âme rouge', series: 'Blacksad', volume: 3,
   authors: ['Juan Díaz Canales'], publisher: 'Dargaud', year: 2006, coverUrls: [],
 };
-const mockPush = jest.fn();
+const mockDismissTo = jest.fn();
 const mockSaved: Record<string, unknown> = {};
 const mockUpdateState = { status: 'idle', phases: [], error: null };
 const mockContainer = {
@@ -21,7 +22,7 @@ const mockContainer = {
   images: {}, changes: { subscribe: () => () => undefined },
 };
 jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => mockContainer, applyTheme: () => undefined }));
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ text: 'blacksad 3' }), useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ text: 'blacksad 3' }), useRouter: () => ({ dismissTo: mockDismissTo }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 it('propose les œuvres, signale celles déjà possédées et ouvre la fiche par ISBN', async () => {
@@ -30,7 +31,9 @@ it('propose les œuvres, signale celles déjà possédées et ouvre la fiche par
   expect(screen.getByText('Blacksad, tome 3')).toBeOnTheScreen();
   expect(mockContainer.textSearch).toHaveBeenCalledWith('blacksad 3', { limit: 10, editions: 'all', frenchOnly: true }, expect.any(Function));
   await fireEvent.press(screen.getByText('Âme rouge'));
-  expect(mockPush).toHaveBeenCalledWith({ pathname: '/books/new', params: { isbn: '9782205059250' } });
+  expect(mockDismissTo).toHaveBeenCalledWith('/add');
+  expect(takeAddRequest()).toBe('9782205059250');
+  expect(takeAddRequest()).toBeNull();
 });
 
 it('explique une panne et permet de réessayer', async () => {

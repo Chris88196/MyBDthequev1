@@ -9,7 +9,7 @@ it('crée un livre complet et le relit', async () => {
   const input = book({ isbn: '2205059254', summary: 'Une enquête.' });
   const id = await catalog.create(input, 'photo');
   const saved = (await catalog.get(id))!;
-  expect(saved).toEqual({ ...input, id, collection: 'Mes BD', rating: null, cover: expect.anything() });
+  expect(saved).toEqual({ ...input, id, collection: 'Mes BD', rating: null, lastSyncedAt: null, syncFailed: false, cover: expect.anything() });
   expect([...files]).toEqual([saved.cover!.relativePath]);
   expect(await count('copies')).toBe(1);
   expect(onChange).toHaveBeenCalledTimes(1);
@@ -22,7 +22,7 @@ it('modifie tous les champs et réutilise auteurs et éditeurs', async () => {
   expect([await count('authors'), await count('publishers')]).toEqual([2, 1]);
   const changed = { collectionId: MES_BD, title: 'Nouveau', series: 'Tintin', volume: 3, authors: ['Hergé'], publisher: 'Casterman', year: 1950, isbn: '9782205059250', summary: 'Texte' };
   await catalog.update(id, changed, { kind: 'keep' });
-  expect(await catalog.get(id)).toEqual({ ...changed, id, collection: 'Mes BD', rating: null, cover: null });
+  expect(await catalog.get(id)).toEqual({ ...changed, id, collection: 'Mes BD', rating: null, lastSyncedAt: null, syncFailed: false, cover: null });
   expect(await search('herge')).toEqual(['Nouveau']);
   expect(await search('guarnido')).toEqual([]);
   expect([await count('authors'), await count('publishers')]).toEqual([2, 2]);
@@ -258,4 +258,28 @@ it('réunit les séries d’au moins deux œuvres, sauf pendant une recherche', 
   const [, group] = await catalog.list({ collectionId: MES_BD, search: '', sort: 'TITLE', reversed: false, collapsed: true }, 0, 50);
   expect(group!.cover).not.toBeNull();
   expect((await catalog.getSeries(group!.id, MES_BD))!.name).toBe('Élise');
+});
+
+it('trie par note, sépare les séries par leur meilleure note, et nomme l’auteur d’une série réunie', async () => {
+  const { catalog } = await setupCatalog();
+  const add = async (title: string, rating: number | null, series: string | null = null, authors = ['Zep']) => {
+    const id = await catalog.create(book({ title, series, volume: series ? 1 : null, authors }), null);
+    if (rating !== null) await catalog.setRating(id, rating);
+  };
+  await add('Bon', 4);
+  await add('Sans avis', null);
+  await add('Nul', 0);
+  await add('Un', 2, 'Thorgal', ['Jean Van Hamme', 'Rosinski']);
+  await add('Deux', 5, 'Thorgal', ['Yves Sente']);
+  const query = { collectionId: MES_BD, search: '', sort: 'RATING' as const, reversed: false, collapsed: false };
+  const titles = async (extra: object) => (await catalog.list({ ...query, ...extra }, 0, 9)).map(({ title }) => title);
+  const labels = async (extra: object) => (await catalog.sections({ ...query, ...extra })).map(({ label, count }) => `${label}:${count}`);
+  expect(await titles({})).toEqual(['Deux', 'Bon', 'Un', 'Nul', 'Sans avis']);
+  expect(await labels({})).toEqual(['5 ★:1', '4 ★:1', '2 ★:1', '0 ★:1', 'Sans note:1']);
+  expect(await titles({ reversed: true })).toEqual(['Nul', 'Un', 'Bon', 'Deux', 'Sans avis']);
+  expect(await titles({ collapsed: true })).toEqual(['Thorgal', 'Bon', 'Nul', 'Sans avis']);
+  expect(await labels({ collapsed: true })).toEqual(['5 ★:1', '4 ★:1', '0 ★:1', 'Sans note:1']);
+  const byAuthor = await catalog.list({ ...query, sort: 'AUTHOR', collapsed: true }, 0, 9);
+  // « Sente » vient avant « Van Hamme ».
+  expect(byAuthor.map(({ title, authors }) => [title, authors])[0]).toEqual(['Thorgal', 'Yves Sente']);
 });

@@ -43,6 +43,7 @@ export function createCatalogService(deps: Dependencies) {
     sections: repository.sections,
     listIncomplete: repository.listIncomplete,
     seriesOf: repository.seriesOf,
+    seriesSyncedSince: repository.seriesSyncedSince,
     readAll: repository.readAll,
 
     create: (book: BookInput, coverUri: string | null): Promise<string> =>
@@ -151,6 +152,9 @@ export function createCatalogService(deps: Dependencies) {
     setSeriesFacts: (id: string, facts: { total: number | null; wikipediaUrl: string | null }) =>
       write(null, (tx) => repository.setSeriesFacts(tx, id, facts)),
     setManualTotal: (id: string, total: number | null) => write(null, (tx) => repository.setManualTotal(tx, id, total)),
+    setSynced: (kind: 'books' | 'series', id: string, complete: boolean) =>
+      // Sans prévenir les écrans : ils reliraient tout à chaque œuvre, même quand rien n'a changé.
+      transactions.run((tx) => repository.setSynced(tx, kind, id, complete)),
     setRating: (id: string, rating: number | null) => write(null, (tx) => repository.setRating(tx, id, rating)),
   };
 }

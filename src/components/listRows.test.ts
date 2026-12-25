@@ -35,3 +35,9 @@ it('montre les années, ou les décennies s’il y en a trop', () => {
     { label: '2000', target: '2006' }, { label: '1990', target: '1999' }, { label: '1980', target: '1989' }, { label: '1970', target: '1979' },
   ]);
 });
+
+it('met les notes dans la barre, de la meilleure à la moins bonne', () => {
+  expect(indexEntries([{ label: '5 ★', count: 1 }, { label: '0 ★', count: 2 }, { label: 'Sans note', count: 3 }])).toEqual([
+    { label: '5 ★', target: '5 ★' }, { label: '0 ★', target: '0 ★' },
+  ]);
+});

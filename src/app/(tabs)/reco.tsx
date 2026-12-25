@@ -8,6 +8,7 @@ import { Field } from '@/components/form';
 import { radius, useTheme } from '@/components/theme';
 import { Touchable } from '@/components/Touchable';
 import { Body, Button, ScreenTitle } from '@/components/ui';
+import { requestAdd } from '@/features/catalog/addRequest';
 import { RemoteCover, thumbnailUrls } from '@/features/catalog/ui/RemoteCover';
 import { useOwned } from '@/features/catalog/ui/useOwned';
 import { CollectionHeader } from '@/features/collections/CollectionHeader';
@@ -83,10 +84,11 @@ function Item({ item, owned }: { item: Recommendation; owned?: string }) {
   const theme = useTheme();
   const router = useRouter();
   const { title, series, authors, reason, check } = item;
-  const open = () =>
-    check?.kind === 'found'
-      ? router.push({ pathname: '/books/new', params: { isbn: check.book.isbn } })
-      : router.push({ pathname: '/search', params: { text: `${series ?? title} ${authors[0] ?? ''}`.trim() } });
+  const open = () => {
+    if (check?.kind !== 'found') return router.push({ pathname: '/search', params: { text: `${series ?? title} ${authors[0] ?? ''}`.trim() } });
+    requestAdd(check.book.isbn);
+    router.navigate('/add');
+  };
   return (
     <Touchable
       accessibilityRole="button"

@@ -7,7 +7,7 @@ import { checkIntegrity, getSchemaVersion } from '@/database/migrator';
 import { createCatalogRepository } from '@/database/repositories/catalogRepository';
 import { createCollectionRepository } from '@/database/repositories/collectionRepository';
 import { createImageRepository } from '@/database/repositories/imageRepository';
-import { createSettingsRepository, type AppSettings } from '@/database/repositories/settingsRepository';
+import { createSettingsRepository, DEFAULT_RHYTHM, DEFAULT_SYNC_DAYS, type AppSettings } from '@/database/repositories/settingsRepository';
 import { fillAuthorKeys } from '@/database/search/authorKey';
 import { createTransactionRunner } from '@/database/transaction';
 import { createCatalogService } from '@/features/catalog/services/catalogService';
@@ -21,6 +21,7 @@ import { createBookLookup } from '@/services/lookup/bookLookup';
 import { createSeriesLookup } from '@/services/lookup/seriesLookup';
 import { downloadToCache, fetchText, getText, hasContact, setContact } from '@/services/lookup/network';
 import { createPatientAccess } from '@/services/lookup/patient';
+import { RHYTHMS } from '@/services/lookup/rhythm';
 import { createTextSearch } from '@/services/lookup/textSearch';
 import { locateActiveLibrary, toNativePath } from '@/services/library/libraryLocator';
 import { createChangeSignal } from '@/utils/changeSignal';
@@ -77,11 +78,19 @@ export async function createContainer() {
   };
   setContact((await settings.get('contactEmail')) || null);
 
+  /** Ce qui a été synchronisé depuis cette date n'est pas refait ; null : tout est refait. */
+  const syncedSince = async () => {
+    const days = (await settings.get('syncDays')) ?? DEFAULT_SYNC_DAYS;
+    return days ? new Date(Date.now() - days * 86_400_000).toISOString() : null;
+  };
+
   const updates = createUpdater({
+    syncedSince,
     catalog: createCatalogService({ ...catalogParts, onChange: throttle(changes.emit, QUIET_MS) }),
-    openSources(signal) {
-      const access = createPatientAccess({ fetchText, download: downloadToCache, identified: hasContact(), signal });
-      return { findMissing: createBookLookup(access).findMissing, findSeries: createSeriesLookup(access) };
+    async openSources(signal) {
+      const { parallel, factor } = RHYTHMS[(await settings.get('syncRhythm')) ?? DEFAULT_RHYTHM];
+      const access = createPatientAccess({ fetchText, download: downloadToCache, identified: hasContact(), factor, signal });
+      return { parallel, findMissing: createBookLookup(access).findMissing, findSeries: createSeriesLookup(access) };
     },
     storage: {
       loadQueue: () => settings.get('updateQueue'),
@@ -100,6 +109,7 @@ export async function createContainer() {
     lookup: createBookLookup({ getText, download: downloadToCache }),
     textSearch: createTextSearch({ getText }),
     updates,
+    syncedSince,
     images,
     recentImages: (limit: number) => imageRepository.listRecent(limit),
     settings,

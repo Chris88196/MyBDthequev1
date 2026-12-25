@@ -9,6 +9,7 @@ import { radius, useTheme } from '@/components/theme';
 import { Touchable } from '@/components/Touchable';
 import { Body, Button } from '@/components/ui';
 import { DEFAULT_SEARCH } from '@/database/repositories/settingsRepository';
+import { requestAdd } from '@/features/catalog/addRequest';
 import { seriesLabel } from '@/features/catalog/series';
 import { RemoteCover, thumbnailUrls } from '@/features/catalog/ui/RemoteCover';
 import { useOwned } from '@/features/catalog/ui/useOwned';
@@ -23,7 +24,7 @@ interface State {
 }
 const START: State = { results: [], searching: true, incomplete: false, error: null };
 
-/** Propositions d'internet pour un titre ou un auteur. Choisir une œuvre ouvre sa fiche, remplie par son ISBN. */
+/** Propositions d'internet pour un titre ou un auteur. Choisir une œuvre remplit la fiche de l'onglet Ajouter par son ISBN. */
 export default function SearchScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -89,7 +90,10 @@ export default function SearchScreen() {
         renderItem={({ item }) => (
           <Touchable
             accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/books/new', params: { isbn: item.isbn } })}
+            onPress={() => {
+              requestAdd(item.isbn);
+              router.dismissTo('/add');
+            }}
             style={[styles.item, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <RemoteCover urls={thumbnailUrls(item)} width={60} />
             <View style={styles.facts}>

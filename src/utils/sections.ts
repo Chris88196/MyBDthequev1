@@ -5,7 +5,7 @@ export const OTHERS = 'Autres';
 
 /** Titre de la section de ce qui n'a pas la valeur du tri, toujours à la fin. */
 export const UNTITLED: Record<Exclude<CollectionQuery['sort'], 'ADDED_AT'>, string> = {
-  TITLE: 'Sans titre', SERIES: 'Sans série', AUTHOR: 'Sans auteur', YEAR: 'Sans année',
+  TITLE: 'Sans titre', SERIES: 'Sans série', AUTHOR: 'Sans auteur', YEAR: 'Sans année', RATING: 'Sans note',
 };
 
 /** Lettre d'un texte sans accents ; « # » réunit chiffres et symboles. */

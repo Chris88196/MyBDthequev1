@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import WorksScreen from '@/app/(tabs)/works';
 
 const base = { series: null, volume: null, authors: null, publisher: null, year: null, rating: null, cover: null };
-const mockItems = [{ ...base, id: 's', title: 'Blacksad', grouped: 3 }, { ...base, id: 'b', title: 'Abel', grouped: null }];
+const mockItems = [{ ...base, id: 's', title: 'Blacksad', authors: 'Juan Díaz Canales', grouped: 3 }, { ...base, id: 'b', title: 'Abel', grouped: null }];
 const mockPush = jest.fn();
 const mockContainer = {
   catalog: { list: jest.fn(async (_query: object, _offset: number, _limit: number) => mockItems), sections: async () => [{ label: 'A', count: 1 }, { label: 'B', count: 1 }] },
@@ -19,6 +19,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
   useFocusEffect: (effect: () => void) => jest.requireActual<typeof import('react')>('react').useEffect(effect, [effect]),
 }));
+beforeEach(() => jest.clearAllMocks());
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 it('trie, inverse et réunit les séries, puis ouvre une série ou une œuvre', async () => {
@@ -31,6 +32,7 @@ it('trie, inverse et réunit les séries, puis ouvre une série ou une œuvre', 
   await fireEvent.press(screen.getByLabelText('Réunir les séries'));
   await waitFor(() => expect(lastQuery()).toMatchObject({ sort: 'AUTHOR', reversed: true, collapsed: true }));
   expect(mockContainer.settings.set).toHaveBeenCalledWith('collapseSeries', true);
+  await screen.findByText('(Juan Díaz Canales)');
   await fireEvent.press(await screen.findByLabelText('Série Blacksad, 3 œuvres'));
   expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/series/[id]', params: { id: 's' } });
   await fireEvent.press(screen.getByLabelText('Abel'));
@@ -42,4 +44,23 @@ it('trie, inverse et réunit les séries, puis ouvre une série ou une œuvre', 
   expect(mockContainer.catalog.list).toHaveBeenCalledTimes(calls);
   await fireEvent(screen.getByLabelText('Aller à B'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
   await waitFor(() => expect(mockContainer.catalog.list.mock.calls.at(-1)!.slice(1)).toEqual([1, 60]));
+});
+
+it('réunit les séries pour le tri par série, sans changer le choix habituel', async () => {
+  await render(<WorksScreen />);
+  const lastQuery = () => mockContainer.catalog.list.mock.calls.at(-1)![0];
+  const sortBy = async (from: string, to: string) => {
+    await fireEvent.press(screen.getByLabelText(`Trier par ${from}, changer`));
+    await fireEvent.press(screen.getByLabelText(to));
+  };
+  await sortBy('titre', 'Série');
+  await waitFor(() => expect(lastQuery()).toMatchObject({ sort: 'SERIES', collapsed: true }));
+  await fireEvent.press(screen.getByLabelText('Réunir les séries'));
+  await waitFor(() => expect(lastQuery()).toMatchObject({ sort: 'SERIES', collapsed: false }));
+  await sortBy('série', 'Note');
+  await waitFor(() => expect(lastQuery()).toMatchObject({ sort: 'RATING', collapsed: false }));
+  await sortBy('note', 'Série');
+  await waitFor(() => expect(lastQuery()).toMatchObject({ sort: 'SERIES', collapsed: true }));
+  expect(mockContainer.settings.set).not.toHaveBeenCalled();
+  expect(screen.queryByText('(Juan Díaz Canales)')).toBeNull();
 });

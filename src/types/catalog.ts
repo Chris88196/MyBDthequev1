@@ -35,6 +35,10 @@ export interface Book extends BookInput {
   /** Étoiles, de 0 à 5 ; null si le livre n'est pas noté. */
   rating: number | null;
   cover: ImageRef | null;
+  /** Dernière mise à jour depuis internet où toutes les sources ont répondu ; null : jamais. */
+  lastSyncedAt: string | null;
+  /** Au dernier essai, une source n'a pas répondu. */
+  syncFailed: boolean;
 }
 
 export type CoverChange = { kind: 'keep' } | { kind: 'remove' } | { kind: 'replace'; uri: string };
@@ -50,16 +54,16 @@ export interface CollectionQuery {
   collectionId: string;
   /** Mots cherchés dans le titre, l'auteur, l'éditeur et l'ISBN ; vide pour tout afficher. */
   search: string;
-  sort: 'TITLE' | 'SERIES' | 'AUTHOR' | 'YEAR' | 'ADDED_AT';
+  sort: 'TITLE' | 'SERIES' | 'AUTHOR' | 'YEAR' | 'RATING' | 'ADDED_AT';
   /** Ordre inverse ; ce qui n'a pas de série, d'auteur ou d'année reste à la fin. */
   reversed: boolean;
   /** Réunit les œuvres d'une même série, sauf pendant une recherche. */
   collapsed: boolean;
 }
 
-/** Suite d'éléments de la liste qui commencent par la même lettre, ou ont la même année. */
+/** Suite d'éléments de la liste qui commencent par la même lettre, ou ont la même année ou la même note. */
 export interface ListSection {
-  /** « A », « # », « 2006 »… ; vide si la liste n'est pas découpée. */
+  /** « A », « # », « 2006 », « 4 ★ »… ; vide si la liste n'est pas découpée. */
   label: string;
   count: number;
 }

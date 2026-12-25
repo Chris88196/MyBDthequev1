@@ -56,7 +56,8 @@ const MAX_YEARS = 18;
 /** Repères de la barre d'accès rapide, dans l'ordre de la liste. Vide si la liste n'est pas découpée. */
 export function indexEntries(sections: ListSection[]): IndexEntry[] {
   const labels = sections.map(({ label }) => label).filter(Boolean);
-  const years = labels.filter((label) => /^\d+$/.test(label));
+  // Les notes, « 5 ★ » à « 0 ★ », se présentent comme des années.
+  const years = labels.filter((label) => /^\d+( ★)?$/.test(label));
   if (years.length) {
     if (years.length <= MAX_YEARS) return years.map((year) => ({ label: year, target: year }));
     const decades = new Map<string, string>();

@@ -15,8 +15,8 @@ const mockUpdates = {
   start: jest.fn(), stop: jest.fn(), resume: jest.fn(), retry: jest.fn(), getState: () => mockState, subscribe: mockSignal.subscribe,
 };
 const mockContainer = {
-  updates: mockUpdates, changes: { subscribe: () => () => undefined },
-  catalog: { listIncomplete: jest.fn(async (ids: string[]) => (ids.includes('c') ? ['b'] : [])) },
+  syncedSince: async () => '2026-01-01', updates: mockUpdates, changes: { subscribe: () => () => undefined },
+  catalog: { listIncomplete: jest.fn(async (_since: string | null) => [{ id: 'b', collectionId: 'c' }]) },
   collections: { list: async () => [{ id: 'c', name: 'Mes BD', books: 2 }, { id: 'j', name: 'Jean', books: 1 }] },
   settings: { get: async () => null, set: jest.fn(async () => undefined) }, saveContact: jest.fn(async () => undefined),
 };
@@ -54,17 +54,30 @@ it('suit la mise à jour, l’arrête, la reprend et relance les échecs', async
   expect(mockUpdates.retry).toHaveBeenCalled();
 });
 
-it('demande les collections avant de compléter les œuvres', async () => {
+it('demande les collections et compte ce qui reste à synchroniser', async () => {
   await render(<BooksUpdateScreen />);
-  await fireEvent.press(await screen.findByLabelText('Mes BD (2)'));
-  await press('Lancer la mise à jour');
-  await screen.findByText('Toutes ces œuvres sont complètes.');
-  expect(mockUpdates.start).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByLabelText('Mes BD (2)'));
-  await press('Lancer la mise à jour');
-  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/updates'));
-  expect(mockContainer.catalog.listIncomplete).toHaveBeenLastCalledWith(['c', 'j']);
+  await fireEvent.press(await screen.findByLabelText('Mes BD (1)'));
+  screen.getByLabelText('Jean (0)');
+  expect(screen.getByRole('button', { name: 'Rien à mettre à jour' })).toBeDisabled();
+  await fireEvent.press(screen.getByLabelText('Mes BD (1)'));
+  await press('Mettre à jour 1 œuvre');
+  expect(mockContainer.catalog.listIncomplete).toHaveBeenLastCalledWith('2026-01-01');
   expect(mockUpdates.start).toHaveBeenCalledWith([{ kind: 'books', ids: ['b'] }]);
+  expect(mockRouter.replace).toHaveBeenCalledWith('/updates');
+});
+
+it('règle le rythme et le délai, et refuse un délai faux', async () => {
+  await render(<UpdateSettings />);
+  expect((await screen.findByLabelText('Rythme : Normal')).props.accessibilityState.selected).toBe(true);
+  await fireEvent.press(screen.getByLabelText('Rythme : Rapide'));
+  expect(mockContainer.settings.set).toHaveBeenLastCalledWith('syncRhythm', 'fast');
+  const days = screen.getByLabelText('Ne pas refaire avant (en jours)');
+  expect(days.props.value).toBe('30');
+  await fireEvent.changeText(days, '');
+  screen.getByText('Nombre attendu : de 0 à 999.');
+  expect(mockContainer.settings.set).toHaveBeenCalledTimes(1);
+  await fireEvent.changeText(days, '7');
+  expect(mockContainer.settings.set).toHaveBeenLastCalledWith('syncDays', 7);
 });
 
 it('règle les mises à jour après import et l’adresse de contact', async () => {

@@ -1,5 +1,6 @@
 import type { CatalogService } from '@/features/catalog/services/catalogService';
 import { StoppedError } from '@/services/lookup/sourceError';
+import type { SeriesSummary } from '@/types/catalog';
 import type { UpdateJob } from '@/types/update';
 import { createChangeSignal } from '@/utils/changeSignal';
 import { errorMessage } from '@/utils/errors';
@@ -27,9 +28,11 @@ export interface UpdateState {
 export type UpdateRequest = UpdateJob extends infer J ? (J extends UpdateJob ? Omit<J, 'id'> : never) : never;
 
 interface Dependencies {
-  catalog: Pick<CatalogService, 'get' | 'fillMissing' | 'addCover' | 'listSeries' | 'seriesOf' | 'setSeriesFacts' | 'addSeriesPicture'>;
+  catalog: Pick<CatalogService, 'get' | 'fillMissing' | 'addCover' | 'listSeries' | 'seriesOf' | 'setSeriesFacts' | 'addSeriesPicture' | 'seriesSyncedSince' | 'setSynced'>;
   /** Accès aux sources, que `signal` interrompt. */
-  openSources: (signal: AbortSignal) => Sources;
+  openSources: (signal: AbortSignal) => Promise<Sources & { parallel: number }>;
+  /** Une série synchronisée depuis cette date n'est pas refaite ; null : toutes le sont. */
+  syncedSince: () => Promise<string | null>;
   storage: {
     loadQueue: () => Promise<UpdateJob[] | null>;
     saveQueue: (queue: UpdateJob[]) => Promise<void>;
@@ -47,14 +50,16 @@ interface Dependencies {
 
 /** Échecs de suite qui signalent une connexion perdue plutôt qu'une source en panne. */
 const MAX_FAILURES = 4;
+/** Avance permise sur une œuvre lente, en multiple du nombre traité à la fois. */
+const MAX_AHEAD = 4;
 
 export type Updater = ReturnType<typeof createUpdater>;
 
 /**
  * Mises à jour en tâche de fond : elles continuent quand on change d'écran, s'interrompent avec l'application et
- * reprennent à sa réouverture. Une œuvre ou une série à la fois, pour ménager les sources.
+ * reprennent à sa réouverture. Quelques œuvres ou séries à la fois, selon le rythme choisi, pour ménager les sources.
  */
-export function createUpdater({ catalog, openSources, storage, activity, newId }: Dependencies) {
+export function createUpdater({ catalog, openSources, syncedSince, storage, activity, newId }: Dependencies) {
   const signal = createChangeSignal();
   let state: UpdateState = { status: 'idle', phases: [], error: null };
   let queue: UpdateJob[] = [];
@@ -75,59 +80,100 @@ export function createUpdater({ catalog, openSources, storage, activity, newId }
   /** Fixe la liste des séries : son ordre ne doit plus changer, la position en dépend. */
   async function resolveIds(job: UpdateJob): Promise<string[]> {
     if (job.ids) return job.ids;
-    return job.kind === 'series' && job.ofBooks ? catalog.seriesOf(job.ofBooks) : (await catalog.listSeries()).map(({ id }) => id);
+    const ids = job.kind === 'series' && job.ofBooks ? await catalog.seriesOf(job.ofBooks) : (await catalog.listSeries()).map(({ id }) => id);
+    const since = await syncedSince();
+    const recent = new Set(since ? await catalog.seriesSyncedSince(since) : []);
+    return ids.filter((id) => !recent.has(id));
+  }
+
+  /**
+   * Met à jour une œuvre ou une série et retient sa date. `report` est null si elle a été supprimée ; renvoie null si
+   * la mise à jour a été arrêtée.
+   */
+  async function attempt(
+    kind: UpdateJob['kind'], id: string, series: Map<string, SeriesSummary>, sources: Sources, stop: AbortSignal,
+  ): Promise<{ report: UpdateReport | null; failed: boolean } | null> {
+    for (;;) {
+      const leaves = activity.leaves();
+      let report: UpdateReport | null;
+      let failed = false;
+      try {
+        const summary = series.get(id);
+        if (kind === 'books') report = await updateBook(id, catalog, sources);
+        else report = summary ? await updateOneSeries(summary, catalog, sources) : null;
+      } catch (cause) {
+        if (cause instanceof StoppedError) return null;
+        failed = true;
+        const title = kind === 'series' ? series.get(id)?.name : (await catalog.get(id).catch(() => null))?.title;
+        report = { id, title: title ?? '', outcome: 'retry', text: `Échec : ${errorMessage(cause)}` };
+      }
+      if (stop.aborted) return null;
+      if (report?.outcome === 'retry' && leaves !== activity.leaves()) {
+        // Android a pu couper la connexion pendant l'absence : cet essai ne compte pas.
+        await activity.whenActive();
+        if (stop.aborted) return null;
+        continue;
+      }
+      // Sans cette date, l'œuvre serait seulement refaite plus tôt.
+      if (report) await catalog.setSynced(kind, id, report.outcome !== 'retry').catch(() => undefined);
+      return { report, failed };
+    }
   }
 
   async function run() {
-    controller = new AbortController();
-    const { signal: stop } = controller;
+    const own = new AbortController();
+    controller = own;
+    const { signal: stop } = own;
     set({ status: 'running', error: null });
     try {
-      const sources = openSources(stop);
+      const sources = await openSources(stop);
       while (queue[0]) {
+        if (stop.aborted) return;
         const job = queue[0];
         const ids = await resolveIds(job);
         if (stop.aborted) return;
         if (!job.ids) {
           queue = [{ ...job, ids } as UpdateJob, ...queue.slice(1)];
           await saveQueue(queue);
+          if (stop.aborted) return;
         }
         setPhase(job.id, () => ({ total: ids.length }));
-        const series = job.kind === 'series' ? new Map((await catalog.listSeries()).map((each) => [each.id, each])) : null;
+        const series = new Map(job.kind === 'series' ? (await catalog.listSeries()).map((each) => [each.id, each]) : []);
+        if (stop.aborted) return;
+
+        // Les résultats arrivent dans le désordre mais sont comptés dans l'ordre : la position suffit pour reprendre.
+        const results = new Map<number, ReturnType<typeof attempt>>();
+        let next = index;
+        let active = 0;
+        const fill = () => {
+          while (!stop.aborted && active < sources.parallel && next < ids.length && next < index + sources.parallel * MAX_AHEAD) {
+            active++;
+            const result = attempt(job.kind, ids[next]!, series, sources, stop);
+            results.set(next++, result);
+            const free = () => {
+              active--;
+              fill();
+            };
+            result.then(free, free);
+          }
+        };
         let failures = 0;
         while (index < ids.length) {
-          const id = ids[index]!;
-          const update = async () => {
-            if (!series) return updateBook(id, catalog, sources);
-            const summary = series.get(id);
-            return summary ? updateOneSeries(summary, catalog, sources) : null;
-          };
-          let report: UpdateReport | null;
-          let failed = false;
-          const leaves = activity.leaves();
-          try {
-            report = await update();
-          } catch (cause) {
-            if (cause instanceof StoppedError) return;
-            failed = true;
-            const title = series ? series.get(id)?.name : (await catalog.get(id).catch(() => null))?.title;
-            report = { id, title: title ?? '', outcome: 'retry', text: `Échec : ${errorMessage(cause)}` };
-          }
-          if (stop.aborted) return;
-          if (report?.outcome === 'retry' && leaves !== activity.leaves()) {
-            // Android a pu couper la connexion pendant l'absence : cet essai ne compte pas.
-            await activity.whenActive();
-            if (stop.aborted) return;
-            continue;
-          }
+          fill();
+          const result = await results.get(index)!;
+          if (!result || stop.aborted) return;
+          results.delete(index);
+          const { report, failed } = result;
           failures = failed ? failures + 1 : 0;
           if (failures >= MAX_FAILURES) {
             // Les derniers échecs seront refaits.
             const undone = failures - 1;
             index -= undone;
+            // Les essais en cours sont abandonnés : ils seront refaits aussi.
+            own.abort();
             setPhase(job.id, ({ done, reports }) => ({ done: done - undone, reports: reports.slice(0, reports.length - undone) }));
+            set({ status: 'waiting', error: report!.text });
             await storage.saveCursor({ job: job.id, index }).catch(() => undefined);
-            if (!stop.aborted) set({ status: 'waiting', error: report!.text });
             return;
           }
           index++;
@@ -142,7 +188,10 @@ export function createUpdater({ catalog, openSources, storage, activity, newId }
       }
       set({ status: 'done' });
     } catch (cause) {
-      if (!stop.aborted) set({ status: 'stopped', error: errorMessage(cause) });
+      if (!stop.aborted) {
+        own.abort();
+        set({ status: 'stopped', error: errorMessage(cause) });
+      }
     }
   }
 

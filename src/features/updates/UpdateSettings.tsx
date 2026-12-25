@@ -5,16 +5,21 @@ import { z } from 'zod';
 import { useContainer } from '@/bootstrap/AppProvider';
 import { ChoiceField, Field } from '@/components/form';
 import { Body, Button, Card } from '@/components/ui';
+import { DEFAULT_RHYTHM, DEFAULT_SYNC_DAYS, type AppSettings } from '@/database/repositories/settingsRepository';
 
 import { PAUSE_NOTE } from './labels';
 import { UpdateBanner } from './UpdateBanner';
 import { useUpdates } from './useUpdates';
 
+const DAYS = /^\d{1,3}$/;
 const YES_NO = [{ value: 'yes', label: 'Oui' }, { value: 'no', label: 'Non' }];
 const AUTOMATIC = [
   { key: 'updateBooksAfterImport', label: 'Compléter les œuvres après un import' },
   { key: 'updateSeriesAfterImport', label: 'Mettre à jour les séries après un import' },
 ] as const;
+const RHYTHM_CHOICES: { value: AppSettings['syncRhythm']; label: string }[] = [
+  { value: 'gentle', label: 'Prudent' }, { value: 'normal', label: 'Normal' }, { value: 'fast', label: 'Rapide' },
+];
 /** L'adresse voyage dans un en-tête : lettres sans accents seulement. */
 const emailSchema = z.union([z.literal(''), z.email().regex(/^[\x21-\x7e]+$/).max(200)]);
 
@@ -24,14 +29,19 @@ export function UpdateSettings() {
   const { start, state } = useUpdates();
   const router = useRouter();
   const [values, setValues] = useState<Record<(typeof AUTOMATIC)[number]['key'], boolean> | null>(null);
+  const [rhythm, setRhythm] = useState<AppSettings['syncRhythm'] | null>(null);
+  const [days, setDays] = useState('');
   const [email, setEmail] = useState('');
   const [emailState, setEmailState] = useState<'saved' | 'invalid' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = state.status === 'running';
 
   useEffect(() => {
-    Promise.all([settings.get('updateBooksAfterImport'), settings.get('updateSeriesAfterImport'), settings.get('contactEmail')]).then(
-      ([books, series, contact]) => {
+    Promise.all([settings.get('updateBooksAfterImport'), settings.get('updateSeriesAfterImport'), settings.get('contactEmail'),
+      settings.get('syncRhythm'), settings.get('syncDays')]).then(
+      ([books, series, contact, savedRhythm, savedDays]) => {
+        setRhythm(savedRhythm ?? DEFAULT_RHYTHM);
+        setDays(String(savedDays ?? DEFAULT_SYNC_DAYS));
         setValues({ updateBooksAfterImport: books ?? true, updateSeriesAfterImport: series ?? true });
         setEmail(contact ?? '');
       },
@@ -91,6 +101,39 @@ export function UpdateSettings() {
               />
             ))
           : null}
+        {rhythm ? (
+          <>
+            <ChoiceField
+              label="Rythme"
+              equal
+              choices={RHYTHM_CHOICES}
+              value={rhythm}
+              onChange={(value) =>
+                attempt(async () => {
+                  await settings.set('syncRhythm', value as AppSettings['syncRhythm']);
+                  setRhythm(value as AppSettings['syncRhythm']);
+                })
+              }
+            />
+            <Body tone="muted">
+              Rapide : trois à la fois, au risque que les sources fassent patienter Bulleo. Prudent : une à la fois. Le choix vaut pour la prochaine mise
+              à jour.
+            </Body>
+            <Field
+              label="Ne pas refaire avant (en jours)"
+              value={days}
+              keyboardType="number-pad"
+              error={DAYS.test(days) ? undefined : 'Nombre attendu : de 0 à 999.'}
+              onChangeText={(text) => {
+                setDays(text);
+                if (DAYS.test(text)) void attempt(() => settings.set('syncDays', Number(text)));
+              }}
+            />
+            <Body tone="muted">
+              Une œuvre ou une série synchronisée depuis moins longtemps est laissée de côté, sauf si une source n’avait pas répondu. 0 : tout refaire.
+            </Body>
+          </>
+        ) : null}
         {error ? <Body tone="danger">{error}</Body> : null}
       </Card>
       <Card title="Adresse de contact">

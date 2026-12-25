@@ -384,3 +384,36 @@ tableur. Un CSV enregistré dans l'encodage de Windows, avec un ISBN arrondi et 
 - Reste à essayer sur l'Oppo : toute la liste, avec les vraies collections.
 
 Essai sur l'Oppo Reno le 25 décembre 2026 : version 0.16.0 concluante, d'après l'utilisateur. Détail par point non communiqué.
+
+## 21. Liste de contrôle sur appareil, version 0.17.0
+
+| N° | Action | Résultat attendu |
+|---|---|---|
+| X-1 | Installer par-dessus la 0.16.0 | Collections, œuvres, notes et couvertures conservées |
+| X-2 | Ouvrir l'application | Le logo entier reste environ une seconde ; un appui passe l'animation |
+| X-3 | Regarder les onglets et le bandeau | Ajouter en dernier ; ▾ à côté du nom, nombre d'œuvres à droite |
+| X-4 | Œuvres : faire défiler | Les barres « Recherche » et « Tri » restent visibles |
+| X-5 | Trier par note, puis inverser | Meilleures d'abord ; les œuvres sans note à la fin dans les deux sens |
+| X-6 | Trier par série, séparer les séries, revenir au tri par titre | Séries réunies d'office ; le choix habituel revient |
+| X-7 | Trier par auteur, en grille | Auteur entre parenthèses sous le titre |
+| X-8 | Ajouter : loupe et appareil photo de chaque champ | Résultats, ou fiche remplie en dessous |
+| X-9 | Chercher deux œuvres à la suite sans enregistrer | Rien de la première ne reste dans la fiche de la seconde |
+| X-10 | Remplir à la main, changer de collection par le bandeau, enregistrer | L'œuvre est dans la collection affichée ; la fiche d'Ajouter est vide |
+| X-11 | Reco : toucher une proposition trouvée | L'onglet Ajouter s'ouvre, fiche remplie |
+| X-12 | Paramètres → rythme Rapide, puis mettre à jour les œuvres | Nettement plus rapide qu'en 0.16.0 |
+| X-13 | Ouvrir une fiche mise à jour | « Synchronisée le … », ou « KO » si une source n'a pas répondu |
+| X-14 | Relancer la mise à jour des œuvres | Seules les œuvres KO ou jamais synchronisées sont comptées |
+| X-15 | Paramètres → délai à 0 | Toutes les œuvres incomplètes ayant un ISBN sont de nouveau comptées |
+
+**Résultats sur émulateur (Android 15, 25 décembre 2026)**, 12 œuvres importées en 0.16.0 puis mise à niveau :
+
+- Conformes : X-1 (la mise à jour commencée en 0.16.0 a repris), X-3, X-4, X-6 pour les séries réunies d'office, X-7, X-9, X-13 pour la date, X-14 pour le compte.
+- X-5 : ordre conforme, ordre inversé non essayé. X-8 : loupes conformes, photos non essayées. X-10 : enregistrement et fiche vidée
+  conformes, changement de collection non essayé. X-12 : réglage enregistré, vitesse non mesurée dans l'application.
+- Non essayés : X-2, X-11, X-15, et l'affichage « KO ».
+- Mesure depuis le Codespace, 8 œuvres : 5,4 s par œuvre une par une, 1,6 s trois à la fois ; la BnF répond en 2 à 6 s et n'a pas répondu en 10 s à 4 demandes sur 16.
+- Défaut connu : après le choix d'une œuvre dans les résultats, le champ ISBN de la fiche reste vide pendant la recherche, puis se remplit
+  avec elle. Lire la demande au retour sur l'onglet (`useFocusEffect`) ne suffit pas ; les tests ne le reproduisent pas.
+- **L'Oppo reste à tester.**
+
+Issues nº 12 à 17 fermées par l'utilisateur le 25 décembre 2026. Détail de l'essai sur l'Oppo non communiqué.
