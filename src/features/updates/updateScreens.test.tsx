@@ -54,16 +54,32 @@ it('suit la mise à jour, l’arrête, la reprend et relance les échecs', async
   expect(mockUpdates.retry).toHaveBeenCalled();
 });
 
-it('demande les collections et compte ce qui reste à synchroniser', async () => {
+it('ne synchronise que les collections touchées', async () => {
+  mockContainer.catalog.listIncomplete.mockResolvedValueOnce([{ id: 'b', collectionId: 'c' }, { id: 'x', collectionId: 'c' }, { id: 'y', collectionId: 'j' }]);
   await render(<BooksUpdateScreen />);
-  await fireEvent.press(await screen.findByLabelText('Mes BD (1)'));
-  screen.getByLabelText('Jean (0)');
-  expect(screen.getByRole('button', { name: 'Rien à mettre à jour' })).toBeDisabled();
-  await fireEvent.press(screen.getByLabelText('Mes BD (1)'));
-  await press('Mettre à jour 1 œuvre');
+  const mine = await screen.findByLabelText('Mes BD (2)');
+  expect(mine.props.accessibilityState.selected).toBe(false);
+  expect(screen.getByRole('button', { name: 'Choisissez une collection' })).toBeDisabled();
+  await fireEvent.press(mine);
+  screen.getByText('✓ Mes BD (2)');
+  screen.getByText('Jean (1)');
+  await press('Mettre à jour 2 œuvres');
   expect(mockContainer.catalog.listIncomplete).toHaveBeenLastCalledWith('2026-01-01');
-  expect(mockUpdates.start).toHaveBeenCalledWith([{ kind: 'books', ids: ['b'] }]);
+  expect(mockUpdates.start).toHaveBeenCalledWith([{ kind: 'books', ids: ['b', 'x'] }]);
   expect(mockRouter.replace).toHaveBeenCalledWith('/updates');
+});
+
+it('choisit d’office une collection unique, et dit quand il n’y a rien à faire', async () => {
+  const { list } = mockContainer.collections;
+  mockContainer.collections.list = async () => [{ id: 'c', name: 'Mes BD', books: 2 }];
+  const { unmount } = await render(<BooksUpdateScreen />);
+  await screen.findByText('✓ Mes BD (1)');
+  screen.getByRole('button', { name: 'Mettre à jour 1 œuvre' });
+  await unmount();
+  mockContainer.collections.list = list;
+  await render(<BooksUpdateScreen />);
+  await fireEvent.press(await screen.findByLabelText('Jean (0)'));
+  expect(screen.getByRole('button', { name: 'Rien à mettre à jour' })).toBeDisabled();
 });
 
 it('règle le rythme et le délai, et refuse un délai faux', async () => {

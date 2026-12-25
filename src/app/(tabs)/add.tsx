@@ -31,8 +31,7 @@ function AddForm({ onDone }: { onDone: () => void }) {
   /** Un nouvel objet à chaque demande : chercher deux fois le même ISBN reste possible. */
   const [request, setRequest] = useState<{ isbn: string } | null>(null);
 
-  // Œuvre choisie dans Reco ou dans les résultats d'une recherche. Lue au retour sur l'onglet : tant qu'il est caché,
-  // les champs remplis ne s'affichent pas.
+  // Œuvre choisie dans Reco ou dans les résultats d'une recherche. Lue au retour sur l'onglet.
   useFocusEffect(
     useCallback(() => {
       const isbn = takeAddRequest();

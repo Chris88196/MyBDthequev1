@@ -13,6 +13,8 @@ export interface AppSettings {
   lastCollectionId: string;
   /** Une seule vignette par série dans l'onglet Œuvres. */
   collapseSeries: boolean;
+  /** Barres de recherche et de tri de l'onglet Œuvres. */
+  barHeight: 'narrow' | 'wide';
   /** Lignes du résumé affichées avant l'appui ; 0 : toutes. */
   summaryLines: 5 | 10 | 20 | 0;
   /** Recherche par titre ou auteur. */
@@ -36,6 +38,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_GRID_COLUMNS: AppSettings['gridColumns'] = 3;
+export const DEFAULT_BAR_HEIGHT: AppSettings['barHeight'] = 'narrow';
 export const DEFAULT_SUMMARY_LINES: AppSettings['summaryLines'] = 10;
 export const DEFAULT_RHYTHM: AppSettings['syncRhythm'] = 'normal';
 export const DEFAULT_SYNC_DAYS = 30;

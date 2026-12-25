@@ -1,15 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import BookScreen from '@/app/books/[id]/index';
 
 const mockBook = { id: 'a', collectionId: 'c', collection: 'Mes BD', title: 'Âme rouge', series: null, volume: null, authors: [], publisher: null, year: null, isbn: null, summary: null as string | null, rating: null as number | null, lastSyncedAt: null as string | null, syncFailed: false };
 let mockCover: object | null;
 let mockParams: { id: string; added?: string };
-const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
+const mockRouter = { push: jest.fn(), dismissTo: jest.fn(), back: jest.fn() };
 let mockLines: number | null = null;
 const mockContainer = {
   settings: { get: async () => mockLines },
-  catalog: { get: async () => ({ ...mockBook, cover: mockCover }), setRating: jest.fn(async () => undefined) },
+  catalog: { get: async () => ({ ...mockBook, cover: mockCover }), setRating: jest.fn(async () => undefined), delete: jest.fn(async (_id: string) => undefined) },
   images: { uri: () => 'file:///couverture.jpg' },
   changes: { subscribe: () => () => undefined },
 };
@@ -106,4 +107,16 @@ it.each([
   Object.assign(mockBook, { lastSyncedAt, syncFailed });
   await render(<BookScreen />);
   await screen.findByText(text);
+});
+
+it('supprime par la poubelle, après confirmation', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  await render(<BookScreen />);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Supprimer' }));
+  expect(alert.mock.calls[0]![0]).toBe('Supprimer cette œuvre ?');
+  expect(mockContainer.catalog.delete).not.toHaveBeenCalled();
+  await act(async () => alert.mock.calls[0]![2]![1]!.onPress!());
+  expect(mockContainer.catalog.delete).toHaveBeenCalledWith('a');
+  expect(mockRouter.back).toHaveBeenCalled();
+  alert.mockRestore();
 });

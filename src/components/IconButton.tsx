@@ -13,12 +13,14 @@ interface Props {
   disabled?: boolean;
   /** Action principale de l'écran, flottante et plus grande. */
   main?: boolean;
-  /** Pour une barre peu haute ; la zone à toucher reste large. */
-  small?: boolean;
+  /** Diamètre, 42 au départ ; la zone à toucher d'un petit bouton reste large. */
+  size?: number;
+  /** Action qui supprime. */
+  danger?: boolean;
 }
 
 /** Bouton rond réduit à son icône. */
-export function IconButton({ icon, label, onPress, selected, disabled, main, small }: Props) {
+export function IconButton({ icon, label, onPress, selected, disabled, main, size = 42, danger }: Props) {
   const theme = useTheme();
   return (
     <Touchable
@@ -27,22 +29,21 @@ export function IconButton({ icon, label, onPress, selected, disabled, main, sma
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}
-      hitSlop={small ? 8 : 4}
+      hitSlop={size < 42 ? 8 : 4}
       style={[
         styles.button,
-        { backgroundColor: selected ? brand.violet : theme.surfaceAlt, borderColor: selected ? brand.violet : theme.border },
+        { width: size, height: size, borderRadius: size / 2 },
+        { backgroundColor: selected ? brand.violet : theme.surfaceAlt, borderColor: selected ? brand.violet : danger ? theme.danger : theme.border },
         main && styles.main,
-        small && styles.small,
         disabled && styles.disabled,
       ]}>
-      <SymbolView name={icon} size={main ? 30 : small ? 18 : 22} tintColor={selected || main ? brand.onBrand : theme.text} />
+      <SymbolView name={icon} size={main ? 30 : size < 42 ? Math.round(size * 0.6) : 22} tintColor={selected || main ? brand.onBrand : danger ? theme.danger : theme.text} />
     </Touchable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  small: { width: 30, height: 30, borderRadius: 15 },
+  button: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.5 },
   main: {
     width: 60, height: 60, borderRadius: 30, borderWidth: 0, backgroundColor: brand.violet, backgroundImage: brand.gradient,

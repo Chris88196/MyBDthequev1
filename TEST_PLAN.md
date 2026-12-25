@@ -417,3 +417,17 @@ Essai sur l'Oppo Reno le 25 décembre 2026 : version 0.16.0 concluante, d'après
 - **L'Oppo reste à tester.**
 
 Issues nº 12 à 17 fermées par l'utilisateur le 25 décembre 2026. Détail de l'essai sur l'Oppo non communiqué.
+
+## 22. Version 0.18.0 : retours sur la 0.17.0 (issues nº 18 à 24)
+
+À essayer sur l'Oppo, installée par-dessus la 0.17.0 :
+
+- [ ] Ajouter : choisir un résultat de recherche ; l'ISBN s'affiche tout de suite et le logo s'anime pendant la recherche.
+- [ ] Reco : une proposition ouvre Ajouter avec son ISBN, puis la fiche remplie.
+- [ ] Ajouter et Modifier : photographier, choisir et retirer une couverture avec les icônes sans texte.
+- [ ] Paramètres, « Mettre à jour les œuvres » : aucune collection choisie au départ ; toucher la collection la coche, et le bouton reprend son nombre.
+- [ ] Accueil : taille du logo et espace avant les collections.
+- [ ] Consultation : la poubelle demande confirmation avant de supprimer.
+- [ ] Paramètres, « Hauteur des barres de recherche et de tri » : Large agrandit les deux barres de l'onglet Œuvres.
+
+**Résultats sur émulateur (Android 15, 25 décembre 2026)** : mise à niveau depuis la 0.17.0 (13 œuvres gardées), ISBN affiché pendant la recherche et sans réseau, logo animé, accueil, bloc de la couverture dans Ajouter, icône poubelle, barres larges et choix des collections conformes. Non essayés sur émulateur : l'arrivée depuis Reco, les boutons photo, la suppression, un nombre d'œuvres à synchroniser différent de 0 (couvert par les tests automatiques).

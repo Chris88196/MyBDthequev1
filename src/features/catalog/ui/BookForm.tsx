@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { useContainer } from '@/bootstrap/AppProvider';
@@ -14,6 +14,7 @@ import { errorMessage } from '@/utils/errors';
 import { bookSchema, bookToForm, type BookFormValues } from '../schemas';
 import { CoverPicker } from './CoverPicker';
 import { FormScreen } from './FormScreen';
+import { SearchingLogo } from './SearchingLogo';
 
 interface Props {
   defaults: BookFormValues;
@@ -37,6 +38,11 @@ export function BookForm({ defaults, cover, tab, onSubmit }: Props) {
   /** Ce que la dernière recherche a rempli, et pour quel ISBN. */
   const filled = useRef<{ isbn: string; values: Partial<BookFormValues>; coverUri: string | null } | null>(null);
   const latest = useRef(0);
+  /**
+   * Change à chaque recherche de l'onglet Ajouter, pour recréer les champs avec leur valeur. Au retour des résultats,
+   * l'onglet est encore recouvert : Android n'affiche pas un texte changé à ce moment-là.
+   */
+  const [round, setRound] = useState(0);
 
   /** Une autre œuvre est cherchée : ce qui venait de la précédente ne doit pas s'y mélanger. La saisie à la main reste. */
   const forgetFound = (isbn: string) => {
@@ -58,6 +64,7 @@ export function BookForm({ defaults, cover, tab, onSubmit }: Props) {
     forgetFound(isbn);
     setNotice(null);
     setSearching(true);
+    if (tab) setRound(request);
     try {
       const found = await lookup.findByIsbn(isbn);
       if (outdated()) return;
@@ -115,50 +122,52 @@ export function BookForm({ defaults, cover, tab, onSubmit }: Props) {
       tab={tab}
       extraDirty={change.kind !== 'keep'}
       onSubmit={(book, leave) => onSubmit(book, change, leave)}>
-      {field('isbn', {
-        label: 'ISBN',
-        autoCapitalize: 'characters',
-        action: tab ? undefined : (
-          <Button
-            label="Remplir"
-            accessibilityLabel="Remplir avec internet"
-            icon={{ ios: 'globe', android: 'travel_explore' }}
-            selected={false}
-            busy={searching}
-            onPress={search}
-          />
-        ),
-      })}
-      {notice ? <Body tone={notice.failed ? 'danger' : 'muted'}>{notice.text}</Body> : null}
-      {tab && searching ? <Body tone="muted">Recherche de la fiche en cours…</Body> : null}
-      <CoverPicker current={cover} change={change} onChange={setChange} />
-      <Controller
-        control={form.control}
-        name="collectionId"
-        render={({ field: input }) =>
-          // Avec une seule collection, il n'y a rien à choisir ; dans l'onglet Ajouter, c'est le bandeau qui choisit.
-          !tab && choices && (choices.length > 1 || !input.value) ? (
-            <ChoiceField
-              label="Collection"
-              singleLine
-              choices={choices.map(({ id, name }) => ({ value: id, label: name }))}
-              value={input.value}
-              onChange={input.onChange}
+      {tab && searching ? <SearchingLogo /> : null}
+      <Fragment key={round}>
+        {field('isbn', {
+          label: 'ISBN',
+          autoCapitalize: 'characters',
+          action: tab ? undefined : (
+            <Button
+              label="Remplir"
+              accessibilityLabel="Remplir avec internet"
+              icon={{ ios: 'globe', android: 'travel_explore' }}
+              selected={false}
+              busy={searching}
+              onPress={search}
             />
-          ) : (
-            <></>
-          )
-        }
-      />
-      {field('title', { label: 'Titre' })}
-      {field('series', { label: 'Série (facultatif)', suggest: (text) => catalog.suggest('series', text) })}
-      {field('volume', { label: 'Tome', keyboardType: 'number-pad' })}
-      {field('authors', {
-        label: 'Auteur', autoCapitalize: 'words', placeholder: 'Plusieurs : séparez par une virgule', suggest: suggestAuthors,
-      })}
-      {field('publisher', { label: 'Éditeur', autoCapitalize: 'words', suggest: (text) => catalog.suggest('publishers', text) })}
-      {field('year', { label: 'Année de parution', keyboardType: 'number-pad' })}
-      {field('summary', { label: 'Résumé', multiline: true })}
+          ),
+        })}
+        {notice ? <Body tone={notice.failed ? 'danger' : 'muted'}>{notice.text}</Body> : null}
+        <CoverPicker current={cover} change={change} onChange={setChange} />
+        <Controller
+          control={form.control}
+          name="collectionId"
+          render={({ field: input }) =>
+            // Avec une seule collection, il n'y a rien à choisir ; dans l'onglet Ajouter, c'est le bandeau qui choisit.
+            !tab && choices && (choices.length > 1 || !input.value) ? (
+              <ChoiceField
+                label="Collection"
+                singleLine
+                choices={choices.map(({ id, name }) => ({ value: id, label: name }))}
+                value={input.value}
+                onChange={input.onChange}
+              />
+            ) : (
+              <></>
+            )
+          }
+        />
+        {field('title', { label: 'Titre' })}
+        {field('series', { label: 'Série (facultatif)', suggest: (text) => catalog.suggest('series', text) })}
+        {field('volume', { label: 'Tome', keyboardType: 'number-pad' })}
+        {field('authors', {
+          label: 'Auteur', autoCapitalize: 'words', placeholder: 'Plusieurs : séparez par une virgule', suggest: suggestAuthors,
+        })}
+        {field('publisher', { label: 'Éditeur', autoCapitalize: 'words', suggest: (text) => catalog.suggest('publishers', text) })}
+        {field('year', { label: 'Année de parution', keyboardType: 'number-pad' })}
+        {field('summary', { label: 'Résumé', multiline: true })}
+      </Fragment>
     </FormScreen>
   );
 }
