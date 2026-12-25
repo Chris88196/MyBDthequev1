@@ -382,3 +382,5 @@ tableur. Un CSV enregistré dans l'encodage de Windows, avec un ISBN arrondi et 
 - La BnF a coupé les connexions du Codespace pendant une partie de l'essai : les autres sources ont pris le relais, et une seconde mise à
   jour a complété des œuvres une fois la BnF revenue.
 - Reste à essayer sur l'Oppo : toute la liste, avec les vraies collections.
+
+Essai sur l'Oppo Reno le 25 décembre 2026 : version 0.16.0 concluante, d'après l'utilisateur. Détail par point non communiqué.
