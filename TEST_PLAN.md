@@ -415,3 +415,5 @@ Essai sur l'Oppo Reno le 25 décembre 2026 : version 0.16.0 concluante, d'après
 - Défaut connu : après le choix d'une œuvre dans les résultats, le champ ISBN de la fiche reste vide pendant la recherche, puis se remplit
   avec elle. Lire la demande au retour sur l'onglet (`useFocusEffect`) ne suffit pas ; les tests ne le reproduisent pas.
 - **L'Oppo reste à tester.**
+
+Issues nº 12 à 17 fermées par l'utilisateur le 25 décembre 2026. Détail de l'essai sur l'Oppo non communiqué.
