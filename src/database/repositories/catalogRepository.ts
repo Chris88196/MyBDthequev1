@@ -1,8 +1,9 @@
 import { toIsbn13 } from '@/services/isbn/isbn';
-import type { Book, BookInput, CollectionItem, CollectionQuery, ImageRef, KnownBook, SeriesSummary, StoredWork, UncoveredBook } from '@/types/catalog';
+import type { Book, BookInput, CollectionItem, CollectionQuery, ImageRef, KnownBook, ListSection, SeriesSummary, StoredWork } from '@/types/catalog';
 import { normalizeText } from '@/utils/text';
 
 import { first, type SqlDriver, type SqlValue } from '../driver';
+import { letterOf, orderSections, OTHERS, UNTITLED } from '@/utils/sections';
 import { toMatch } from '../search/searchQuery';
 import type { Tx } from '../transaction';
 
@@ -16,8 +17,11 @@ export interface CatalogRepository {
   /** Toutes les œuvres d'une collection, dans l'ordre d'ajout. */
   readAll(collectionId: string): Promise<StoredWork[]>;
   update(tx: Tx, id: string, input: BookInput): Promise<void>;
-  /** Livres sans couverture, par titre. */
-  listWithoutCover(): Promise<UncoveredBook[]>;
+  /** Œuvres de ces collections auxquelles il manque une information ou la couverture, par titre. */
+  listIncomplete(collectionIds: string[]): Promise<string[]>;
+  /** Séries de ces œuvres, sans doublon, par ordre alphabétique. */
+  seriesOf(bookIds: string[]): Promise<string[]>;
+  seriesNames(): Promise<string[]>;
   isWithoutCover(tx: Tx, id: string): Promise<boolean>;
   setCover(tx: Tx, id: string, coverId: string | null): Promise<void>;
   delete(tx: Tx, id: string): Promise<void>;
@@ -31,6 +35,8 @@ export interface CatalogRepository {
   list(query: CollectionQuery, offset: number, limit: number): Promise<CollectionItem[]>;
   /** Lignes de la liste : une série réunie compte pour une. */
   count(query: Pick<CollectionQuery, 'collectionId' | 'search' | 'collapsed'>): Promise<number>;
+  /** Découpage de la liste, dans son ordre. Une seule section sans nom pour une recherche ou un tri par ajout. */
+  sections(query: CollectionQuery): Promise<ListSection[]>;
   /**
    * Séries ayant au moins un livre, par ordre alphabétique. Les tomes sont ceux de la collection, ou de toutes
    * si elle est absente ; la vignette, le nombre d'albums et l'article sont communs.
@@ -57,7 +63,7 @@ const order = (sort: Exclude<CollectionQuery['sort'], 'SERIES'>, reversed: boole
   const [up, down] = reversed ? ['DESC', 'ASC'] : ['ASC', 'DESC'];
   return {
     TITLE: `d.titles ${up}, e.id ${up}`,
-    AUTHOR: `d.authors = '', d.authors ${up}, d.titles ${up}, e.id ${up}`,
+    AUTHOR: `d.author_key = '', d.author_key ${up}, d.titles ${up}, e.id ${up}`,
     YEAR: `e.publication_year IS NULL, e.publication_year ${down}, d.titles ${up}, e.id ${up}`,
     ADDED_AT: `e.created_at ${down}, e.id ${up}`,
   }[sort];
@@ -200,9 +206,33 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
   }
 
   /** Une ligne par série d'au moins deux œuvres, une ligne par autre œuvre. */
-  async function collapsedPage(
-    { collectionId, sort, reversed }: CollectionQuery, offset: number, limit: number,
-  ): Promise<{ id: string; grouped: number | null }[]> {
+  async function collapsedRows<T>(
+    { collectionId, sort }: CollectionQuery, columns: string, rest: string, params: SqlValue[],
+  ): Promise<T[]> {
+    return db.all<T>(
+      `WITH names AS MATERIALIZED (SELECT value ->> 'id' AS id, value ->> 'key' AS name FROM json_each(?)),
+       books AS MATERIALIZED (
+         SELECT e.id, se.series_id AS seriesId, e.publication_year AS year, e.created_at AS added ${SERIES_OF_COLLECTION}),
+       groups AS MATERIALIZED (
+         SELECT b.seriesId, count(*) AS grouped, max(b.year) AS year, max(b.added) AS added,
+           ${sort === 'AUTHOR' ? "min(nullif(d.author_key, ''))" : 'NULL'} AS author
+         FROM books b ${sort === 'AUTHOR' ? 'JOIN search_documents d ON d.edition_id = b.id' : ''}
+         WHERE b.seriesId IS NOT NULL GROUP BY b.seriesId HAVING count(*) > 1)
+       SELECT ${columns} FROM (
+         SELECT g.seriesId AS id, g.grouped, n.name AS title, n.name AS series, g.author, g.year, g.added
+         FROM groups g JOIN names n ON n.id = g.seriesId
+         UNION ALL
+         -- Les titres ne sont lus que pour les œuvres restées seules.
+         SELECT b.id, NULL, d.titles, n.name, nullif(d.author_key, ''), b.year, b.added
+         FROM books b CROSS JOIN search_documents d ON d.edition_id = b.id LEFT JOIN names n ON n.id = b.seriesId
+         WHERE b.seriesId IS NULL OR b.seriesId NOT IN (SELECT seriesId FROM groups))
+       ${rest}`,
+      [JSON.stringify(await seriesKeys()), collectionId, ...params],
+    );
+  }
+
+  async function collapsedPage(query: CollectionQuery, offset: number, limit: number): Promise<{ id: string; grouped: number | null }[]> {
+    const { sort, reversed } = query;
     const [up, down] = reversed ? ['DESC', 'ASC'] : ['ASC', 'DESC'];
     const orders: Record<CollectionQuery['sort'], string> = {
       TITLE: `title ${up}, id ${up}`,
@@ -211,26 +241,7 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       YEAR: `year IS NULL, year ${down}, title ${up}, id ${up}`,
       ADDED_AT: `added ${down}, id ${up}`,
     };
-    return db.all(
-      `WITH names AS MATERIALIZED (SELECT value ->> 'id' AS id, value ->> 'key' AS name FROM json_each(?)),
-       books AS MATERIALIZED (
-         SELECT e.id, se.series_id AS seriesId, e.publication_year AS year, e.created_at AS added ${SERIES_OF_COLLECTION}),
-       groups AS MATERIALIZED (
-         SELECT b.seriesId, count(*) AS grouped, max(b.year) AS year, max(b.added) AS added,
-           ${sort === 'AUTHOR' ? "min(nullif(d.authors, ''))" : 'NULL'} AS author
-         FROM books b ${sort === 'AUTHOR' ? 'JOIN search_documents d ON d.edition_id = b.id' : ''}
-         WHERE b.seriesId IS NOT NULL GROUP BY b.seriesId HAVING count(*) > 1)
-       SELECT id, grouped FROM (
-         SELECT g.seriesId AS id, g.grouped, n.name AS title, n.name AS series, g.author, g.year, g.added
-         FROM groups g JOIN names n ON n.id = g.seriesId
-         UNION ALL
-         -- Les titres ne sont lus que pour les œuvres restées seules.
-         SELECT b.id, NULL, d.titles, n.name, nullif(d.authors, ''), b.year, b.added
-         FROM books b CROSS JOIN search_documents d ON d.edition_id = b.id LEFT JOIN names n ON n.id = b.seriesId
-         WHERE b.seriesId IS NULL OR b.seriesId NOT IN (SELECT seriesId FROM groups))
-       ORDER BY ${orders[sort]} LIMIT ? OFFSET ?`,
-      [JSON.stringify(await seriesKeys()), collectionId, limit, offset],
-    );
+    return collapsedRows(query, 'id, grouped', `ORDER BY ${orders[sort]} LIMIT ? OFFSET ?`, [limit, offset]);
   }
 
   /** Séries réunies d'une page, avec leur vignette ou la première couverture de la collection. */
@@ -324,11 +335,25 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       );
       await writeSeries(tx, id, book);
     },
-    listWithoutCover: () =>
-      db.all(
-        `SELECT e.id, e.title, e.isbn FROM editions e JOIN search_documents d ON d.edition_id = e.id
-         WHERE e.cover_image_id IS NULL ORDER BY ${order('TITLE', false)}`,
-      ),
+    listIncomplete: async (collectionIds) =>
+      (await db.all<{ id: string }>(
+        `SELECT e.id FROM editions e JOIN works w ON w.id = e.work_id JOIN search_documents d ON d.edition_id = e.id
+         WHERE e.collection_id IN (SELECT value FROM json_each(?)) AND (e.cover_image_id IS NULL OR e.publisher_id IS NULL
+           OR e.publication_year IS NULL OR w.description IS NULL OR d.author_key = ''
+           OR NOT EXISTS (SELECT 1 FROM edition_coverage ec JOIN series_entries se ON se.id = ec.series_entry_id
+             WHERE ec.edition_id = e.id AND se.volume_number IS NOT NULL))
+         ORDER BY ${order('TITLE', false)}`,
+        [JSON.stringify(collectionIds)],
+      )).map(({ id }) => id),
+    async seriesOf(bookIds) {
+      const rows = await db.all<{ id: string; name: string }>(
+        `SELECT DISTINCT s.id, s.name FROM json_each(?) b JOIN edition_coverage ec ON ec.edition_id = b.value
+         JOIN series_entries se ON se.id = ec.series_entry_id JOIN series s ON s.id = se.series_id`,
+        [JSON.stringify(bookIds)],
+      );
+      return rows.map(({ id, name }) => ({ id, key: normalizeText(name) })).sort((x, y) => (x.key < y.key ? -1 : 1)).map(({ id }) => id);
+    },
+    seriesNames: async () => (await db.all<{ name: string }>('SELECT name FROM series')).map(({ name }) => name),
     isWithoutCover: async (tx, id) =>
       (await first(tx, 'SELECT id FROM editions WHERE id = ? AND cover_image_id IS NULL', [id])) !== null,
     async setCover(tx, id, coverId) {
@@ -500,6 +525,31 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
         db, `SELECT count(*) AS n FROM editions e JOIN search_documents d ON d.edition_id = e.id ${where}`, params,
       ))!.n;
     },
+    async sections(query) {
+      const { collectionId, sort, reversed, search } = query;
+      if (sort === 'ADDED_AT' || search.trim()) return [{ label: '', count: await this.count(query) }];
+      const untitled = UNTITLED[sort];
+      let rows: { label: string | null; count: number }[];
+      if (isCollapsed(query)) {
+        const label = { TITLE: letter('title'), SERIES: letter('series'), AUTHOR: letter('author'), YEAR: 'year' }[sort];
+        rows = await collapsedRows(query, `${label} AS label, count(*) AS count`, 'GROUP BY 1', []);
+      } else if (sort === 'SERIES') {
+        const letters = new Map((await seriesKeys()).map(({ id, key }) => [id, letterOf(key)]));
+        const counts = await db.all<{ id: string | null; count: number }>(
+          `SELECT se.series_id AS id, count(*) AS count ${SERIES_OF_COLLECTION} GROUP BY se.series_id`, [collectionId],
+        );
+        rows = counts.map(({ id, count }) => ({ label: id && letters.get(id)!, count }));
+      } else {
+        const label = { TITLE: letter('d.titles'), AUTHOR: letter("nullif(d.author_key, '')"), YEAR: 'e.publication_year' }[sort];
+        rows = await db.all(
+          `SELECT ${label} AS label, count(*) AS count FROM editions e JOIN search_documents d ON d.edition_id = e.id
+           WHERE e.collection_id = ? GROUP BY 1`,
+          [collectionId],
+        );
+      }
+      // Les années vont de la plus récente à la plus ancienne.
+      return orderSections(rows, untitled, sort === 'YEAR' ? !reversed : reversed);
+    },
     async suggest(kind, text) {
       const key = normalizeText(text);
       if (key.length < 2) return [];
@@ -515,6 +565,10 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     },
   };
 }
+
+/** Même découpage que `letterOf`, en SQL ; NULL reste NULL. */
+const letter = (column: string) =>
+  `CASE WHEN ${column} < 'a' THEN '#' WHEN substr(${column}, 1, 1) <= 'z' THEN upper(substr(${column}, 1, 1)) WHEN ${column} IS NOT NULL THEN '${OTHERS}' END`;
 
 /** Une recherche montre toutes les œuvres trouvées, même réunies d'habitude. */
 const isCollapsed = ({ collapsed, search }: Pick<CollectionQuery, 'collapsed' | 'search'>) => collapsed && !search.trim();

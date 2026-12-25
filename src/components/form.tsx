@@ -80,12 +80,15 @@ export function ChoiceField(props: {
   onChange: (value: string) => void;
   /** Sur une seule ligne, à faire défiler. */
   singleLine?: boolean;
+  /** Sur une seule ligne, tous de la même largeur : pour quelques mots courts. */
+  equal?: boolean;
 }) {
   const theme = useTheme();
   const line = useRef<ScrollViewInstance>(null);
   const chips = props.choices.map(({ value, label }) => (
     <View
       key={value}
+      style={props.equal && styles.equal}
       // Le choix retenu peut être hors de l'écran à l'ouverture.
       onLayout={({ nativeEvent: { layout } }) => {
         if (props.singleLine && value === props.value) line.current?.scrollTo({ x: Math.max(0, layout.x - 24), animated: false });
@@ -106,7 +109,7 @@ export function ChoiceField(props: {
           {chips}
         </ScrollView>
       ) : (
-        <View style={styles.chips}>{chips}</View>
+        <View style={props.equal ? styles.row : styles.chips}>{chips}</View>
       )}
     </View>
   );
@@ -145,5 +148,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   line: { gap: 8, paddingRight: 16 },
   chip: { minHeight: 40, borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, justifyContent: 'center' },
-  chipLabel: { fontSize: 15, fontFamily: fonts.semiBold },
+  equal: { flex: 1 },
+  chipLabel: { textAlign: 'center', fontSize: 15, fontFamily: fonts.semiBold },
 });

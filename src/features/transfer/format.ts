@@ -7,8 +7,8 @@ import { parseDelimited, writeDelimited } from './delimited';
 export type TransferFormat = 'csv' | 'txt' | 'json';
 
 export const FORMATS: Record<TransferFormat, { label: string; mimeType: string }> = {
-  csv: { label: 'CSV (Excel)', mimeType: 'text/csv' },
-  txt: { label: 'Fichier plat', mimeType: 'text/plain' },
+  csv: { label: 'CSV', mimeType: 'text/csv' },
+  txt: { label: 'Texte', mimeType: 'text/plain' },
   json: { label: 'JSON', mimeType: 'application/json' },
 };
 

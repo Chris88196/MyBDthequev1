@@ -2,7 +2,7 @@
   "expo": {
     "name": "Bulleo",
     "slug": "bulleo",
-    "version": "0.15.0",
+    "version": "0.16.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "bulleo",
@@ -11,7 +11,7 @@
     "ios": { "bundleIdentifier": "fr.mabibliotheque.app", "supportsTablet": false },
     "android": {
       "package": "fr.mabibliotheque.app",
-      "versionCode": 15,
+      "versionCode": 16,
       "allowBackup": false,
       "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"],
       "adaptiveIcon": {
@@ -37,7 +37,7 @@
           ]
         }
       ],
-      ["expo-splash-screen", { "backgroundColor": "#0D0E19", "image": "./assets/images/splash-icon.png", "imageWidth": 150 }],
+      ["expo-splash-screen", { "backgroundColor": "#0D0E19", "image": "./assets/images/splash-empty.png", "imageWidth": 150 }],
       [
         "expo-image-picker",
         {

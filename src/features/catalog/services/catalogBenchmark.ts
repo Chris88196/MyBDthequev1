@@ -1,6 +1,7 @@
 import { initializeDatabase } from '@/database/client';
 import type { SqlDriver } from '@/database/driver';
 import { createCatalogRepository } from '@/database/repositories/catalogRepository';
+import { authorKey } from '@/database/search/authorKey';
 import type { CollectionQuery } from '@/types/catalog';
 import { normalizeText } from '@/utils/text';
 
@@ -49,10 +50,11 @@ export async function fillCatalog(db: SqlDriver, books: number): Promise<void> {
   );
   await insert('edition_coverage (edition_id, series_entry_id)', list(books, (i) => [id(5, i), id(7, i)]));
   await insert(
-    'search_documents (edition_id, titles, authors, series, publisher, isbn)',
+    'search_documents (edition_id, titles, authors, series, publisher, isbn, author_key)',
     list(books, (i) => [
       id(5, i), normalizeText(title(i)), normalizeText(author(i % authors)),
       normalizeText(`${series(Math.floor(i / 8))} ${(i % 8) + 1}`), normalizeText(publisher(i % publishers)), isbnOf(i),
+      authorKey(author(i % authors)),
     ]),
   );
   await db.exec('COMMIT');
@@ -72,12 +74,11 @@ export async function runCatalogBenchmark(db: SqlDriver, books: number, onProgre
   onProgress('Mesure');
   const repository = createCatalogRepository(db, () => '', () => AT);
   const { id: collectionId } = (await db.all<{ id: string }>('SELECT id FROM collections'))[0]!;
-  /** Comme l'écran Œuvres : la liste et le nombre de résultats. */
+  /** Comme l'écran Œuvres : la liste et ses sections. */
   const page = (search: string, sort: CollectionQuery['sort'] = 'TITLE', offset = 0, collapsed = false) => async () => {
-    const [items, total] = await Promise.all([
-      repository.list({ collectionId, search, sort, reversed: false, collapsed }, offset, PAGE),
-      repository.count({ collectionId, search, collapsed }),
-    ]);
+    const query = { collectionId, search, sort, reversed: false, collapsed };
+    const [items, sections] = await Promise.all([repository.list(query, offset, PAGE), repository.sections(query)]);
+    const total = sections.reduce((sum, { count }) => sum + count, 0);
     if (!items.length || total < items.length) throw new Error(`Résultat inattendu pour « ${search} ».`);
   };
   const slowest = async (label: string, tasks: (() => Promise<unknown>)[]): Promise<CatalogTiming> => {

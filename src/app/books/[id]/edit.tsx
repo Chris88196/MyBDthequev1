@@ -16,7 +16,8 @@ export default function EditBookScreen() {
           defaults={bookToForm(book)}
           cover={book.cover}
           onSubmit={async (values, cover, leave) => {
-            await catalog.update(id, values, cover);
+            // Une mise à jour en cours a pu compléter la fiche pendant la saisie.
+            await catalog.update(id, values, cover, book);
             leave(() => router.back());
           }}
         />

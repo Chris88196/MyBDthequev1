@@ -17,7 +17,7 @@ export function createCollectionService({ repository, transactions, onChange }: 
     list: repository.list,
     create: (name: string) => write((tx) => repository.insert(tx, name)),
     rename: (id: string, name: string) => write((tx) => repository.rename(tx, id, name)),
-    move: (id: string, step: -1 | 1) => write((tx) => repository.move(tx, id, step)),
+    reorder: (ids: string[]) => write((tx) => repository.reorder(tx, ids)),
     /** Refusé tant qu'elle contient une œuvre, ou s'il n'en reste pas d'autre. */
     delete: (id: string) => write((tx) => repository.delete(tx, id)),
   };

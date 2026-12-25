@@ -9,8 +9,8 @@ export interface CollectionRepository {
   list(): Promise<Collection[]>;
   insert(tx: Tx, name: string): Promise<string>;
   rename(tx: Tx, id: string, name: string): Promise<void>;
-  /** Échange sa place avec la précédente (-1) ou la suivante (1) ; sans effet au bout de la liste. */
-  move(tx: Tx, id: string, step: -1 | 1): Promise<void>;
+  /** Range les collections dans cet ordre ; celles qui n'y sont pas restent à la fin. */
+  reorder(tx: Tx, ids: string[]): Promise<void>;
   delete(tx: Tx, id: string): Promise<void>;
 }
 
@@ -42,14 +42,11 @@ export function createCollectionRepository(db: SqlDriver, newId: () => string, n
       const { changes } = await tx.run('UPDATE collections SET name = ?, updated_at = ? WHERE id = ?', [name, now(), id]);
       if (!changes) throw new Error('Cette collection n’existe plus.');
     },
-    async move(tx, id, step) {
-      const ids = (await tx.all<Collection>(LIST)).map((collection) => collection.id);
-      const from = ids.indexOf(id);
-      const to = from + step;
-      if (from < 0 || to < 0 || to >= ids.length) return;
-      ids.splice(to, 0, ...ids.splice(from, 1));
-      for (const [position, each] of ids.entries()) {
-        await tx.run('UPDATE collections SET position = ? WHERE id = ? AND position <> ?', [position, each, position]);
+    async reorder(tx, ids) {
+      const known = (await tx.all<Collection>(LIST)).map((collection) => collection.id);
+      const wanted = ids.filter((id) => known.includes(id));
+      for (const [position, id] of [...wanted, ...known.filter((other) => !wanted.includes(other))].entries()) {
+        await tx.run('UPDATE collections SET position = ? WHERE id = ? AND position <> ?', [position, id, position]);
       }
     },
     async delete(tx, id) {

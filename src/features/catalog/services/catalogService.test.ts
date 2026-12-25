@@ -125,6 +125,40 @@ it('trie et pagine la collection', async () => {
   expect((await catalog.list({ collectionId: MES_BD, search: '', sort: 'YEAR', reversed: false, collapsed: false }, 0, 1))[0]!.authors).toBe('Émile, Zoé');
 });
 
+it('découpe la liste comme elle est triée', async () => {
+  const { catalog } = await setupCatalog();
+  const add = (title: string, author: string | null, year: number | null, series: string | null = null, volume: number | null = null) =>
+    catalog.create(book({ title, authors: author ? [author] : [], year, series, volume }), null);
+  await add('1984', 'George Orwell', 1949);
+  await add('Écume', 'Boris Vian', 1947);
+  await add('Dix', 'Jean Van Hamme', 1980, 'Thorgal', 10);
+  await add('Deux', 'Jean Van Hamme', 1980, 'Thorgal', 2);
+  await add('« Zut »', null, null, 'Élise', 1);
+  await add('Ωmega', 'Zep', 2001);
+  const sections = async (sort: CollectionQuery['sort'], reversed = false, collapsed = false, search = '') => {
+    const query = { collectionId: MES_BD, search, sort, reversed, collapsed };
+    const found = await catalog.sections(query);
+    expect(found.reduce((sum, { count }) => sum + count, 0)).toBe(await catalog.count(query));
+    return found.map(({ label, count }) => `${label}:${count}`).join(' ');
+  };
+  expect(await sections('TITLE')).toBe('#:1 D:2 E:1 Autres:2');
+  expect(await sections('TITLE', true)).toBe('Autres:2 E:1 D:2 #:1');
+  expect(await sections('AUTHOR')).toBe('O:1 V:3 Z:1 Sans auteur:1');
+  expect(await sections('AUTHOR', true)).toBe('Z:1 V:3 O:1 Sans auteur:1');
+  expect(await sections('YEAR')).toBe('2001:1 1980:2 1949:1 1947:1 Sans année:1');
+  expect(await sections('YEAR', true)).toBe('1947:1 1949:1 1980:2 2001:1 Sans année:1');
+  expect(await sections('SERIES')).toBe('E:1 T:2 Sans série:3');
+  expect(await sections('TITLE', false, true)).toBe('#:1 E:1 T:1 Autres:2');
+  expect(await sections('SERIES', true, true)).toBe('T:1 E:1 Sans série:3');
+  expect(await sections('AUTHOR', false, true)).toBe('O:1 V:2 Z:1 Sans auteur:1');
+  expect(await sections('YEAR', false, true)).toBe('2001:1 1980:1 1949:1 1947:1 Sans année:1');
+  expect(await sections('ADDED_AT')).toBe(':6');
+  expect(await sections('TITLE', false, false, 'thorgal')).toBe(':2');
+  // Chaque section commence bien là où la liste change de lettre.
+  const items = await catalog.list({ collectionId: MES_BD, search: '', sort: 'YEAR', reversed: false, collapsed: false }, 0, 9);
+  expect(items.map((item) => item.year)).toEqual([2001, 1980, 1980, 1949, 1947, null]);
+});
+
 it('signale un ISBN déjà connu et propose les noms existants', async () => {
   const { catalog } = await setupCatalog();
   const id = await catalog.create(book({ isbn: '9782205059250' }), null);

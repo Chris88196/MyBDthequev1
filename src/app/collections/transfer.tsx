@@ -8,6 +8,9 @@ import { Body, Button, Card, Screen } from '@/components/ui';
 import { exportFileName } from '@/features/transfer/fileName';
 import { FORMATS, readWorks, writeWorks, type TransferFormat } from '@/features/transfer/format';
 import { planImport } from '@/features/transfer/planImport';
+import { updatesAfterImport } from '@/features/updates/afterImport';
+import { UpdateBanner } from '@/features/updates/UpdateBanner';
+import { useUpdates } from '@/features/updates/useUpdates';
 import { pickTextFile, shareTextFile } from '@/services/files/transferFiles';
 import type { Collection, StoredWork } from '@/types/catalog';
 import { errorMessage } from '@/utils/errors';
@@ -38,12 +41,13 @@ export default function TransferScreen() {
 
 /** Une collection vers un fichier, ou l'inverse. Rien n'est écrit avant l'accord donné sur le résumé. */
 function Transfer({ collection: { id, name } }: { collection: Collection }) {
-  const { catalog } = useContainer();
+  const { catalog, settings } = useContainer();
+  const { start } = useUpdates();
   const [format, setFormat] = useState<TransferFormat>('csv');
   const [busy, setBusy] = useState<'export' | 'read' | 'add' | null>(null);
   const [error, setError] = useState<{ from: 'export' | 'import'; text: string } | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [added, setAdded] = useState<number | null>(null);
+  const [added, setAdded] = useState<{ count: number; updating: boolean } | null>(null);
 
   const attempt = async (step: NonNullable<typeof busy>, task: () => Promise<void>) => {
     setBusy(step);
@@ -76,17 +80,21 @@ function Transfer({ collection: { id, name } }: { collection: Collection }) {
 
   const add = ({ additions }: Plan) =>
     attempt('add', async () => {
-      await catalog.addAll(id, additions);
+      const ids = await catalog.addAll(id, additions);
       setPlan(null);
-      setAdded(additions.length);
+      setAdded({ count: ids.length, updating: false });
+      // L'import est fait : un réglage illisible ne doit pas le faire passer pour un échec.
+      const requests = await updatesAfterImport(ids, settings.get).catch(() => []);
+      start(requests);
+      setAdded({ count: ids.length, updating: requests.length > 0 });
     });
 
   return (
     <Screen>
       <Card title={`Exporter « ${name} »`}>
-        <ChoiceField label="Format" choices={CHOICES} value={format} onChange={(value) => setFormat(value as TransferFormat)} />
+        <ChoiceField label="Format" equal choices={CHOICES} value={format} onChange={(value) => setFormat(value as TransferFormat)} />
         <Button label="Exporter" busy={busy === 'export'} disabled={busy !== null} onPress={share} />
-        <Body tone="muted">Toutes les fiches et leurs notes, sans les couvertures.</Body>
+        <Body tone="muted">Toutes les fiches et leurs notes, sans les couvertures. Pour Excel, choisissez CSV.</Body>
         {error?.from === 'export' ? <Body tone="danger">{error.text}</Body> : null}
       </Card>
       <Card title={`Importer dans « ${name} »`}>
@@ -118,7 +126,15 @@ function Transfer({ collection: { id, name } }: { collection: Collection }) {
           </>
         ) : null}
         {added === null ? null : (
-          <Body strong>{`${plural(added, 'œuvre ajoutée', 'œuvres ajoutées')}. Pour les couvertures : Paramètres → « Chercher les couvertures manquantes ».`}</Body>
+          <>
+            <Body strong>{`${plural(added.count, 'œuvre ajoutée', 'œuvres ajoutées')}.`}</Body>
+            {added.updating ? (
+              <Body tone="muted">Bulleo complète maintenant ce qui manque depuis internet. Vous pouvez changer d’écran.</Body>
+            ) : (
+              <Body tone="muted">Pour compléter les fiches et les séries : Paramètres → « Mises à jour depuis internet ».</Body>
+            )}
+            <UpdateBanner />
+          </>
         )}
       </Card>
     </Screen>

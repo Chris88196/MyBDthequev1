@@ -54,7 +54,7 @@ it('lit Google Livres, seulement si l’ISBN est le bon', () => {
 
 function setup(answers: { bnf: string | Error; openLibrary: string | Error; google?: string | Error }, covers: string[] = []) {
   const tried: string[] = [];
-  const { findByIsbn: lookup, findCover } = createBookLookup({
+  const { findByIsbn: lookup, findMissing } = createBookLookup({
     getText: async (url) => {
       const answer = url.includes('bnf.fr') ? answers.bnf
         : url.includes('google') ? answers.google ?? google('introuvable') : answers.openLibrary;
@@ -67,7 +67,7 @@ function setup(answers: { bnf: string | Error; openLibrary: string | Error; goog
       return `file:///${tried.length}.jpg`;
     },
   });
-  return { lookup, findCover, tried };
+  return { lookup, findMissing, tried };
 }
 
 it('préfère la BnF et cherche la couverture ailleurs si elle n’en a pas', async () => {
@@ -108,12 +108,18 @@ it('interroge Google à une seconde adresse si la première refuse', async () =>
   expect(await findByIsbn('2800100303')).toMatchObject({ book: { title: '60 gags de Boule et Bill', authors: ['Jean Roba'] } });
 });
 
-it('cherche une couverture seule, même pour un livre inconnu des catalogues', async () => {
-  const unknown = setup({ bnf: bnf('introuvable'), openLibrary: '{}' }, ['images/P/2800100303']);
-  expect(await unknown.findCover('2800100303')).toBe('file:///2.jpg');
-  expect(await setup({ bnf: bnf('introuvable'), openLibrary: '{}' }).findCover('2800100303')).toBeNull();
+it('complète une fiche : couverture même pour un livre inconnu, et seulement si elle manque', async () => {
+  const none = { bnf: bnf('introuvable'), openLibrary: '{}' };
+  const unknown = setup(none, ['images/P/2800100303']);
+  expect(await unknown.findMissing('2800100303', true)).toEqual({ book: null, coverUri: 'file:///1.jpg', incomplete: false });
+  // Open Library peut avoir la couverture d'un livre qu'elle ne connaît pas : un ISBN en 979 n'est pas chez Amazon.
+  expect((await setup(none, ['openlibrary.org/b/isbn']).findMissing('9791041101207', true)).coverUri).not.toBeNull();
+  expect(await setup(none).findMissing('2800100303', true)).toEqual({ book: null, coverUri: null, incomplete: false });
   const down = new Error('panne');
-  await expect(setup({ bnf: down, openLibrary: down }).findCover('2800100303')).rejects.toThrow('connexion');
+  const partial = setup({ bnf: bnf('9782205059250'), openLibrary: down });
+  expect(await partial.findMissing('2205059254', false)).toMatchObject({ book: { title: 'Ame rouge' }, coverUri: null, incomplete: true });
+  expect(partial.tried).toEqual([]);
+  await expect(setup({ bnf: down, openLibrary: down, google: down }).findMissing('2800100303', true)).rejects.toThrow('connexion');
 });
 
 it('essaie Amazon en dernier pour la couverture, sauf pour un ISBN en 979', async () => {

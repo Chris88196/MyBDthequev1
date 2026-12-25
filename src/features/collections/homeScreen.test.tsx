@@ -12,12 +12,13 @@ let mockParams: { id?: string } = {};
 const mockRouter = { push: jest.fn(), navigate: jest.fn(), back: jest.fn() };
 const mockCollections = {
   list: async () => mockAll, create: jest.fn(async () => 'n'), rename: jest.fn(async () => undefined), delete: jest.fn(async () => undefined),
-  move: jest.fn(async () => undefined),
+  reorder: jest.fn(async () => undefined),
 };
 jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => mockContainer }));
+const mockUpdateState = { status: 'idle', phases: [], error: null };
 let mockLast: string | null = null;
 const mockSettings = { get: async () => mockLast, set: jest.fn(async () => undefined) };
-const mockContainer = { collections: mockCollections, settings: mockSettings, changes: { subscribe: () => () => undefined } };
+const mockContainer = { collections: mockCollections, settings: mockSettings, updates: { getState: () => mockUpdateState, subscribe: () => () => undefined }, changes: { subscribe: () => () => undefined } };
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null }, useIsFocused: () => true, useLocalSearchParams: () => mockParams, useRouter: () => mockRouter,
   usePreventRemove: () => () => undefined,
@@ -29,7 +30,7 @@ beforeEach(() => {
   mockLast = null;
 });
 
-it('liste les collections, ouvre celle touchée et modifie par appui long', async () => {
+it('liste les collections, ouvre celle touchée et modifie par le crayon', async () => {
   let current = '';
   const Probe = () => {
     current = useCollectionId();
@@ -43,7 +44,7 @@ it('liste les collections, ouvre celle touchée et modifie par appui long', asyn
   expect(mockSettings.set).toHaveBeenLastCalledWith('lastCollectionId', 'c');
   await fireEvent.press(screen.getByRole('button', { name: 'Paramètres' }));
   expect(mockRouter.push).toHaveBeenLastCalledWith('/settings');
-  await fireEvent(screen.getByLabelText('Collection de Jean, 0 œuvre'), 'longPress');
+  await fireEvent.press(screen.getByRole('button', { name: 'Modifier Collection de Jean' }));
   expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/collections/edit', params: { id: 'j' } });
   await fireEvent.press(screen.getByRole('button', { name: 'Nouvelle collection' }));
   expect(mockRouter.push).toHaveBeenLastCalledWith('/collections/edit');
@@ -65,13 +66,26 @@ it('ouvre la première collection si la dernière a été supprimée', async () 
   await screen.findByLabelText('Collection Mes BD, changer');
 });
 
-it('déplace une collection, sauf au bout de la liste', async () => {
-  mockParams = { id: 'c' };
-  await render(<EditCollectionScreen />);
-  await fireEvent.press(await screen.findByRole('button', { name: '↑ Monter' }));
-  expect(mockCollections.move).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole('button', { name: '↓ Descendre' }));
-  expect(mockCollections.move).toHaveBeenCalledWith('c', 1);
+it('change l’ordre en glissant après un appui long, ou par les actions d’accessibilité', async () => {
+  await render(<CurrentCollectionProvider><HomeScreen /></CurrentCollectionProvider>);
+  const first = await screen.findByLabelText('Mes BD, 12 œuvres');
+  const second = screen.getByLabelText('Collection de Jean, 0 œuvre');
+  // Le glissement est suivi par la liste entière, pas par la ligne.
+  const list = screen.getByText(/^Pour changer l’ordre/);
+  const at = (pageY: number) => ({ nativeEvent: { pageY } });
+  for (const item of [first, second]) await fireEvent(item, 'layout', { nativeEvent: { layout: { height: 60 } } });
+  // Sans appui long, glisser fait seulement défiler.
+  await fireEvent(list, 'touchStart', at(100));
+  await fireEvent(list, 'responderMove', at(170));
+  await fireEvent(list, 'responderRelease', at(170));
+  expect(mockCollections.reorder).not.toHaveBeenCalled();
+  await fireEvent(list, 'touchStart', at(100));
+  await fireEvent(first, 'longPress');
+  await fireEvent(list, 'responderMove', at(170));
+  await fireEvent(list, 'responderRelease', at(170));
+  expect(mockCollections.reorder).toHaveBeenLastCalledWith(['j', 'c']);
+  await fireEvent(second, 'accessibilityAction', { nativeEvent: { actionName: 'down' } });
+  expect(mockCollections.reorder).toHaveBeenLastCalledWith(['c', 'j']);
 });
 
 it('crée une collection, nom obligatoire', async () => {

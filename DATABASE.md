@@ -528,6 +528,16 @@ UPDATE collections SET position =
   (SELECT count(*) FROM collections c WHERE (c.created_at, c.id) < (collections.created_at, collections.id));
 ```
 
+### 0009_author_key
+
+Tri par nom de famille. La clé ne peut pas être calculée en SQL : `fillAuthorKeys` la remplit au démarrage pour les
+œuvres déjà enregistrées, puis `SearchIndexer` la tient à jour.
+
+```sql
+-- Nom de famille du premier auteur, puis le reste ; NULL : à calculer au prochain démarrage.
+ALTER TABLE search_documents ADD COLUMN author_key TEXT;
+```
+
 ## 5. Règles de suppression
 
 `RESTRICT` par défaut : SQLite refuse, le service calcule l'impact, l'affiche, puis

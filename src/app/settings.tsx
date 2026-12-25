@@ -7,6 +7,7 @@ import { applyTheme, useContainer } from '@/bootstrap/AppProvider';
 import { Logo } from '@/components/Brand';
 import { Chip, ChoiceField } from '@/components/form';
 import { Body, Button, Card, Screen } from '@/components/ui';
+import { UpdateSettings } from '@/features/updates/UpdateSettings';
 import { DEFAULT_GRID_COLUMNS, DEFAULT_SEARCH, DEFAULT_SUMMARY_LINES, type AppSettings } from '@/database/repositories/settingsRepository';
 
 const THEMES: { value: AppSettings['theme']; label: string }[] = [
@@ -108,17 +109,7 @@ export default function SettingsScreen() {
         {error ? <Body tone="danger">{error}</Body> : null}
       </Card>
       <SearchCard />
-      <Card title="Couvertures">
-        <Body tone="muted">Cherche sur internet la couverture des œuvres qui n’en ont pas, dans toutes les collections. Seul leur ISBN est envoyé.</Body>
-        <Button label="Chercher les couvertures manquantes" onPress={() => router.push('/covers')} />
-      </Card>
-      <Card title="Séries">
-        <Body tone="muted">
-          Cherche sur internet une vignette et le nombre d’albums de chaque série, dans toutes les collections. Seuls son nom et l’ISBN de ses premiers tomes sont
-          envoyés. Une vignette déjà présente est gardée.
-        </Body>
-        <Button label="Mettre à jour les séries" onPress={() => router.push('/series-update')} />
-      </Card>
+      <UpdateSettings />
       <Card title="Application">
         <View style={styles.plate}>
           <Logo />

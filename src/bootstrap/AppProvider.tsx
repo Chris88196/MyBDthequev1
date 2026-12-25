@@ -31,6 +31,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setContainer(created);
       // Entretien sans incidence sur le démarrage : un échec sera retenté au prochain lancement.
       created.images.removeOrphanFiles().catch(() => undefined);
+      created.updates.restore().catch(() => undefined);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {

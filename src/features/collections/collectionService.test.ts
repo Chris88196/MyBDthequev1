@@ -56,19 +56,17 @@ it('sépare les œuvres, la recherche et les séries, et déplace une œuvre', a
   expect(await catalog.getSeries(shown!.id, 'absente')).toBeNull();
 });
 
-it('change l’ordre des collections, sans effet au bout de la liste', async () => {
+it('change l’ordre des collections, une nouvelle arrivant à la fin', async () => {
   const { collections } = await setupCatalog();
   const jean = await collections.create('Jean');
   const livres = await collections.create('Livres');
   const names = async () => (await collections.list()).map(({ name }) => name);
-  await collections.move(livres, -1);
-  expect(await names()).toEqual(['Mes BD', 'Livres', 'Jean']);
-  await collections.move(MES_BD, 1);
+  await collections.reorder([livres, MES_BD, jean]);
   expect(await names()).toEqual(['Livres', 'Mes BD', 'Jean']);
-  await collections.move(livres, -1);
-  await collections.move(jean, 1);
-  expect(await names()).toEqual(['Livres', 'Mes BD', 'Jean']);
+  // Une collection oubliée reste à la fin, une inconnue est ignorée.
+  await collections.reorder([jean, 'inconnue', livres]);
+  expect(await names()).toEqual(['Jean', 'Livres', 'Mes BD']);
   await collections.delete(MES_BD);
   await collections.create('Zoé');
-  expect(await names()).toEqual(['Livres', 'Jean', 'Zoé']);
+  expect(await names()).toEqual(['Jean', 'Livres', 'Zoé']);
 });

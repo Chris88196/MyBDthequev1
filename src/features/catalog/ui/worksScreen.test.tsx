@@ -6,7 +6,7 @@ const base = { series: null, volume: null, authors: null, publisher: null, year:
 const mockItems = [{ ...base, id: 's', title: 'Blacksad', grouped: 3 }, { ...base, id: 'b', title: 'Abel', grouped: null }];
 const mockPush = jest.fn();
 const mockContainer = {
-  catalog: { list: jest.fn(async (_query: object, _offset: number, _limit: number) => mockItems), count: async () => 2 },
+  catalog: { list: jest.fn(async (_query: object, _offset: number, _limit: number) => mockItems), sections: async () => [{ label: 'A', count: 1 }, { label: 'B', count: 1 }] },
   settings: { get: async () => null, set: jest.fn(async () => undefined) },
   images: { uri: () => 'file:///c.jpg' }, changes: { subscribe: () => () => undefined },
 };
@@ -35,4 +35,11 @@ it('trie, inverse et réunit les séries, puis ouvre une série ou une œuvre', 
   expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/series/[id]', params: { id: 's' } });
   await fireEvent.press(screen.getByLabelText('Abel'));
   expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/books/[id]', params: { id: 'b' } });
+  // Barre d'accès rapide : une lettre présente mène à sa section, une absente ne fait rien.
+  expect(screen.getAllByRole('header').map((title) => title.props.children)).toEqual(['A', 'B']);
+  const calls = mockContainer.catalog.list.mock.calls.length;
+  await fireEvent(screen.getByLabelText('Aller à C'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+  expect(mockContainer.catalog.list).toHaveBeenCalledTimes(calls);
+  await fireEvent(screen.getByLabelText('Aller à B'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+  await waitFor(() => expect(mockContainer.catalog.list.mock.calls.at(-1)!.slice(1)).toEqual([1, 60]));
 });

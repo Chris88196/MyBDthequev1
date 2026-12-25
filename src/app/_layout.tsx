@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
 import { AppProvider } from '@/bootstrap/AppProvider';
+import { Intro } from '@/components/Intro';
 import { fonts, themes } from '@/components/theme';
 import { CurrentCollectionProvider } from '@/features/collections/CurrentCollection';
 
@@ -40,12 +41,13 @@ export default function RootLayout() {
             <Stack.Screen name="series/[id]" options={{ title: '' }} />
             <Stack.Screen name="search" options={{ title: 'Choisir une œuvre' }} />
             <Stack.Screen name="cover" options={{ headerShown: false, animation: 'fade' }} />
-            <Stack.Screen name="covers" options={{ title: 'Couvertures manquantes' }} />
-            <Stack.Screen name="series-update" options={{ title: 'Mise à jour des séries' }} />
+            <Stack.Screen name="books-update" options={{ title: 'Mise à jour des œuvres' }} />
+            <Stack.Screen name="updates" options={{ title: 'Mises à jour' }} />
             <Stack.Screen name="diagnostic/index" options={{ title: 'Diagnostic' }} />
           </Stack>
         </CurrentCollectionProvider>
       </AppProvider>
+      <Intro />
     </ThemeProvider>
   );
 }

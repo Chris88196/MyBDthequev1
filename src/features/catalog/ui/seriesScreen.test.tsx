@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { Alert, Linking } from 'react-native';
 
 import SeriesListScreen from '@/app/(tabs)/series';
-import SeriesUpdateScreen from '@/app/series-update';
 import SeriesBooksScreen from '@/app/series/[id]';
 
 const mockSeries = { id: 's', name: 'Blacksad', books: 2, volumes: [1, 3], total: 7 as number | null, totalIsManual: false, wikipediaUrl: null as string | null, picture: null, cover: null };
@@ -12,7 +11,6 @@ const mockContainer = {
     listSeries: jest.fn(async (_collectionId?: string) => [mockSeries]), getSeries: async () => mockSeries, seriesBooks: async () => [],
     replaceSeriesPicture: jest.fn(async () => undefined), setSeriesFacts: jest.fn(async () => undefined), setManualTotal: jest.fn(async () => undefined), addSeriesPicture: jest.fn(async () => undefined),
   },
-  seriesLookup: async () => ({ total: 7, atLeast: false, wikipediaUrl: 'https://w', pictureUri: 'file:///v.jpg' }),
   collections: { get: async () => ({ id: 'c', name: 'Mes BD', books: 2 }) },
   images: {},
   changes: { subscribe: () => () => undefined },
@@ -47,14 +45,6 @@ it('change la vignette avec une image choisie', async () => {
   await fireEvent.press(await screen.findByText('Changer la vignette'));
   await waitFor(() => expect(mockContainer.catalog.replaceSeriesPicture).toHaveBeenCalledWith('s', 'file:///choix.jpg'));
   alert.mockRestore();
-});
-
-it('met à jour les séries à l’ouverture et rend compte', async () => {
-  await render(<SeriesUpdateScreen />);
-  await screen.findByText('7 albums, vignette ajoutée');
-  await screen.findByText('Recherche terminée : 1 sur 1, nombre d’albums trouvé pour 1');
-  expect(mockContainer.catalog.setSeriesFacts).toHaveBeenCalledWith('s', { total: 7, wikipediaUrl: 'https://w' });
-  expect(mockContainer.catalog.addSeriesPicture).toHaveBeenCalledWith('s', 'file:///v.jpg');
 });
 
 it('corrige le nombre d’albums, et refuse un texte qui n’est pas un nombre', async () => {

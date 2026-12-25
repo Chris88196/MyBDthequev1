@@ -37,12 +37,6 @@ export interface Book extends BookInput {
   cover: ImageRef | null;
 }
 
-export interface UncoveredBook {
-  id: string;
-  title: string;
-  isbn: string | null;
-}
-
 export type CoverChange = { kind: 'keep' } | { kind: 'remove' } | { kind: 'replace'; uri: string };
 
 export interface KnownBook {
@@ -61,6 +55,13 @@ export interface CollectionQuery {
   reversed: boolean;
   /** Réunit les œuvres d'une même série, sauf pendant une recherche. */
   collapsed: boolean;
+}
+
+/** Suite d'éléments de la liste qui commencent par la même lettre, ou ont la même année. */
+export interface ListSection {
+  /** « A », « # », « 2006 »… ; vide si la liste n'est pas découpée. */
+  label: string;
+  count: number;
 }
 
 export interface CollectionItem {

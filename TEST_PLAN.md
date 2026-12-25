@@ -349,3 +349,36 @@ Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.14.0 contenant d
 V-9 à V-11 conformes. V-4 : corbeille essayée, ni l'appareil photo ni la galerie. V-8 : contenu des fichiers contrôlé, sans
 tableur. Un CSV enregistré dans l'encodage de Windows, avec un ISBN arrondi et une ligne fausse, est lu comme prévu. Import de
 3 000 œuvres : 6 s sur ordinateur, non mesuré sur téléphone. V-6 non essayé. **L'Oppo reste à tester.**
+
+## 20. Liste de contrôle sur appareil, version 0.16.0
+
+| N° | Action | Résultat attendu |
+|---|---|---|
+| W-1 | Installer par-dessus la 0.15.0 | Collections, œuvres, notes et couvertures conservées |
+| W-2 | Ouvrir l'application | Le logo s'assemble morceau par morceau, en moins de 3 s ; un appui passe l'animation |
+| W-3 | Paramètres → Adresse de contact → saisir et enregistrer | « Adresse enregistrée » ; toujours là après un redémarrage |
+| W-4 | Importer environ 250 œuvres | Les œuvres puis les séries se mettent à jour toutes seules, avancement sur l'accueil |
+| W-5 | Pendant ce temps, changer d'écran, ouvrir une fiche, défiler | La mise à jour continue, l'application reste fluide |
+| W-6 | Mettre le téléphone en veille quelques minutes, puis revenir | La mise à jour reprend où elle en était |
+| W-7 | Fermer l'application pendant la mise à jour, puis la rouvrir | Même chose |
+| W-8 | Onglet Séries, à la fin | Une barre de progression pour chaque série dont le nombre d'albums est trouvé |
+| W-9 | Paramètres : « Non » aux deux mises à jour après un import, puis importer | Rien n'est lancé |
+| W-10 | Paramètres → Mettre à jour les œuvres | Les collections sont demandées ; les champs déjà remplis ne changent pas |
+| W-11 | Œuvres : toucher une lettre, glisser sur la barre, remonter | Accès à la bonne section ; la liste ne saute pas en remontant |
+| W-12 | Trier par auteur, puis par année ; inverser ; réunir les séries | Noms de famille, puis années ; la barre suit |
+| W-13 | Onglet Séries : barre d'accès rapide | Même comportement |
+| W-14 | Accueil : appui long sur une collection, puis glisser | L'ordre change et reste après un redémarrage |
+| W-15 | Accueil : crayon à droite d'une collection | « Modifier la collection », sans la carte « Ordre » |
+| W-16 | Modifier une œuvre | « Photographier », « Choisir une image », « Retirer » à côté des icônes |
+| W-17 | Importer ou exporter | CSV, Texte et JSON sur une seule ligne |
+
+**Résultats sur émulateur (Android 15, 25 décembre 2026)**, import de 250 œuvres réelles réparties dans 62 séries, avec une adresse de contact :
+
+- Conformes : W-2 à W-5, W-7 à W-9, W-12 pour les tris (ordre inversé et séries réunies non essayés), W-15 à W-17, W-10 pour le choix des collections.
+- W-1 : mise à niveau essayée sur une collection vide seulement. W-6 : essayé 20 secondes en arrière-plan, pas la veille.
+- W-11 : toucher une lettre et remonter, conformes ; glisser sur la barre, non essayé. W-13 : barre affichée, non touchée.
+- W-14 : ordre changé par glissement et gardé après redémarrage.
+- Rythme : environ 2 s par œuvre, soit 8 à 10 minutes pour 250. Wikipédia n'a pas bloqué.
+- La BnF a coupé les connexions du Codespace pendant une partie de l'essai : les autres sources ont pris le relais, et une seconde mise à
+  jour a complété des œuvres une fois la BnF revenue.
+- Reste à essayer sur l'Oppo : toute la liste, avec les vraies collections.
