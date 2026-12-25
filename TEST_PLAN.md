@@ -412,4 +412,6 @@ Essai sur l'Oppo Reno le 25 décembre 2026 : version 0.16.0 concluante, d'après
   conformes, changement de collection non essayé. X-12 : réglage enregistré, vitesse non mesurée dans l'application.
 - Non essayés : X-2, X-11, X-15, et l'affichage « KO ».
 - Mesure depuis le Codespace, 8 œuvres : 5,4 s par œuvre une par une, 1,6 s trois à la fois ; la BnF répond en 2 à 6 s et n'a pas répondu en 10 s à 4 demandes sur 16.
+- Défaut connu : après le choix d'une œuvre dans les résultats, le champ ISBN de la fiche reste vide pendant la recherche, puis se remplit
+  avec elle. Lire la demande au retour sur l'onglet (`useFocusEffect`) ne suffit pas ; les tests ne le reproduisent pas.
 - **L'Oppo reste à tester.**
