@@ -58,8 +58,10 @@ export default function UpdatesScreen() {
 
 function summary(phase: UpdatePhase): string {
   const updated = phase.reports.filter(({ gained }) => gained).length;
-  const name = KINDS[phase.kind];
-  return `${name[0]!.toUpperCase()}${name.slice(1)} : ${progressOf(phase)}${updated ? `, ${updated} complétée${updated > 1 ? 's' : ''}` : ''}`;
+  const name = `${KINDS[phase.kind][0]!.toUpperCase()}${KINDS[phase.kind].slice(1)}`;
+  // Le délai réglé dans les Paramètres peut tout écarter.
+  if (phase.total === 0) return `${name} : rien à mettre à jour pour l’instant`;
+  return `${name} : ${progressOf(phase)}${updated ? `, ${updated} complétée${updated > 1 ? 's' : ''}` : ''}`;
 }
 
 const styles = StyleSheet.create({

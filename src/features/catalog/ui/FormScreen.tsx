@@ -17,18 +17,20 @@ interface Props<I extends FieldValues, O> {
   submitOnTop?: boolean;
   /** Sous le bouton d'enregistrement. */
   footer?: (leave: (navigate: () => void) => void) => ReactNode;
+  /** Formulaire d'un onglet : bandeau fixe et contenu au-dessus. Changer d'onglet garde la saisie, rien n'est à protéger. */
+  tab?: { header: ReactNode; top: ReactNode };
   children: ReactNode;
 }
 
 /** Cadre commun des formulaires : validation, erreurs et protection de la saisie non enregistrée. */
-export function FormScreen<I extends FieldValues, O>({ form, submitLabel, onSubmit, extraDirty = false, submitOnTop = false, footer, children }: Props<I, O>) {
+export function FormScreen<I extends FieldValues, O>({ form, submitLabel, onSubmit, extraDirty = false, submitOnTop = false, footer, tab, children }: Props<I, O>) {
   const [error, setError] = useState<string | null>(null);
   /** Bouton touché : l'erreur s'affiche à côté de lui. */
   const [origin, setOrigin] = useState<'top' | 'bottom'>('bottom');
   const [left, setLeft] = useState(false);
   const { isDirty, isSubmitting } = form.formState;
 
-  const allowLeaving = usePreventRemove((isDirty || extraDirty) && !left, ({ repeat }) =>
+  const allowLeaving = usePreventRemove((isDirty || extraDirty) && !left && !tab, ({ repeat }) =>
     Alert.alert('Abandonner la saisie ?', 'Les modifications ne sont pas enregistrées.', [
       { text: 'Continuer', style: 'cancel' },
       {
@@ -76,7 +78,8 @@ export function FormScreen<I extends FieldValues, O>({ form, submitLabel, onSubm
   );
 
   return (
-    <Screen>
+    <Screen header={tab?.header}>
+      {tab?.top}
       {submitOnTop || (error && origin === 'top') ? button('top') : null}
       {children}
       {button('bottom')}

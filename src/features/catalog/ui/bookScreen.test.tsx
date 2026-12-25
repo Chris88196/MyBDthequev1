@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import BookScreen from '@/app/books/[id]/index';
 
-const mockBook = { id: 'a', collectionId: 'c', collection: 'Mes BD', title: 'Âme rouge', series: null, volume: null, authors: [], publisher: null, year: null, isbn: null, summary: null as string | null, rating: null as number | null };
+const mockBook = { id: 'a', collectionId: 'c', collection: 'Mes BD', title: 'Âme rouge', series: null, volume: null, authors: [], publisher: null, year: null, isbn: null, summary: null as string | null, rating: null as number | null, lastSyncedAt: null as string | null, syncFailed: false };
 let mockCover: object | null;
 let mockParams: { id: string; added?: string };
 const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
@@ -95,4 +95,15 @@ it('affiche tout le résumé si les Paramètres le demandent', async () => {
   await measured(40);
   expect(screen.getByText('Un long résumé').props.numberOfLines).toBeUndefined();
   expect(screen.queryByText('Lire la suite')).toBeNull();
+});
+
+it.each([
+  [null, false, 'Jamais synchronisée'],
+  ['2026-12-05T12:00:00.000Z', false, 'Synchronisée le 05/12/2026'],
+  [null, true, 'Synchronisation KO : une source n’a pas répondu'],
+  ['2026-12-05T12:00:00.000Z', true, 'Synchronisation KO : une source n’a pas répondu (réussie le 05/12/2026)'],
+])('dit où en est la synchronisation (%s, échec : %s)', async (lastSyncedAt, syncFailed, text) => {
+  Object.assign(mockBook, { lastSyncedAt, syncFailed });
+  await render(<BookScreen />);
+  await screen.findByText(text);
 });

@@ -10,6 +10,7 @@ import { Body, Button, Screen } from '@/components/ui';
 import { seriesLabel } from '@/features/catalog/series';
 import { RatingStars } from '@/features/catalog/ui/RatingStars';
 import { Summary } from '@/features/catalog/ui/Summary';
+import { syncLabel } from '@/features/updates/labels';
 import { useQuery } from '@/hooks/useQuery';
 import { errorMessage } from '@/utils/errors';
 
@@ -73,6 +74,7 @@ export default function BookScreen() {
           {book.publisher || book.year ? <Body>{[book.publisher, book.year].filter(Boolean).join(', ')}</Body> : null}
           {book.isbn ? <Body tone="muted">ISBN {book.isbn}</Body> : null}
           <Body tone="muted">Collection : {book.collection}</Body>
+          <Body tone={book.syncFailed ? 'danger' : 'muted'}>{syncLabel(book)}</Body>
         </View>
       </Animated.View>
       <RatingStars rating={book.rating} onRate={rate} />

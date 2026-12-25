@@ -20,12 +20,13 @@ const PAGES = [
   { source: require('@/assets/images/intro/page-left.png'), x: -70 },
   { source: require('@/assets/images/intro/page-right.png'), x: 70 },
 ];
-/** Durées en millisecondes ; 2,6 s en tout. */
+/** Durées en millisecondes ; 3,3 s en tout. */
 const STAGGER = 90;
 const FLIGHT = 620;
 const PAGES_AT = 850;
 const NAME_AT = 1350;
-const LEAVE_AT = 2300;
+/** Le logo entier reste affiché une seconde. */
+const LEAVE_AT = NAME_AT + FLIGHT + 1000;
 const LEAVE = 300;
 /** Attente maximale des images avant de commencer quand même. */
 const LOAD_LIMIT = 1500;

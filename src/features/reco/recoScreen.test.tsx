@@ -2,8 +2,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { Keyboard, Share } from 'react-native';
 
 import RecoScreen from '@/app/(tabs)/reco';
+import { takeAddRequest } from '@/features/catalog/addRequest';
 
 const mockPush = jest.fn();
+const mockNavigate = jest.fn();
 const mockClipboard = jest.fn();
 const mockSaved: Record<string, unknown> = {};
 const mockFound = {
@@ -27,7 +29,7 @@ jest.mock('expo-clipboard', () => ({ getStringAsync: () => mockClipboard() }));
 jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => mockContainer }));
 jest.mock('@/features/collections/CurrentCollection', () => ({ useCollectionId: () => mockCollection }));
 jest.mock('@/features/collections/CollectionHeader', () => ({ CollectionHeader: () => null }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockNavigate }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 const ANSWER = `Fondu au noir | - | Ed Brubaker | Hollywood en 1948.
@@ -65,9 +67,10 @@ it('vérifie les propositions, retire celles déjà possédées et ouvre la fich
   expect(screen.getByText('Une proposition retirée : vous l’avez déjà.')).toBeOnTheScreen();
   expect(screen.queryByText('Arctic-Nation')).toBeNull();
   await fireEvent.press(screen.getByText('Fondu au noir'));
+  expect(mockNavigate).toHaveBeenCalledWith('/add');
+  expect(takeAddRequest()).toBe('9782756095042');
   await fireEvent.press(screen.getByText('Casseurs d’os'));
   expect(mockPush.mock.calls).toEqual([
-    [{ pathname: '/books/new', params: { isbn: '9782756095042' } }],
     [{ pathname: '/search', params: { text: 'Casseurs d’os Ellis Peters' } }],
   ]);
 });

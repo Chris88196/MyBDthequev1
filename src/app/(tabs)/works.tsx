@@ -7,7 +7,6 @@ import { useContainer } from '@/bootstrap/AppProvider';
 import { Backdrop, EmptyState } from '@/components/Brand';
 import { CoverImage } from '@/components/CoverImage';
 import { Dropdown } from '@/components/Dropdown';
-import { Chip } from '@/components/form';
 import { IconButton } from '@/components/IconButton';
 import { listMargins, SectionedList } from '@/components/SectionedList';
 import { brand, fonts, useTheme } from '@/components/theme';
@@ -25,6 +24,7 @@ const SORTS: { value: CollectionQuery['sort']; label: string }[] = [
   { value: 'SERIES', label: 'Série' },
   { value: 'AUTHOR', label: 'Auteur' },
   { value: 'YEAR', label: 'Année' },
+  { value: 'RATING', label: 'Note' },
   { value: 'ADDED_AT', label: 'Ajout récent' },
 ];
 const TYPING_PAUSE_MS = 150;
@@ -43,7 +43,12 @@ export default function WorksScreen() {
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
   const [reversed, setReversed] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  /** Choix habituel, gardé d'une fois sur l'autre. */
+  const [usualCollapsed, setUsualCollapsed] = useState(false);
+  /** Le tri par série réunit toujours les séries au départ, sans toucher au choix habituel. */
+  const [seriesCollapsed, setSeriesCollapsed] = useState(true);
+  const collapsed = sort === 'SERIES' ? seriesCollapsed : usualCollapsed;
+  const sortLabel = SORTS.find(({ value }) => value === sort)!.label;
   const { data, error, reload, listKey, loadNext, loadPrevious, jumpTo } = useCollection({ collectionId: useCollectionId(), search, sort, reversed, collapsed });
   const [gridColumns, setGridColumns] = useState<AppSettings['gridColumns']>(DEFAULT_GRID_COLUMNS);
   const columns = layout === 'grid' ? gridColumns : 1;
@@ -51,7 +56,7 @@ export default function WorksScreen() {
 
   useEffect(() => {
     settings.get('collectionLayout').then((value) => value && setLayout(value), () => undefined);
-    settings.get('collapseSeries').then((value) => setCollapsed(value ?? false), () => undefined);
+    settings.get('collapseSeries').then((value) => setUsualCollapsed(value ?? false), () => undefined);
   }, [settings]);
 
   // L'onglet reste ouvert pendant qu'on change ce réglage dans les Paramètres : il est relu à chaque retour.
@@ -73,8 +78,13 @@ export default function WorksScreen() {
     settings.set('collectionLayout', next).catch(() => undefined);
   };
   const toggleCollapsed = () => {
-    setCollapsed(!collapsed);
+    if (sort === 'SERIES') return setSeriesCollapsed(!collapsed);
+    setUsualCollapsed(!collapsed);
     settings.set('collapseSeries', !collapsed).catch(() => undefined);
+  };
+  const changeSort = (next: typeof sort) => {
+    setSort(next);
+    setSeriesCollapsed(true);
   };
   const open = (item: CollectionItem) =>
     router.push({ pathname: item.grouped === null ? '/books/[id]' : '/series/[id]', params: { id: item.id } });
@@ -83,7 +93,8 @@ export default function WorksScreen() {
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top + 8 }]}>
       <Backdrop />
       <CollectionHeader />
-      <View style={styles.searchBar}>
+      <View style={styles.bar}>
+        <Text style={[styles.barLabel, { color: theme.text }]}>Recherche</Text>
         <TextInput
           accessibilityLabel="Rechercher"
           placeholder="Titre, série, auteur, ISBN…"
@@ -95,7 +106,40 @@ export default function WorksScreen() {
           returnKeyType="search"
           style={[styles.search, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border }]}
         />
-        {text ? <Chip label="Effacer" accessibilityLabel="Effacer la recherche" onPress={() => setText('')} /> : null}
+        {text ? <IconButton small icon={{ ios: 'xmark', android: 'close' }} label="Effacer la recherche" onPress={() => setText('')} /> : null}
+      </View>
+      <View style={[styles.bar, styles.lastBar]}>
+        <Text style={[styles.barLabel, { color: theme.text }]}>Tri</Text>
+        <View style={styles.sort}>
+          <Dropdown
+            accessibilityLabel={`Trier par ${sortLabel.toLowerCase()}, changer`}
+            choices={SORTS}
+            value={sort}
+            onChange={changeSort}
+            style={[styles.sortButton, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
+            <Text numberOfLines={1} style={[styles.sortLabel, { color: theme.text }]}>{`${sortLabel} ▾`}</Text>
+          </Dropdown>
+        </View>
+        <IconButton
+          small
+          icon={{ ios: 'arrow.up.arrow.down', android: 'swap_vert' }}
+          label="Inverser l’ordre"
+          selected={reversed}
+          onPress={() => setReversed(!reversed)}
+        />
+        <IconButton
+          small
+          icon={{ ios: 'square.stack.3d.up', android: 'stacks' }}
+          label="Réunir les séries"
+          selected={collapsed}
+          onPress={toggleCollapsed}
+        />
+        <IconButton
+          small
+          icon={layout === 'grid' ? { ios: 'list.bullet', android: 'view_list' } : { ios: 'square.grid.2x2', android: 'grid_view' }}
+          label={layout === 'grid' ? 'Afficher en liste' : 'Afficher en grille'}
+          onPress={toggleLayout}
+        />
       </View>
       <SectionedList
         data={data}
@@ -106,45 +150,12 @@ export default function WorksScreen() {
         onPrevious={loadPrevious}
         onJump={jumpTo}
         header={
-          <View style={styles.header}>
-            <View style={styles.tools}>
-              <View style={styles.sort}>
-                <Dropdown
-                  accessibilityLabel={`Trier par ${SORTS.find(({ value }) => value === sort)!.label.toLowerCase()}, changer`}
-                  choices={SORTS}
-                  value={sort}
-                  onChange={setSort}
-                  style={[styles.sortButton, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
-                  <Text numberOfLines={1} style={[styles.sortLabel, { color: theme.text }]}>
-                    {`Tri : ${SORTS.find(({ value }) => value === sort)!.label} ▾`}
-                  </Text>
-                </Dropdown>
-              </View>
-              <IconButton
-                icon={{ ios: 'arrow.up.arrow.down', android: 'swap_vert' }}
-                label="Inverser l’ordre"
-                selected={reversed}
-                onPress={() => setReversed(!reversed)}
-              />
-              <IconButton
-                icon={{ ios: 'square.stack.3d.up', android: 'stacks' }}
-                label="Réunir les séries"
-                selected={collapsed}
-                onPress={toggleCollapsed}
-              />
-              <IconButton
-                icon={layout === 'grid' ? { ios: 'list.bullet', android: 'view_list' } : { ios: 'square.grid.2x2', android: 'grid_view' }}
-                label={layout === 'grid' ? 'Afficher en liste' : 'Afficher en grille'}
-                onPress={toggleLayout}
-              />
-            </View>
-            {data?.search ? (
-              <Body tone="muted">
-                <Figure>{data.total}</Figure>
-                {` résultat${data.total > 1 ? 's' : ''}`}
-              </Body>
-            ) : null}
-          </View>
+          data?.search ? (
+            <Body tone="muted">
+              <Figure>{data.total}</Figure>
+              {` résultat${data.total > 1 ? 's' : ''}`}
+            </Body>
+          ) : undefined
         }
         empty={
           error ? (
@@ -157,13 +168,13 @@ export default function WorksScreen() {
           ) : data ? (
             <EmptyState>
               <Body>Aucune œuvre pour l’instant.</Body>
-              <Button label="Ajouter une œuvre" onPress={() => router.push('/books/new')} />
+              <Button label="Ajouter une œuvre" onPress={() => router.navigate('/add')} />
             </EmptyState>
           ) : undefined
         }
         renderItem={(item) =>
           layout === 'grid' ? (
-            <GridItem item={item} width={itemWidth} columns={columns} onPress={() => open(item)} />
+            <GridItem item={item} width={itemWidth} columns={columns} withAuthor={sort === 'AUTHOR'} onPress={() => open(item)} />
           ) : (
             <BookListItem item={item} onPress={() => open(item)} />
           )
@@ -173,7 +184,16 @@ export default function WorksScreen() {
   );
 }
 
-function GridItem({ item, width, columns, onPress }: { item: CollectionItem; width: number; columns: number; onPress: () => void }) {
+interface GridItemProps {
+  item: CollectionItem;
+  width: number;
+  columns: number;
+  /** Pour le tri par auteur : son nom sous le titre. */
+  withAuthor: boolean;
+  onPress: () => void;
+}
+
+function GridItem({ item, width, columns, withAuthor, onPress }: GridItemProps) {
   const theme = useTheme();
   return (
     <Touchable accessibilityRole="button" accessibilityLabel={describe(item)} onPress={onPress} style={{ width }}>
@@ -196,24 +216,30 @@ function GridItem({ item, width, columns, onPress }: { item: CollectionItem; wid
       <Text numberOfLines={2} style={[styles.gridTitle, columns > 3 && styles.smallTitle, { color: theme.text }]}>
         {item.title}
       </Text>
+      {withAuthor && item.authors ? (
+        <Text numberOfLines={2} style={[styles.author, columns > 3 && styles.smallTitle, { color: theme.textMuted }]}>{`(${item.authors})`}</Text>
+      ) : null}
     </Touchable>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { gap: 8 },
   screen: { flex: 1 },
-  searchBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 10 },
-  search: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 24, paddingHorizontal: 18, fontSize: 16, fontFamily: fonts.regular },
-  tools: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 4 },
+  lastBar: { paddingBottom: 8 },
+  barLabel: { fontSize: 14, fontFamily: fonts.semiBold },
+  search: {
+    flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 17, paddingHorizontal: 14, paddingVertical: 0, fontSize: 15, fontFamily: fonts.regular,
+  },
   sort: { flex: 1 },
-  sortButton: { minHeight: 42, borderRadius: 21, borderWidth: 1, paddingHorizontal: 16, justifyContent: 'center' },
-  sortLabel: { fontSize: 15, fontFamily: fonts.semiBold },
+  sortButton: { minHeight: 30, borderRadius: 15, borderWidth: 1, paddingHorizontal: 12, justifyContent: 'center' },
+  sortLabel: { fontSize: 14, fontFamily: fonts.semiBold },
   edge: { height: 3, marginHorizontal: 8, marginBottom: 1, borderTopLeftRadius: 3, borderTopRightRadius: 3, opacity: 0.7 },
   backEdge: { marginHorizontal: 16, opacity: 0.4 },
   stack: { padding: 4, borderRadius: 11, borderWidth: 1 },
   badge: { position: 'absolute', top: 14, right: 8 },
   empty: { gap: 16, paddingTop: 24 },
   gridTitle: { fontSize: 14, lineHeight: 19, marginTop: 8, fontFamily: fonts.semiBold },
+  author: { fontSize: 13, lineHeight: 18, fontFamily: fonts.regular },
   smallTitle: { fontSize: 12, lineHeight: 16 },
 });

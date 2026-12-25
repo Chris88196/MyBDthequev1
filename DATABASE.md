@@ -538,6 +538,18 @@ Tri par nom de famille. La clé ne peut pas être calculée en SQL : `fillAuthor
 ALTER TABLE search_documents ADD COLUMN author_key TEXT;
 ```
 
+### 0010_sync
+
+Date de synchronisation (issue nº 12). Une œuvre dont l'ISBN change redevient « jamais synchronisée ».
+
+```sql
+-- Dernière mise à jour depuis internet où toutes les sources ont répondu ; NULL : jamais.
+ALTER TABLE editions ADD COLUMN last_synced_at TEXT;
+-- 1 : lors du dernier essai, une source n'a pas répondu.
+ALTER TABLE editions ADD COLUMN sync_failed INTEGER NOT NULL DEFAULT 0 CHECK (sync_failed IN (0, 1));
+ALTER TABLE series ADD COLUMN last_synced_at TEXT;
+```
+
 ## 5. Règles de suppression
 
 `RESTRICT` par défaut : SQLite refuse, le service calcule l'impact, l'affiche, puis

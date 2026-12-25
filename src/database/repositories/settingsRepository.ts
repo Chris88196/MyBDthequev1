@@ -22,6 +22,10 @@ export interface AppSettings {
   /** Mises à jour lancées toutes seules après un import. */
   updateBooksAfterImport: boolean;
   updateSeriesAfterImport: boolean;
+  /** Rythme des demandes aux sources pendant une mise à jour. */
+  syncRhythm: 'gentle' | 'normal' | 'fast';
+  /** Jours pendant lesquels une œuvre ou une série déjà synchronisée n'est pas refaite ; 0 : toujours refaite. */
+  syncDays: number;
   /** Adresse donnée aux sources qui demandent un contact ; vide : aucune. */
   contactEmail: string;
   /** Mises à jour à reprendre si l'application a été fermée, et avancement de la première. */
@@ -33,6 +37,8 @@ export interface AppSettings {
 
 export const DEFAULT_GRID_COLUMNS: AppSettings['gridColumns'] = 3;
 export const DEFAULT_SUMMARY_LINES: AppSettings['summaryLines'] = 10;
+export const DEFAULT_RHYTHM: AppSettings['syncRhythm'] = 'normal';
+export const DEFAULT_SYNC_DAYS = 30;
 export const DEFAULT_SEARCH: Pick<AppSettings, 'searchLimit' | 'searchEditions' | 'searchLanguage'> = {
   searchLimit: 10, searchEditions: 'all', searchLanguage: 'french',
 };

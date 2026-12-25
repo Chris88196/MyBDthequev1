@@ -6,7 +6,7 @@ const start = new Date('2026-12-25T00:00:00Z').getTime();
 beforeEach(() => jest.useFakeTimers({ now: start }));
 afterEach(() => jest.useRealTimers());
 
-function setup(answer: (url: string, call: number) => string | Error, identified = false) {
+function setup(answer: (url: string, call: number) => string | Error, identified = false, factor = 1) {
   const controller = new AbortController();
   /** Secondes écoulées à chaque demande. */
   const times: number[] = [];
@@ -17,7 +17,7 @@ function setup(answer: (url: string, call: number) => string | Error, identified
       if (body instanceof Error) throw body;
       return body;
     },
-    download: async (url) => url, identified, signal: controller.signal,
+    download: async (url) => url, identified, factor, signal: controller.signal,
   });
   return { ...access, controller, times };
 }
@@ -83,4 +83,17 @@ it('lit le délai en secondes ou en date', () => {
   expect(parseRetryAfter('25', start)).toBe(25_000);
   expect(parseRetryAfter('Fri, 25 Dec 2026 00:00:10 GMT', start)).toBe(10_000);
   expect([null, '', 'bientôt'].map((value) => parseRetryAfter(value, start))).toEqual([null, null, null]);
+});
+
+it('suit le rythme choisi, sans dépasser les limites connues des sources', async () => {
+  for (const [url, factor, expected] of [
+    [WIKI, 0.5, [0, 3]], [WIKI, 2, [0, 6]], ['https://catalogue.bnf.fr/api?q=', 0.5, [0, 0.15]], ['https://openlibrary.org/api?q=', 0.5, [0, 0.5]],
+  ] as const) {
+    jest.setSystemTime(start);
+    const { getText, times } = setup(() => 'ok', false, factor);
+    const all = Promise.all([1, 2].map((n) => getText(url + n)));
+    await jest.advanceTimersByTimeAsync(10_000);
+    await all;
+    expect(times).toEqual(expected);
+  }
 });

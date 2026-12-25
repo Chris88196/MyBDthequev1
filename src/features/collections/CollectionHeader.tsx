@@ -1,4 +1,4 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { LogoMark } from '@/components/Brand';
 import { Dropdown } from '@/components/Dropdown';
@@ -19,18 +19,19 @@ export function CollectionHeader() {
       onChange={choose}
       style={styles.header}>
       <LogoMark size={36} />
-      <Text numberOfLines={1} style={[styles.title, { color: theme.text }]}>
-        {current.name}
-        <Text style={[styles.count, { color: theme.textMuted }]}>{`  ${current.books} œuvre${current.books > 1 ? 's' : ''}`}</Text>
-      </Text>
-      <Text style={[styles.change, { color: theme.accent }]}>Changer ▾</Text>
+      <View style={styles.name}>
+        <Text numberOfLines={1} style={[styles.title, { color: theme.text }]}>{current.name}</Text>
+        <Text style={[styles.arrow, { color: theme.accent }]}>▾</Text>
+      </View>
+      <Text style={[styles.count, { color: theme.textMuted }]}>{`${current.books} œuvre${current.books > 1 ? 's' : ''}`}</Text>
     </Dropdown>
   );
 }
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16 },
-  title: { flex: 1, fontSize: 22, lineHeight: 30, fontFamily: fonts.extraBold },
+  name: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { flexShrink: 1, fontSize: 22, lineHeight: 30, fontFamily: fonts.extraBold },
   count: { fontSize: 14, fontFamily: fonts.regular },
-  change: { fontSize: 15, fontFamily: fonts.semiBold },
+  arrow: { fontSize: 20, lineHeight: 30, fontFamily: fonts.semiBold },
 });

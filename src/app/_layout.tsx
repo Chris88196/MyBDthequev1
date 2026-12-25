@@ -33,7 +33,6 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShadowVisible: false, headerTitleStyle: { fontFamily: fonts.bold, fontSize: 18 } }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Retour' }} />
             <Stack.Screen name="settings" options={{ title: 'Paramètres' }} />
-            <Stack.Screen name="books/new" options={{ title: 'Nouvelle œuvre' }} />
             <Stack.Screen name="books/[id]/index" options={{ title: '' }} />
             <Stack.Screen name="books/[id]/edit" options={{ title: 'Modifier l’œuvre' }} />
             <Stack.Screen name="collections/edit" options={{ title: '' }} />

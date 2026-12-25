@@ -56,6 +56,7 @@ it('rouvre la dernière collection utilisée et en change par le menu, sans quit
   await fireEvent.press(await screen.findByLabelText('Collection Collection de Jean, changer'));
   await fireEvent.press(screen.getByLabelText('Mes BD (12)'));
   await screen.findByLabelText('Collection Mes BD, changer');
+  screen.getByText('12 œuvres');
   expect(mockSettings.set).toHaveBeenCalledWith('lastCollectionId', 'c');
   expect(mockRouter.push).not.toHaveBeenCalled();
 });

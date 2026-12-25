@@ -115,18 +115,17 @@ it('complète une œuvre, sans chercher une couverture qu’elle a déjà', asyn
   expect(await update(without)).toBeNull();
 });
 
-it('ne propose que les œuvres incomplètes des collections choisies', async () => {
+it('ne propose que les œuvres incomplètes ayant un ISBN, avec leur collection', async () => {
   const { catalog, collections } = await setup();
   const jean = await collections.create('Jean');
-  const complete = { series: 'S', volume: 1, summary: 'x' };
+  const complete = { series: 'S', volume: 1, summary: 'x', isbn: '9782205059250' };
   await catalog.create(book({ title: 'Complète', ...complete }), 'photo');
   const ids = [
     await catalog.create(book({ title: 'A', ...complete }), null),
     await catalog.create(book({ title: 'B', ...complete, authors: [] }), 'photo'),
     await catalog.create(book({ title: 'C', ...complete, volume: null }), 'photo'),
   ];
-  const other = await catalog.create(book({ title: 'D', collectionId: jean }), null);
-  expect(await catalog.listIncomplete([MES_BD])).toEqual(ids);
-  expect(await catalog.listIncomplete([MES_BD, jean])).toEqual([...ids, other]);
-  expect(await catalog.listIncomplete([])).toEqual([]);
+  const other = await catalog.create(book({ title: 'D', isbn: '9782205059250', collectionId: jean }), null);
+  await catalog.create(book({ title: 'E, sans ISBN' }), null);
+  expect(await catalog.listIncomplete(null)).toEqual([...ids.map((id) => ({ id, collectionId: MES_BD })), { id: other, collectionId: jean }]);
 });

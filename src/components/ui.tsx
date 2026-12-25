@@ -7,12 +7,14 @@ import { Backdrop, Rule } from './Brand';
 import { brand, fonts, radius, useTheme } from './theme';
 import { Touchable } from './Touchable';
 
-export function Screen({ title, children }: { title?: string; children: ReactNode }) {
+/** `header` : bandeau qui reste en haut, au-dessus de ce qui défile. */
+export function Screen({ title, header, children }: { title?: string; header?: ReactNode; children: ReactNode }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: theme.background }]}>
+    <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: theme.background }, header ? { paddingTop: insets.top + 8 } : null]}>
       <Backdrop />
+      {header}
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
