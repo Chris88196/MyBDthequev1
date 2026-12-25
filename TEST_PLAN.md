@@ -328,3 +328,24 @@ Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.13.0 contenant u
 quatre propositions écrites à la main. U-2 : le menu de partage reçoit la demande et la collection, mais l'application Claude
 n'y est pas installée. U-3 et U-10 : essayés hors application, avec les réponses réelles de Claude passées au même code :
 40 propositions sur 40 lues et retrouvées. **L'Oppo reste à tester**, surtout l'aller-retour avec l'application Claude.
+
+## 19. Liste de contrôle sur appareil, version 0.15.0
+
+| N° | Action | Résultat attendu |
+|---|---|---|
+| V-1 | Installer par-dessus la 0.14.0 | Collections, œuvres et propositions conservées |
+| V-2 | Accueil | Vide sous le logo ; bouton rond « + » en bas à droite, qui ouvre « Nouvelle collection » |
+| V-3 | Nouvelle œuvre | Dans l'ordre : ISBN et « Remplir » à sa droite, photo de couverture, collection (s'il y en a plusieurs), titre |
+| V-4 | Photo de couverture : appareil photo, galerie, corbeille | Icônes à côté de l'image ; la corbeille n'apparaît qu'avec une image |
+| V-5 | Reco → « 1. Demander à votre IA » | Le message demande des œuvres similaires à la collection et ayant eu du succès |
+| V-6 | Refaire l'aller-retour avec chaque IA utilisée | Dix propositions lues |
+| V-7 | Appui long sur une collection → « Importer ou exporter » → Exporter, dans chaque format | Menu de partage avec un fichier au nom de la collection et à la date du jour |
+| V-8 | Ouvrir le CSV dans un tableur | Une colonne par champ, accents justes |
+| V-9 | Importer ce fichier dans la même collection | « 0 œuvre à ajouter », doublons comptés |
+| V-10 | L'importer dans une collection vide | Toutes les œuvres, avec leurs notes |
+| V-11 | Importer un fichier quelconque | Message clair, rien n'est ajouté |
+
+Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.14.0 contenant deux collections vides : V-1 à V-3, V-5, V-7 et
+V-9 à V-11 conformes. V-4 : corbeille essayée, ni l'appareil photo ni la galerie. V-8 : contenu des fichiers contrôlé, sans
+tableur. Un CSV enregistré dans l'encodage de Windows, avec un ISBN arrondi et une ligne fausse, est lu comme prévu. Import de
+3 000 œuvres : 6 s sur ordinateur, non mesuré sur téléphone. V-6 non essayé. **L'Oppo reste à tester.**

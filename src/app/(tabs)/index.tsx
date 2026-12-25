@@ -27,15 +27,15 @@ export default function HomeScreen() {
   };
 
   return (
-    <View style={[styles.half, { backgroundColor: theme.background }]}>
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <Backdrop />
-      <View style={[styles.half, { paddingTop: insets.top + 12 }]}>
+      <View style={[styles.top, { paddingTop: insets.top + 12 }]}>
         <Logo />
         <View style={[styles.settings, { top: insets.top + 8 }]}>
           <IconButton icon={{ ios: 'gearshape', android: 'settings' }} label="Paramètres" onPress={() => router.push('/settings')} />
         </View>
       </View>
-      <View style={styles.half}>
+      <View style={styles.bottom}>
         <FlatList
           contentContainerStyle={styles.content}
           data={data ?? []}
@@ -48,7 +48,7 @@ export default function HomeScreen() {
               </View>
             ) : undefined
           }
-          ListFooterComponent={data ? <Body tone="muted">Appui long sur une collection pour la renommer, la déplacer ou la supprimer.</Body> : undefined}
+          ListFooterComponent={data ? <Body tone="muted">Appui long sur une collection pour la modifier, l’importer ou l’exporter.</Body> : undefined}
           renderItem={({ item }) => {
             const edit = () => router.push({ pathname: '/collections/edit', params: { id: item.id } });
             return (
@@ -72,7 +72,7 @@ export default function HomeScreen() {
           }}
         />
         <View style={styles.add}>
-          <Button label="+ Nouvelle collection" onPress={() => router.push('/collections/edit')} />
+          <IconButton main icon={{ ios: 'plus', android: 'add' }} label="Nouvelle collection" onPress={() => router.push('/collections/edit')} />
         </View>
       </View>
     </View>
@@ -80,14 +80,18 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  half: { flex: 1 },
+  screen: { flex: 1 },
+  /** Le vide sous le logo le détache des collections. */
+  top: { flex: 3, paddingBottom: 44 },
+  bottom: { flex: 2 },
   settings: { position: 'absolute', right: 16 },
-  content: { padding: 16, gap: 10 },
+  /** La marge du bas laisse voir la dernière ligne au-dessus du bouton flottant. */
+  content: { padding: 16, paddingBottom: 88, gap: 10 },
   error: { gap: 16 },
   item: {
     flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 18, paddingVertical: 12,
     borderRadius: radius.card, borderWidth: 1,
   },
   name: { flex: 1 },
-  add: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 },
+  add: { position: 'absolute', right: 16, bottom: 16 },
 });

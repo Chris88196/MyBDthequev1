@@ -45,7 +45,7 @@ it('liste les collections, ouvre celle touchée et modifie par appui long', asyn
   expect(mockRouter.push).toHaveBeenLastCalledWith('/settings');
   await fireEvent(screen.getByLabelText('Collection de Jean, 0 œuvre'), 'longPress');
   expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/collections/edit', params: { id: 'j' } });
-  await fireEvent.press(screen.getByRole('button', { name: '+ Nouvelle collection' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Nouvelle collection' }));
   expect(mockRouter.push).toHaveBeenLastCalledWith('/collections/edit');
 });
 

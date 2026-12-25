@@ -82,6 +82,11 @@ function CollectionForm({ collection, isLast }: { collection: Collection | null;
               </Card>
             ) : null}
             <Button
+              label="Importer ou exporter"
+              selected={false}
+              onPress={() => router.push({ pathname: '/collections/transfer', params: { id: collection.id } })}
+            />
+            <Button
               label="Supprimer la collection"
               tone="danger"
               selected={false}

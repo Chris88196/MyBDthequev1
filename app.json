@@ -2,7 +2,7 @@
   "expo": {
     "name": "Bulleo",
     "slug": "bulleo",
-    "version": "0.14.0",
+    "version": "0.15.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "bulleo",
@@ -11,7 +11,7 @@
     "ios": { "bundleIdentifier": "fr.mabibliotheque.app", "supportsTablet": false },
     "android": {
       "package": "fr.mabibliotheque.app",
-      "versionCode": 14,
+      "versionCode": 15,
       "allowBackup": false,
       "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"],
       "adaptiveIcon": {

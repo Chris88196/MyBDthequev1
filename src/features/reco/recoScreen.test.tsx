@@ -51,7 +51,7 @@ it('partage la demande avec la collection, et garde la saisie', async () => {
   const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
   await render(<RecoScreen />);
   await fireEvent.changeText(await screen.findByLabelText(FIELD), 'un polar');
-  await fireEvent.press(screen.getByRole('button', { name: '1. Demander à Claude' }));
+  await fireEvent.press(screen.getByRole('button', { name: '1. Demander à votre IA' }));
   await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
   expect(share.mock.calls[0]![0]).toMatchObject({ message: expect.stringMatching(/un polar[^]*Série Blacksad .*tome 3, note 5\/5/) });
   expect(mockSaved['reco:c1']).toMatchObject({ pitch: 'un polar' });

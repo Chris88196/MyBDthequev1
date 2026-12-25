@@ -49,12 +49,12 @@ function Reco({ collectionId }: { collectionId: string }) {
         onChangeText={setPitch}
         multiline
       />
-      <Button label="1. Demander à Claude" onPress={ask} />
+      <Button label="1. Demander à votre IA" onPress={ask} />
       <Body tone="muted">
-        Choisissez l’application Claude, puis envoyez. Le message contient votre demande et les titres, auteurs et notes de cette collection.
+        Choisissez l’application de votre IA, puis envoyez. Le message contient votre demande et les titres, auteurs et notes de cette collection.
       </Body>
       <Button label="2. Coller la réponse" selected={false} onPress={paste} />
-      <Body tone="muted">Copiez la réponse de Claude, revenez ici, puis touchez ce bouton.</Body>
+      <Body tone="muted">Copiez toute la réponse de votre IA, revenez ici, puis touchez ce bouton.</Body>
       {error ? <Body tone="danger">{error}</Body> : null}
       {reco.removed ? (
         <Body tone="muted">

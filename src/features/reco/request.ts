@@ -10,7 +10,7 @@ type Work = Pick<CollectionItem, 'title' | 'series' | 'volume' | 'authors' | 'ra
 export function buildRequest(pitch: string, works: Work[]): string {
   const lines = describe(works);
   const kept = lines.slice(0, MAX_LINES);
-  return `Conseille-moi des livres et des bandes dessinées, à partir de ma demande et de ma collection.
+  return `Conseille-moi des œuvres à lire, similaires à ma collection, en suivant ma demande.
 
 Ma demande : ${oneLine(pitch) || 'aucune en particulier, appuie-toi sur ma collection.'}
 
@@ -19,6 +19,7 @@ ${kept.join('\n') || '(vide)'}${lines.length > kept.length ? `\n(et ${lines.leng
 
 Règles :
 - Propose exactement ${PROPOSALS} œuvres publiées en français. Ma demande passe avant tout ; les notes disent ce que j’aime (4 ou 5) et ce qui m’a déplu (1 ou 2).
+- Uniquement des œuvres qui ont eu du succès, auprès du public ou de la critique.
 - Aucune œuvre de ma collection, ni un autre tome d’une série que j’ai déjà. Une seule proposition par série : son premier tome.
 - Seulement des œuvres dont tu es certain qu’elles existent, avec leur titre et leurs auteurs exacts.
 - La raison : une phrase de 25 mots au plus, en me vouvoyant, liée à ma demande ou à une œuvre de ma collection.

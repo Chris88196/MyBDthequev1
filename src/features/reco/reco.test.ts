@@ -34,7 +34,7 @@ Ma collection, avec mes notes sur 5 :
   });
 
   it('accepte une demande et une collection vides, et dit ce qui n’est pas listé', () => {
-    expect(buildRequest('', [])).toMatch(/aucune en particulier[^]*\(vide\)/);
+    expect(buildRequest('', [])).toMatch(/similaires à ma collection[^]*aucune en particulier[^]*\(vide\)[^]*ont eu du succès/);
     expect(buildRequest('', Array.from({ length: 803 }, (_, index) => ({ ...work, title: `T${index}` })))).toContain('(et 3 autres, non listées)');
   });
 });

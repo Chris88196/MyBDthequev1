@@ -1,9 +1,9 @@
-import type { CatalogRepository } from '@/database/repositories/catalogRepository';
+import type { CatalogRepository, KnownNames } from '@/database/repositories/catalogRepository';
 import type { ImageRepository } from '@/database/repositories/imageRepository';
 import { indexEdition } from '@/database/search/searchIndexer';
 import type { TransactionRunner, Tx } from '@/database/transaction';
 import type { ImageStorage } from '@/services/images/imageStorage';
-import type { BookInput, CoverChange, ImageRef } from '@/types/catalog';
+import type { BookInput, CoverChange, ImageRef, StoredWork } from '@/types/catalog';
 
 interface Dependencies {
   repository: CatalogRepository;
@@ -38,12 +38,24 @@ export function createCatalogService(deps: Dependencies) {
     getSeries: async (id: string, collectionId: string) =>
       (await repository.listSeries(collectionId)).find((series) => series.id === id) ?? null,
     listWithoutCover: repository.listWithoutCover,
+    readAll: repository.readAll,
 
     create: (book: BookInput, coverUri: string | null): Promise<string> =>
       write(coverUri, async (tx, coverId) => {
         const id = await repository.insert(tx, book, coverId);
         await indexEdition(tx, id);
         return id;
+      }),
+
+    /** Ajoute toutes les œuvres ou aucune. */
+    addAll: (collectionId: string, works: StoredWork[]): Promise<void> =>
+      write(null, async (tx) => {
+        const names: KnownNames = new Map();
+        for (const { rating, ...book } of works) {
+          const id = await repository.insert(tx, { ...book, collectionId }, null, names);
+          if (rating !== null) await repository.setRating(tx, id, rating);
+          await indexEdition(tx, id);
+        }
       }),
 
     async update(id: string, book: BookInput, cover: CoverChange) {

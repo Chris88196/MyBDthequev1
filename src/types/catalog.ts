@@ -18,6 +18,11 @@ export interface BookInput {
   summary: string | null;
 }
 
+/** Œuvre sans sa collection ni sa couverture : ce que contient un fichier exporté. */
+export interface StoredWork extends Omit<BookInput, 'collectionId'> {
+  rating: number | null;
+}
+
 export interface ImageRef {
   id: string;
   relativePath: string;

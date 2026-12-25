@@ -11,10 +11,12 @@ interface Props {
   /** Bouton à deux états : en service ou non. */
   selected?: boolean;
   disabled?: boolean;
+  /** Action principale de l'écran, flottante et plus grande. */
+  main?: boolean;
 }
 
 /** Bouton rond réduit à son icône. */
-export function IconButton({ icon, label, onPress, selected, disabled }: Props) {
+export function IconButton({ icon, label, onPress, selected, disabled, main }: Props) {
   const theme = useTheme();
   return (
     <Touchable
@@ -27,12 +29,17 @@ export function IconButton({ icon, label, onPress, selected, disabled }: Props) 
       style={[
         styles.button,
         { backgroundColor: selected ? brand.violet : theme.surfaceAlt, borderColor: selected ? brand.violet : theme.border },
+        main && styles.main,
       ]}>
-      <SymbolView name={icon} size={22} tintColor={selected ? brand.onBrand : theme.text} />
+      <SymbolView name={icon} size={main ? 30 : 22} tintColor={selected || main ? brand.onBrand : theme.text} />
     </Touchable>
   );
 }
 
 const styles = StyleSheet.create({
   button: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  main: {
+    width: 60, height: 60, borderRadius: 30, borderWidth: 0, backgroundColor: brand.violet, backgroundImage: brand.gradient,
+    boxShadow: '0px 6px 18px rgba(135, 62, 255, 0.35)',
+  },
 });

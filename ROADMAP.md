@@ -54,6 +54,8 @@ Tous validés. Contexte de A1 : téléphone Android Oppo Reno disponible, pas de
 | **A25** | Trouver une œuvre par la photo de sa couverture (24 décembre 2026) | Oui, par lecture du texte sur le téléphone : la photo n'est ni envoyée ni gardée. Les mots lus remplissent la recherche par titre et se corrigent. Pas de service de reconnaissance d'images en ligne |
 | **A26** | Des conseils de lecture par IA ? (24 décembre 2026) | Oui, en 0.14.0, dans l'onglet Reco. Par partage vers l'application Claude et copier-coller de sa réponse : sans clé, sans serveur, sans coût en plus de l'abonnement. Sont envoyés, par l'utilisateur lui-même : sa demande, et les titres, séries, auteurs et notes de la collection ouverte. Une clé API reste possible plus tard. Mistral écarté : son API n'est plus gratuite |
 | **A27** | Garder la liste de souhaits ? (24 décembre 2026) | Non, abandonnée ; l'onglet Reco prend sa place. La table `wishlist` reste vide en base, sans migration |
+| **A28** | Importer et exporter une collection ? (25 décembre 2026) | Oui, en 0.15.0, avant la sauvegarde complète (3 bis). CSV, fichier plat ou JSON, par le menu de partage ; notes comprises, couvertures exclues. À l'import, seuls les fichiers de Bulleo sont lus ; les doublons sont ignorés et rien n'est écrit avant l'accord de l'utilisateur |
+| **A29** | Lier l'onglet Reco à une seule IA ? (25 décembre 2026) | Non : les textes ne nomment plus Claude. La demande vise des œuvres similaires à la collection et ayant eu du succès |
 
 Choix faits sans attendre, à contester si besoin : une intégrale est une œuvre à part entière ; une date dépassée ne rend pas un
 tome « publié » ; « abandonné » signifie que la publication est arrêtée.

@@ -99,7 +99,7 @@ export function useReco(collectionId: string) {
       attempt(async () => {
         const proposals = parseAnswer(await Clipboard.getStringAsync());
         if (!proposals.length) {
-          throw new Error('Aucune proposition dans le texte copié. Dans Claude, copiez toute la réponse, puis réessayez.');
+          throw new Error('Aucune proposition dans le texte copié. Dans votre IA, copiez toute la réponse, puis réessayez.');
         }
         const isOwned = createOwnedCheck(await works());
         const kept = proposals.filter((proposal) => !isOwned(proposal));

@@ -1,5 +1,5 @@
 import { toIsbn13 } from '@/services/isbn/isbn';
-import type { Book, BookInput, CollectionItem, CollectionQuery, ImageRef, KnownBook, SeriesSummary, UncoveredBook } from '@/types/catalog';
+import type { Book, BookInput, CollectionItem, CollectionQuery, ImageRef, KnownBook, SeriesSummary, StoredWork, UncoveredBook } from '@/types/catalog';
 import { normalizeText } from '@/utils/text';
 
 import { first, type SqlDriver, type SqlValue } from '../driver';
@@ -11,7 +11,10 @@ import type { Tx } from '../transaction';
  * se rattachent à l'œuvre et les prêts à l'exemplaire. L'identifiant du livre est celui de l'édition.
  */
 export interface CatalogRepository {
-  insert(tx: Tx, input: BookInput, coverId: string | null): Promise<string>;
+  /** `known` évite de relire tous les noms à chaque œuvre d'un import. */
+  insert(tx: Tx, input: BookInput, coverId: string | null, known?: KnownNames): Promise<string>;
+  /** Toutes les œuvres d'une collection, dans l'ordre d'ajout. */
+  readAll(collectionId: string): Promise<StoredWork[]>;
   update(tx: Tx, id: string, input: BookInput): Promise<void>;
   /** Livres sans couverture, par titre. */
   listWithoutCover(): Promise<UncoveredBook[]>;
@@ -46,6 +49,9 @@ export interface CatalogRepository {
   suggest(kind: 'authors' | 'publishers' | 'series', text: string): Promise<string[]>;
 }
 
+/** Noms déjà lus pendant une transaction, par table puis par forme comparable. */
+export type KnownNames = Map<string, Map<string, { id: string; name: string }>>;
+
 /** Tri des œuvres seules ; le tri par série passe par `seriesPage`. */
 const order = (sort: Exclude<CollectionQuery['sort'], 'SERIES'>, reversed: boolean) => {
   const [up, down] = reversed ? ['DESC', 'ASC'] : ['ASC', 'DESC'];
@@ -75,11 +81,19 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
    * Réutilise un nom identique à la casse et aux accents près. S'il était déjà lié à la fiche
    * modifiée (`linked`), une orthographe différente est une correction : elle est enregistrée.
    */
-  async function resolveName(tx: Tx, kind: keyof typeof table, name: string, linked: (string | null)[]): Promise<string> {
+  async function resolveName(
+    tx: Tx, kind: keyof typeof table, name: string, linked: (string | null)[], names: KnownNames = new Map(),
+  ): Promise<string> {
     const column = table[kind];
     const key = normalizeText(name);
-    const rows = await tx.all<{ id: string; name: string }>(`SELECT id, ${column} AS name FROM ${kind}`);
-    const known = rows.find((row) => normalizeText(row.name) === key);
+    let byKey = names.get(kind);
+    if (!byKey) {
+      const rows = await tx.all<{ id: string; name: string }>(`SELECT id, ${column} AS name FROM ${kind}`);
+      // À l'envers : de deux noms équivalents, le premier l'emporte.
+      byKey = new Map(rows.reverse().map((row) => [normalizeText(row.name), row]));
+      names.set(kind, byKey);
+    }
+    const known = byKey.get(key);
     const at = now();
     if (known) {
       if (known.name !== name && linked.includes(known.id)) {
@@ -89,10 +103,11 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
     }
     const id = newId();
     await tx.run(`INSERT INTO ${kind} (id, ${column}, created_at, updated_at) VALUES (?, ?, ?, ?)`, [id, name, at, at]);
+    byKey.set(key, { id, name });
     return id;
   }
 
-  async function writeAuthors(tx: Tx, workId: string, authors: string[]) {
+  async function writeAuthors(tx: Tx, workId: string, authors: string[], names?: KnownNames) {
     const linked = (await tx.all<{ id: string }>('SELECT author_id AS id FROM work_authors WHERE work_id = ?', [workId]))
       .map((row) => row.id);
     await tx.run('DELETE FROM work_authors WHERE work_id = ?', [workId]);
@@ -100,7 +115,7 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
       await tx.run(
         `INSERT INTO work_authors (work_id, author_id, role, display_order) VALUES (?, ?, 'AUTHOR', ?)
          ON CONFLICT DO NOTHING`,
-        [workId, await resolveName(tx, 'authors', name, linked), order],
+        [workId, await resolveName(tx, 'authors', name, linked, names), order],
       );
     }
   }
@@ -109,14 +124,14 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
    * Le livre est rattaché à son tome par `edition_coverage` : deux exemplaires du même tome, ou deux
    * éditions, partagent ainsi le même numéro.
    */
-  async function writeSeries(tx: Tx, id: string, book: BookInput) {
+  async function writeSeries(tx: Tx, id: string, book: BookInput, names?: KnownNames) {
     const linked = (await tx.all<{ id: string }>(
       `SELECT se.series_id AS id FROM edition_coverage ec JOIN series_entries se ON se.id = ec.series_entry_id
        WHERE ec.edition_id = ?`, [id],
     )).map((row) => row.id);
     await tx.run('DELETE FROM edition_coverage WHERE edition_id = ?', [id]);
     if (!book.series) return;
-    const seriesId = await resolveName(tx, 'series', book.series, linked);
+    const seriesId = await resolveName(tx, 'series', book.series, linked, names);
     const known = book.volume === null ? null : await first<{ id: string }>(
       tx, 'SELECT id FROM series_entries WHERE series_id = ? AND volume_number = ? AND is_special_volume = 0', [seriesId, book.volume],
     );
@@ -251,26 +266,40 @@ export function createCatalogRepository(db: SqlDriver, newId: () => string, now:
   }
 
   return {
-    async insert(tx, book, coverId) {
+    async insert(tx, book, coverId, names) {
       const [workId, id] = [newId(), newId()];
       const at = now();
       await tx.run(
         "INSERT INTO works (id, title, work_type, description, created_at, updated_at) VALUES (?, ?, 'BOOK', ?, ?, ?)",
         [workId, book.title, book.summary, at, at],
       );
-      await writeAuthors(tx, workId, book.authors);
+      await writeAuthors(tx, workId, book.authors, names);
       await tx.run(
         `INSERT INTO editions (id, work_id, title, isbn, isbn13, publisher_id, publication_date, cover_image_id,
            collection_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id, workId, book.title, book.isbn, isbn13(book.isbn),
-          book.publisher && (await resolveName(tx, 'publishers', book.publisher, [])),
+          book.publisher && (await resolveName(tx, 'publishers', book.publisher, [], names)),
           book.year === null ? null : String(book.year), coverId, book.collectionId, at, at,
         ],
       );
       await tx.run('INSERT INTO copies (id, edition_id, created_at, updated_at) VALUES (?, ?, ?, ?)', [newId(), id, at, at]);
-      await writeSeries(tx, id, book);
+      await writeSeries(tx, id, book, names);
       return id;
+    },
+    async readAll(collectionId) {
+      const rows = await db.all<Omit<StoredWork, 'authors'> & { authors: string }>(
+        `SELECT e.title, s.name AS series, se.volume_number AS volume, p.name AS publisher, e.publication_year AS year, e.isbn,
+           e.rating, w.description AS summary,
+           (SELECT json_group_array(name) FROM (SELECT a.display_name AS name FROM work_authors wa
+              JOIN authors a ON a.id = wa.author_id WHERE wa.work_id = e.work_id
+              GROUP BY a.id ORDER BY min(wa.display_order))) AS authors
+         FROM editions e JOIN works w ON w.id = e.work_id LEFT JOIN publishers p ON p.id = e.publisher_id
+         LEFT JOIN series_entries se ON se.id = (${ENTRY_OF_EDITION}) LEFT JOIN series s ON s.id = se.series_id
+         WHERE e.collection_id = ? ORDER BY e.created_at, e.rowid`,
+        [collectionId],
+      );
+      return rows.map((row) => ({ ...row, authors: JSON.parse(row.authors) as string[] }));
     },
     async update(tx, id, book) {
       const row = await first<{ workId: string; publisherId: string | null }>(

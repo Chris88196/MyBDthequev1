@@ -332,6 +332,12 @@ menu d'Android ; `answer.ts` lit la réponse dans le presse-papiers, une ligne �
 d'ISBN. Pour une série, seul le premier tome est accepté. Les dernières propositions de chaque collection sont gardées dans
 `app_settings`. Essai du 24 décembre 2026, collection fictive : 40 propositions sur 40 retrouvées, en 16 à 18 s pour dix.
 
+**Import et export d'une collection** (0.15.0, `src/features/transfer`) : trois formats, relus sans perte. CSV à
+points-virgules et fichier plat à tabulations partagent `delimited.ts` ; le JSON porte `application` et `version`. Le format
+est reconnu au contenu, pas à l'extension. `planImport.ts` écarte les doublons, puis `catalog.addAll` ajoute tout en une
+transaction, ou rien. Les couvertures, le nombre d'albums et la vignette des séries ne sont pas dans le fichier : ce n'est
+pas la sauvegarde complète du §9.
+
 ## 8. Actualisation
 
 `TrackingService.refreshDue()` est le point d'entrée unique, appelé à la main, à l'ouverture
