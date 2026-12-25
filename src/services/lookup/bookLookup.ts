@@ -13,6 +13,14 @@ interface Dependencies {
   download: (url: string) => Promise<string>;
 }
 
+export interface FoundParts {
+  /** null si aucun catalogue ne connaît le livre. */
+  book: LookupResult['book'] | null;
+  coverUri: string | null;
+  /** Un catalogue n'a pas répondu : ce qui manque existe peut-être. */
+  incomplete: boolean;
+}
+
 export type BookLookup = ReturnType<typeof createBookLookup>;
 
 const OFFLINE = 'Recherche impossible : vérifiez la connexion à internet, puis réessayez.';
@@ -38,43 +46,59 @@ export function createBookLookup({ getText, download }: Dependencies) {
     ]);
   const askGoogle = (isbn13: string) =>
     ask(getText(googleUrl(isbn13)).catch(() => getText(googleBackupUrl(isbn13))).then((body) => parseGoogle(body, isbn13)));
-  const downloadCover = (isbn13: string, books: FoundBook[]) =>
+  const downloadCover = (isbn13: string, books: FoundBook[], byIsbn: string[]) =>
     firstCover(download, [...new Set([
-      ...books.flatMap((book) => book.coverUrls), openLibraryCover('isbn', isbn13), ...amazonCovers(isbn13),
+      ...books.flatMap((book) => book.coverUrls), ...byIsbn,
     ])]);
 
-  async function findByIsbn(isbn: string): Promise<LookupResult | null> {
-    const isbn13 = toIsbn13(isbn);
+  /** Interroge les catalogues, puis réunit leurs réponses. */
+  async function findBook(isbn13: string) {
     const [bnf, openLibrary] = await askCatalogs(isbn13);
     // Google n'est interrogé que si la BnF ne connaît pas le livre ou ne répond pas.
     const google = bnf.book ? null : await askGoogle(isbn13);
     const answers = [bnf, ...(google ? [google] : []), openLibrary];
-    const [main, ...others] = answers.flatMap(({ book }) => (book ? [book] : []));
-    if (!main) {
-      if (answers.every(({ failed }) => failed)) {
-        throw new Error(OFFLINE);
-      }
+    const books = answers.flatMap(({ book }) => (book ? [book] : []));
+    const [main, ...others] = books;
+    return {
+      books,
+      book: main ? others.reduce(complete, withoutCovers(main)) : null,
+      failed: answers.some((answer) => answer.failed),
+      offline: answers.every((answer) => answer.failed),
+    };
+  }
+
+  async function findByIsbn(isbn: string): Promise<LookupResult | null> {
+    const isbn13 = toIsbn13(isbn);
+    const { books, book, failed, offline } = await findBook(isbn13);
+    if (!book) {
+      if (offline) throw new Error(OFFLINE);
       // « Introuvable » n'est vrai que si toutes les sources ont répondu.
-      if (answers.some(({ failed }) => failed)) {
+      if (failed) {
         throw new Error('Œuvre non trouvée, mais un catalogue n’a pas répondu. Réessayez plus tard, ou remplissez la fiche à la main.');
       }
       return null;
     }
-    const { coverUrls: _, ...book } = main;
-    return { book: others.reduce(complete, book), coverUri: await downloadCover(isbn13, [main, ...others]) };
+    return { book, coverUri: await downloadCover(isbn13, books, [openLibraryCover('isbn', isbn13), ...amazonCovers(isbn13)]) };
   }
 
-  /** Couverture seule, même si aucun catalogue ne connaît le livre ; null si aucune source n'en a. */
-  async function findCover(isbn: string): Promise<string | null> {
+  /**
+   * Tout ce qui peut compléter une fiche. La couverture n'est cherchée que si elle manque, mais elle l'est même
+   * quand aucun catalogue ne connaît le livre.
+   */
+  async function findMissing(isbn: string, needsCover: boolean): Promise<FoundParts> {
     const isbn13 = toIsbn13(isbn);
-    const answers = await askCatalogs(isbn13);
-    const uri = await downloadCover(isbn13, answers.flatMap(({ book }) => (book ? [book] : [])));
-    if (!uri && answers.every(({ failed }) => failed)) throw new Error(OFFLINE);
-    return uri;
+    const { books, book, failed, offline } = await findBook(isbn13);
+    // Open Library en dernier : ses couvertures par ISBN sont limitées, ce qui ralentirait les longues mises à jour.
+    const byIsbn = [...amazonCovers(isbn13), openLibraryCover('isbn', isbn13)];
+    const coverUri = needsCover ? await downloadCover(isbn13, books, byIsbn) : null;
+    if (offline && !coverUri) throw new Error(OFFLINE);
+    return { book, coverUri, incomplete: failed };
   }
 
-  return { findByIsbn, findCover };
+  return { findByIsbn, findMissing };
 }
+
+const withoutCovers = ({ coverUrls: _, ...book }: FoundBook): LookupResult['book'] => book;
 
 const ask = (answer: Promise<FoundBook | null>) =>
   answer.then((book) => ({ book, failed: false }), () => ({ book: null, failed: true }));

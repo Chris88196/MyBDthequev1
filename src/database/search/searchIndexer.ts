@@ -3,6 +3,7 @@ import { normalizeText } from '@/utils/text';
 
 import { first } from '../driver';
 import type { Tx } from '../transaction';
+import { authorKey, FIRST_AUTHOR } from './authorKey';
 
 interface Source {
   title: string;
@@ -11,6 +12,7 @@ interface Source {
   publisher: string | null;
   isbn: string | null;
   authors: string | null;
+  firstAuthor: string | null;
   series: string | null;
 }
 
@@ -18,7 +20,7 @@ interface Source {
 export async function indexEdition(tx: Tx, editionId: string): Promise<void> {
   const row = await first<Source>(
     tx,
-    `SELECT e.title, w.title AS workTitle, w.original_title AS originalTitle, p.name AS publisher, e.isbn,
+    `SELECT e.title, w.title AS workTitle, w.original_title AS originalTitle, p.name AS publisher, e.isbn, ${FIRST_AUTHOR} AS firstAuthor,
        (SELECT group_concat(a.display_name, ' ') FROM work_authors wa JOIN authors a ON a.id = wa.author_id
          WHERE wa.work_id = w.id) AS authors,
        (SELECT group_concat(s.name || ' ' || COALESCE(se.volume_label, CAST(se.volume_number AS INTEGER), ''), ' ')
@@ -33,9 +35,10 @@ export async function indexEdition(tx: Tx, editionId: string): Promise<void> {
   // Le titre d'édition reste en tête : la collection est triée sur cette colonne.
   const titles = [...new Set([row.title, row.workTitle, row.originalTitle ?? ''].map(normalizeText))];
   await tx.run(
-    `INSERT INTO search_documents (edition_id, titles, authors, series, publisher, isbn) VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO search_documents (edition_id, titles, authors, series, publisher, isbn, author_key) VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (edition_id) DO UPDATE SET titles = excluded.titles, authors = excluded.authors,
-       series = excluded.series, publisher = excluded.publisher, isbn = excluded.isbn`,
+       series = excluded.series, publisher = excluded.publisher, isbn = excluded.isbn,
+       author_key = excluded.author_key`,
     [
       editionId,
       titles.join(' ').trim(),
@@ -43,6 +46,7 @@ export async function indexEdition(tx: Tx, editionId: string): Promise<void> {
       normalizeText(row.series ?? ''),
       normalizeText(row.publisher ?? ''),
       row.isbn ? [toIsbn13(row.isbn), toIsbn10(row.isbn) ?? ''].join(' ').trim() : '',
+      authorKey(row.firstAuthor ?? ''),
     ],
   );
 }

@@ -59,7 +59,7 @@ erDiagram
 | `editions.volume_number` supprimé | Doublon de `series_entries.volume_number` ; faux dès qu'une œuvre est dans deux séries |
 | `editions.publication_year` devient une colonne calculée | Ne peut plus contredire `publication_date` |
 | `series_entries` : ajout de `volume_number_end`, `sort_order`, `detected_at`, `acknowledged_at` | Tomes doubles, ordre libre (§5.1), nouveautés à signaler (§11.2) |
-| `wishlist` : ajout de `status`, `acquired_at`, `acquired_copy_id` | Historique après acquisition (§6) |
+| `wishlist` : ajout de `status`, `acquired_at`, `acquired_copy_id` | Historique après acquisition (§6). Table inutilisée : liste de souhaits abandonnée (A27) |
 | Ajout de `series_entry_changes` | Historique des dates de sortie (§5.6), sans table prévue |
 | Ajout de `sync_candidates` | Correspondances incertaines à valider (§5.5), sans table prévue |
 | Ajout de `app_settings` | Fréquence, thème, identifiant de bibliothèque (§10.2) |
@@ -526,6 +526,16 @@ Ordre des collections, choisi à la main. Au départ : l'ordre de création.
 ALTER TABLE collections ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
 UPDATE collections SET position =
   (SELECT count(*) FROM collections c WHERE (c.created_at, c.id) < (collections.created_at, collections.id));
+```
+
+### 0009_author_key
+
+Tri par nom de famille. La clé ne peut pas être calculée en SQL : `fillAuthorKeys` la remplit au démarrage pour les
+œuvres déjà enregistrées, puis `SearchIndexer` la tient à jour.
+
+```sql
+-- Nom de famille du premier auteur, puis le reste ; NULL : à calculer au prochain démarrage.
+ALTER TABLE search_documents ADD COLUMN author_key TEXT;
 ```
 
 ## 5. Règles de suppression

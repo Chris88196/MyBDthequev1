@@ -92,6 +92,22 @@ export function BookForm({ defaults, cover, searchIsbn, onSubmit }: Props) {
       submitOnTop={title.trim() !== '' && !searching}
       extraDirty={change.kind !== 'keep'}
       onSubmit={(book, leave) => onSubmit(book, change, leave)}>
+      {field('isbn', {
+        label: 'ISBN',
+        autoCapitalize: 'characters',
+        action: (
+          <Button
+            label="Remplir"
+            accessibilityLabel="Remplir avec internet"
+            icon={{ ios: 'globe', android: 'travel_explore' }}
+            selected={false}
+            busy={searching}
+            onPress={search}
+          />
+        ),
+      })}
+      {notice ? <Body tone={notice.failed ? 'danger' : 'muted'}>{notice.text}</Body> : null}
+      <CoverPicker current={cover} change={change} onChange={setChange} />
       <Controller
         control={form.control}
         name="collectionId"
@@ -110,9 +126,6 @@ export function BookForm({ defaults, cover, searchIsbn, onSubmit }: Props) {
           )
         }
       />
-      {field('isbn', { label: 'ISBN', autoCapitalize: 'characters' })}
-      <Button label={searching ? 'Recherche en cours…' : 'Remplir avec internet'} selected={false} busy={searching} onPress={search} />
-      {notice ? <Body tone={notice.failed ? 'danger' : 'muted'}>{notice.text}</Body> : null}
       {field('title', { label: 'Titre' })}
       {field('series', { label: 'Série (facultatif)', suggest: (text) => catalog.suggest('series', text) })}
       {field('volume', { label: 'Tome', keyboardType: 'number-pad' })}
@@ -122,7 +135,6 @@ export function BookForm({ defaults, cover, searchIsbn, onSubmit }: Props) {
       {field('publisher', { label: 'Éditeur', autoCapitalize: 'words', suggest: (text) => catalog.suggest('publishers', text) })}
       {field('year', { label: 'Année de parution', keyboardType: 'number-pad' })}
       {field('summary', { label: 'Résumé', multiline: true })}
-      <CoverPicker current={cover} change={change} onChange={setChange} />
     </FormScreen>
   );
 }

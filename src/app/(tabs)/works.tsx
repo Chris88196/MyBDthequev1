@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useContainer } from '@/bootstrap/AppProvider';
@@ -9,6 +9,7 @@ import { CoverImage } from '@/components/CoverImage';
 import { Dropdown } from '@/components/Dropdown';
 import { Chip } from '@/components/form';
 import { IconButton } from '@/components/IconButton';
+import { listMargins, SectionedList } from '@/components/SectionedList';
 import { brand, fonts, useTheme } from '@/components/theme';
 import { Touchable } from '@/components/Touchable';
 import { Body, Button, Figure } from '@/components/ui';
@@ -29,6 +30,7 @@ const SORTS: { value: CollectionQuery['sort']; label: string }[] = [
 const TYPING_PAUSE_MS = 150;
 /** Espace entre deux colonnes. */
 const GAP = 12;
+const LIST_GAP = { column: GAP, row: 16 };
 
 export default function WorksScreen() {
   const theme = useTheme();
@@ -42,9 +44,10 @@ export default function WorksScreen() {
   const [search, setSearch] = useState('');
   const [reversed, setReversed] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const { data, error, loadMore, reload } = useCollection({ collectionId: useCollectionId(), search, sort, reversed, collapsed });
+  const { data, error, reload, listKey, loadNext, loadPrevious, jumpTo } = useCollection({ collectionId: useCollectionId(), search, sort, reversed, collapsed });
   const [gridColumns, setGridColumns] = useState<AppSettings['gridColumns']>(DEFAULT_GRID_COLUMNS);
   const columns = layout === 'grid' ? gridColumns : 1;
+  const itemWidth = (width - listMargins(data?.sections) - (columns - 1) * GAP) / columns;
 
   useEffect(() => {
     settings.get('collectionLayout').then((value) => value && setLayout(value), () => undefined);
@@ -94,19 +97,15 @@ export default function WorksScreen() {
         />
         {text ? <Chip label="Effacer" accessibilityLabel="Effacer la recherche" onPress={() => setText('')} /> : null}
       </View>
-      <FlatList
-        // FlatList ne peut pas changer de nombre de colonnes sans être recréée.
-        key={columns}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.content}
-        data={data?.items ?? []}
-        numColumns={columns}
-        columnWrapperStyle={columns > 1 ? styles.row : undefined}
-        keyExtractor={(item) => item.id}
-        onEndReached={loadMore}
-        onEndReachedThreshold={1}
-        ListHeaderComponent={
+      <SectionedList
+        data={data}
+        listKey={listKey}
+        columns={columns}
+        gap={LIST_GAP}
+        onNext={loadNext}
+        onPrevious={loadPrevious}
+        onJump={jumpTo}
+        header={
           <View style={styles.header}>
             <View style={styles.tools}>
               <View style={styles.sort}>
@@ -147,7 +146,7 @@ export default function WorksScreen() {
             ) : null}
           </View>
         }
-        ListEmptyComponent={
+        empty={
           error ? (
             <View style={styles.empty}>
               <Body tone="danger">{error}</Body>
@@ -162,9 +161,9 @@ export default function WorksScreen() {
             </EmptyState>
           ) : undefined
         }
-        renderItem={({ item }) =>
+        renderItem={(item) =>
           layout === 'grid' ? (
-            <GridItem item={item} width={(width - 32 - (columns - 1) * GAP) / columns} columns={columns} onPress={() => open(item)} />
+            <GridItem item={item} width={itemWidth} columns={columns} onPress={() => open(item)} />
           ) : (
             <BookListItem item={item} onPress={() => open(item)} />
           )
@@ -202,8 +201,6 @@ function GridItem({ item, width, columns, onPress }: { item: CollectionItem; wid
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 32, gap: 16 },
-  row: { gap: GAP },
   header: { gap: 8 },
   screen: { flex: 1 },
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 10 },

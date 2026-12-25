@@ -9,7 +9,9 @@ const mockResult = {
 };
 const mockPush = jest.fn();
 const mockSaved: Record<string, unknown> = {};
+const mockUpdateState = { status: 'idle', phases: [], error: null };
 const mockContainer = {
+  updates: { getState: () => mockUpdateState, subscribe: () => () => undefined },
   textSearch: jest.fn(async (_text: string, _options: object, _onProgress: unknown): Promise<object> => ({ results: [mockResult], incomplete: false })),
   catalog: { findByIsbn: async (isbn: string) => (isbn === '9782205055641' ? [{ collection: 'Mes BD' }] : []) },
   settings: {

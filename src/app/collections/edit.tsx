@@ -7,10 +7,9 @@ import { Alert } from 'react-native';
 import { useContainer } from '@/bootstrap/AppProvider';
 import { Field } from '@/components/form';
 import { LoadOnce } from '@/components/LoadOnce';
-import { Body, Button, Card } from '@/components/ui';
+import { Body, Button } from '@/components/ui';
 import { collectionSchema } from '@/features/catalog/schemas';
 import { FormScreen } from '@/features/catalog/ui/FormScreen';
-import { useQuery } from '@/hooks/useQuery';
 import type { Collection } from '@/types/catalog';
 import { errorMessage } from '@/utils/errors';
 
@@ -58,11 +57,6 @@ function CollectionForm({ collection, isLast }: { collection: Collection | null;
       ? 'Elle ne peut pas être supprimée : il faut garder au moins une collection.'
       : null;
 
-  const { data: all } = useQuery(collections.list);
-  const place = all && collection ? all.findIndex(({ id }) => id === collection.id) : -1;
-  const move = (id: string, step: -1 | 1) =>
-    collections.move(id, step).catch((cause) => Alert.alert('Déplacement impossible', errorMessage(cause)));
-
   return (
     <FormScreen
       form={form}
@@ -74,13 +68,11 @@ function CollectionForm({ collection, isLast }: { collection: Collection | null;
       footer={(leave) =>
         collection ? (
           <>
-            {all && all.length > 1 && place >= 0 ? (
-              <Card title="Ordre">
-                <Body>{`Position ${place + 1} sur ${all.length} : ${all.map(({ name }) => name).join(', ')}`}</Body>
-                <Button label="↑ Monter" selected={false} disabled={place === 0} onPress={() => move(collection.id, -1)} />
-                <Button label="↓ Descendre" selected={false} disabled={place === all.length - 1} onPress={() => move(collection.id, 1)} />
-              </Card>
-            ) : null}
+            <Button
+              label="Importer ou exporter"
+              selected={false}
+              onPress={() => router.push({ pathname: '/collections/transfer', params: { id: collection.id } })}
+            />
             <Button
               label="Supprimer la collection"
               tone="danger"

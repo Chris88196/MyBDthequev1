@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,9 +10,8 @@ import { Touchable } from '@/components/Touchable';
 import { Body, Button } from '@/components/ui';
 import { DEFAULT_SEARCH } from '@/database/repositories/settingsRepository';
 import { seriesLabel } from '@/features/catalog/series';
-import { RemoteCover } from '@/features/catalog/ui/RemoteCover';
-import { useQuery } from '@/hooks/useQuery';
-import { amazonCovers } from '@/services/lookup/amazonCover';
+import { RemoteCover, thumbnailUrls } from '@/features/catalog/ui/RemoteCover';
+import { useOwned } from '@/features/catalog/ui/useOwned';
 import type { SearchResult } from '@/services/lookup/textSearch';
 import { errorMessage } from '@/utils/errors';
 
@@ -92,7 +91,7 @@ export default function SearchScreen() {
             accessibilityRole="button"
             onPress={() => router.push({ pathname: '/books/new', params: { isbn: item.isbn } })}
             style={[styles.item, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <RemoteCover urls={[...item.coverUrls.map((url) => url.replace('-L.jpg', '-M.jpg')), ...amazonCovers(item.isbn)]} width={60} />
+            <RemoteCover urls={thumbnailUrls(item)} width={60} />
             <View style={styles.facts}>
               <Body strong>{item.title}</Body>
               {item.series ? <Body>{seriesLabel(item)}</Body> : null}
@@ -105,19 +104,6 @@ export default function SearchScreen() {
       />
     </View>
   );
-}
-
-/** Collections où se trouve déjà chaque proposition, par ISBN ; relues après chaque ajout. */
-function useOwned(results: SearchResult[]) {
-  const { catalog } = useContainer();
-  const load = useCallback(async () => {
-    const entries = await Promise.all(results.map(async ({ isbn, isbns }) => {
-      const known = (await Promise.all(isbns.map(catalog.findByIsbn))).flat();
-      return [isbn, [...new Set(known.map(({ collection }) => collection))].join(' », « ')] as const;
-    }));
-    return Object.fromEntries(entries) as Record<string, string>;
-  }, [catalog, results]);
-  return useQuery(load).data;
 }
 
 const styles = StyleSheet.create({

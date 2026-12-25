@@ -20,6 +20,8 @@ export interface SeriesFacts {
   wikipediaUrl: string | null;
   /** Image téléchargée dans un fichier temporaire. */
   pictureUri: string | null;
+  /** Une source n'a pas répondu : ce qui manque existe peut-être. */
+  incomplete: boolean;
 }
 
 export type SeriesLookup = ReturnType<typeof createSeriesLookup>;
@@ -48,6 +50,7 @@ export function createSeriesLookup({ getText, download }: Dependencies) {
       atLeast: !wikipedia.answer?.total,
       wikipediaUrl: wikipedia.answer?.url ?? null,
       pictureUri,
+      incomplete: wikipedia.failed || (bnf?.failed ?? false),
     };
   };
 }

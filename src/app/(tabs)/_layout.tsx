@@ -30,9 +30,9 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Ajouter</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="plus.circle" md="add_circle" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="wishlist">
-        <NativeTabs.Trigger.Label>Souhaits</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="heart" md="favorite" />
+      <NativeTabs.Trigger name="reco">
+        <NativeTabs.Trigger.Label>Reco</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="sparkles" md="auto_awesome" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

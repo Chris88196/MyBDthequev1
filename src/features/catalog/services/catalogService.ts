@@ -1,9 +1,12 @@
-import type { CatalogRepository } from '@/database/repositories/catalogRepository';
+import type { CatalogRepository, KnownNames } from '@/database/repositories/catalogRepository';
 import type { ImageRepository } from '@/database/repositories/imageRepository';
 import { indexEdition } from '@/database/search/searchIndexer';
 import type { TransactionRunner, Tx } from '@/database/transaction';
+import type { LookupResult } from '@/services/lookup/types';
 import type { ImageStorage } from '@/services/images/imageStorage';
-import type { BookInput, CoverChange, ImageRef } from '@/types/catalog';
+import type { BookInput, CoverChange, ImageRef, StoredWork } from '@/types/catalog';
+
+import { fillGaps, mergeEdit, type BookPart } from '../missing';
 
 interface Dependencies {
   repository: CatalogRepository;
@@ -37,7 +40,10 @@ export function createCatalogService(deps: Dependencies) {
     seriesBooks: repository.seriesBooks,
     getSeries: async (id: string, collectionId: string) =>
       (await repository.listSeries(collectionId)).find((series) => series.id === id) ?? null,
-    listWithoutCover: repository.listWithoutCover,
+    sections: repository.sections,
+    listIncomplete: repository.listIncomplete,
+    seriesOf: repository.seriesOf,
+    readAll: repository.readAll,
 
     create: (book: BookInput, coverUri: string | null): Promise<string> =>
       write(coverUri, async (tx, coverId) => {
@@ -46,10 +52,27 @@ export function createCatalogService(deps: Dependencies) {
         return id;
       }),
 
-    async update(id: string, book: BookInput, cover: CoverChange) {
+    /** Ajoute toutes les œuvres ou aucune ; renvoie leurs identifiants. */
+    addAll: (collectionId: string, works: StoredWork[]): Promise<string[]> =>
+      write(null, async (tx) => {
+        const names: KnownNames = new Map();
+        const ids: string[] = [];
+        for (const { rating, ...book } of works) {
+          const id = await repository.insert(tx, { ...book, collectionId }, null, names);
+          if (rating !== null) await repository.setRating(tx, id, rating);
+          await indexEdition(tx, id);
+          ids.push(id);
+        }
+        return ids;
+      }),
+
+    /** `opened` : la fiche telle qu'elle était à l'ouverture. Ce qui a changé depuis, sans être touché à la main, est gardé. */
+    async update(id: string, edited: BookInput, cover: CoverChange, opened?: BookInput) {
       const discarded: ImageRef[] = [];
       await write(cover.kind === 'replace' ? cover.uri : null, async (tx, coverId) => {
-        await repository.update(tx, id, book);
+        // Même connexion que la transaction : la lecture est à jour.
+        const current = opened && (await repository.get(id));
+        await repository.update(tx, id, opened && current ? mergeEdit(edited, opened, current) : edited);
         if (cover.kind !== 'keep') {
           const replaced = await imageRepository.coverOf(tx, id);
           await repository.setCover(tx, id, coverId);
@@ -62,6 +85,25 @@ export function createCatalogService(deps: Dependencies) {
         await indexEdition(tx, id);
       });
       discarded.forEach(images.discardFiles);
+    },
+
+    /** Complète les champs vides d'une fiche, sans rien remplacer ; null si elle n'existe plus. */
+    async fillMissing(id: string, found: LookupResult['book']): Promise<BookPart[] | null> {
+      const discarded: ImageRef[] = [];
+      const filled = await transactions.run(async (tx) => {
+        const current = await repository.get(id);
+        if (!current) return null;
+        const result = fillGaps(current, found, await repository.seriesNames());
+        if (result.filled.length) {
+          await repository.update(tx, id, result.book);
+          discarded.push(...(await repository.deleteUnusedNames(tx)));
+          await indexEdition(tx, id);
+        }
+        return result.filled;
+      });
+      discarded.forEach(images.discardFiles);
+      if (filled?.length) deps.onChange();
+      return filled;
     },
 
     /** Ajoute une couverture trouvée en ligne, sans jamais remplacer celle choisie entre-temps. */

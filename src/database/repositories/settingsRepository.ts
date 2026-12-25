@@ -1,4 +1,7 @@
 import { first, type SqlDriver } from '../driver';
+import type { SavedReco } from '@/types/reco';
+import type { UpdateJob } from '@/types/update';
+
 import type { Tx } from '../transaction';
 
 export interface AppSettings {
@@ -16,6 +19,16 @@ export interface AppSettings {
   searchLimit: 5 | 10 | 20 | 30;
   searchEditions: 'all' | 'latest';
   searchLanguage: 'french' | 'all';
+  /** Mises à jour lancées toutes seules après un import. */
+  updateBooksAfterImport: boolean;
+  updateSeriesAfterImport: boolean;
+  /** Adresse donnée aux sources qui demandent un contact ; vide : aucune. */
+  contactEmail: string;
+  /** Mises à jour à reprendre si l'application a été fermée, et avancement de la première. */
+  updateQueue: UpdateJob[];
+  updateCursor: { job: string; index: number };
+  /** Dernière demande et dernières propositions, par identifiant de collection. */
+  [reco: `reco:${string}`]: SavedReco;
 }
 
 export const DEFAULT_GRID_COLUMNS: AppSettings['gridColumns'] = 3;

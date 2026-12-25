@@ -18,6 +18,11 @@ export interface BookInput {
   summary: string | null;
 }
 
+/** Œuvre sans sa collection ni sa couverture : ce que contient un fichier exporté. */
+export interface StoredWork extends Omit<BookInput, 'collectionId'> {
+  rating: number | null;
+}
+
 export interface ImageRef {
   id: string;
   relativePath: string;
@@ -30,12 +35,6 @@ export interface Book extends BookInput {
   /** Étoiles, de 0 à 5 ; null si le livre n'est pas noté. */
   rating: number | null;
   cover: ImageRef | null;
-}
-
-export interface UncoveredBook {
-  id: string;
-  title: string;
-  isbn: string | null;
 }
 
 export type CoverChange = { kind: 'keep' } | { kind: 'remove' } | { kind: 'replace'; uri: string };
@@ -56,6 +55,13 @@ export interface CollectionQuery {
   reversed: boolean;
   /** Réunit les œuvres d'une même série, sauf pendant une recherche. */
   collapsed: boolean;
+}
+
+/** Suite d'éléments de la liste qui commencent par la même lettre, ou ont la même année. */
+export interface ListSection {
+  /** « A », « # », « 2006 »… ; vide si la liste n'est pas découpée. */
+  label: string;
+  count: number;
 }
 
 export interface CollectionItem {

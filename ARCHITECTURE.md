@@ -94,12 +94,12 @@ src/
   app/                     routes uniquement
     _layout.tsx
     index.tsx              accueil : logo et collections
-    (tabs)/                works (Œuvres), series, add, wishlist, settings
+    (tabs)/                index (Accueil), works (Œuvres), series, add, reco
     works/ editions/ series/ loans/ borrowers/ capture/ backup/
   bootstrap/               ouverture de la base, migrations, assemblage
   components/              composants partagés, thème
   features/
-    catalog/ series/ reading/ wishlist/ loans/ capture/ tracking/ backup/ dashboard/
+    catalog/ series/ reading/ reco/ loans/ capture/ tracking/ backup/ dashboard/
       services/  ui/  schemas.ts
   database/
     client.ts  transaction.ts  migrations/  repositories/  search/
@@ -301,11 +301,23 @@ s'ils disparaissent, la recherche continue sans eux. Les livres en 979 n'ont pas
 
 Google est interrogé à une seconde adresse si la première refuse (0.7.0).
 
-**Couvertures manquantes** : lancée depuis les Paramètres, la recherche (`coverSearch.ts`) traite les livres
-un par un et rend compte de chacun. Elle ne remplace jamais une couverture existante et s'arrête quand on
-quitte l'écran.
+**Mises à jour en tâche de fond** (0.16.0, `src/features/updates`) : `updater.ts` traite une file d'œuvres puis de séries, une à
+la fois. Il vit dans le conteneur, pas dans un écran : changer d'écran ne l'arrête pas. La file et la position sont gardées dans
+`app_settings`, donc la mise à jour reprend après une fermeture. Android suspend les attentes de l'application hors de
+l'écran : un essai coupé pendant une absence est refait au retour. Quatre échecs de suite signalent une connexion perdue :
+reprise au retour dans Bulleo.
+- *Œuvres* : `fillGaps` ne remplit que les champs vides ; une série déjà connue sous un nom voisin est réutilisée. Une fiche
+  ouverte pendant ce temps n'efface rien à l'enregistrement : `mergeEdit` n'écrit que les champs modifiés à la main.
+- *Rythme* (`patient.ts`) : un délai par source, et l'attente que la source réclame (`Retry-After`). « Sans réponse » est
+  distingué de « introuvable », et se relance à part. Après trois demandes de suite sans réponse, ou des refus répétés, la source
+  est laissée de côté 5 minutes : une panne ne ralentit pas toutes les œuvres suivantes.
+- *Couverture* : Open Library par ISBN passe après Amazon, car elle est limitée à 100 demandes par 5 minutes. Elle reste utile : elle a
+  parfois la couverture d'un livre que son catalogue ne connaît pas.
+- *Écrans* : prévenus toutes les 3 secondes au plus, pour ne pas relire la base à chaque œuvre.
+- *Mesures du 25 décembre 2026, depuis le Codespace* : avec une adresse de contact, Wikipédia accepte 60 demandes en 30 s et
+  Open Library 25 en 9 s, sans refus ; sans adresse, Wikipédia refuse après une dizaine.
 
-**Mise à jour des séries** (0.8.0, `seriesLookup.ts`) : lancée depuis les Paramètres, série par série.
+**Mise à jour des séries** (0.8.0, `seriesLookup.ts`) : lancée depuis les Paramètres ou après un import, série par série.
 - *Nombre d'albums* : fiche de l'article de Wikipédia en français qui porte exactement le nom de la série, à
   l'article près (« Une aventure d'Astérix » = « Astérix »). À défaut, plus grand tome connu de la BnF, qui peut
   être en retard : ce nombre ne fait jamais baisser celui déjà enregistré.
@@ -321,10 +333,27 @@ Wikipédia est gardée, même quand son nombre d'albums n'est pas clair.
 Une image reçue n'est gardée que si c'est un JPEG, un PNG ou un WebP : la BnF envoie parfois un TIFF.
 
 Seuls un ISBN, un titre, un auteur, un éditeur ou un identifiant de série sont envoyés.
-L'en-tête `User-Agent` nomme l'application sans coordonnées personnelles.
+L'en-tête `User-Agent` nomme l'application. L'adresse de contact saisie dans les Paramètres, facultative, y est ajoutée pour
+Wikipédia et Open Library seulement ; elle n'est ni dans le code ni dans l'APK.
 
 Décision automatique : identifiant externe déjà connu → mise à jour ; identifiant de série
 validé **et** numéro absent → ajout ; tout le reste → `sync_candidates`.
+
+**Reco** (0.14.0, `src/features/reco`) : l'application n'appelle aucune IA. `request.ts` écrit la demande, partagée par le
+menu d'Android ; `answer.ts` lit la réponse dans le presse-papiers, une ligne « Titre | Série | Auteurs | Raison » par
+œuvre ; `checkProposal.ts` cherche chaque œuvre dans les catalogues ci-dessus, car une IA peut en inventer et ne donne pas
+d'ISBN. Pour une série, seul le premier tome est accepté. Les dernières propositions de chaque collection sont gardées dans
+`app_settings`. Essai du 24 décembre 2026, collection fictive : 40 propositions sur 40 retrouvées, en 16 à 18 s pour dix.
+
+**Listes à sections** (0.16.0, `SectionedList`) : le dépôt compte les éléments de chaque section, et l'écran ne lit que la partie
+affichée. Un accès rapide commence une nouvelle liste au début de la section, puis la complète vers le haut : la position est
+juste quelle que soit la hauteur des lignes. Le nom de famille est calculé par `authorKey.ts`.
+
+**Import et export d'une collection** (0.15.0, `src/features/transfer`) : trois formats, relus sans perte. CSV à
+points-virgules et fichier plat à tabulations partagent `delimited.ts` ; le JSON porte `application` et `version`. Le format
+est reconnu au contenu, pas à l'extension. `planImport.ts` écarte les doublons, puis `catalog.addAll` ajoute tout en une
+transaction, ou rien. Les couvertures, le nombre d'albums et la vignette des séries ne sont pas dans le fichier : ce n'est
+pas la sauvegarde complète du §9.
 
 ## 8. Actualisation
 
@@ -365,7 +394,7 @@ décompressée comptée pendant la lecture, validation Zod, SHA-256, `foreign_ke
 ## 10. Écrans
 
 **Depuis la 0.11.0 (A21)** : l'accueil est une page à part, affichée à chaque lancement, où l'on choisit une collection.
-Les onglets Œuvres et Séries n'affichent qu'elle ; Souhaits et Paramètres sont communs. La collection ouverte est gardée
+Les onglets Œuvres, Séries et Reco n'affichent qu'elle ; les Paramètres sont communs. La collection ouverte est gardée
 en mémoire par `CurrentCollectionProvider`, jamais enregistrée. La proposition d'origine ci-dessous est conservée pour
 mémoire.
 

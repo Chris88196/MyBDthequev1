@@ -308,3 +308,77 @@ petits caractères sont mal lus ; la photo est effacée. S-11, au pire : recherc
 77 ms, tris 17 ms, suite de la liste 19 ms, séries 63 ms. **L'Oppo reste à tester.**
 
 Essai sur l'Oppo Reno le 24 décembre 2026 : concluant, d'après l'utilisateur. Mesures de vitesse (S-11) non communiquées.
+
+## 18. Liste de contrôle sur appareil, version 0.14.0
+
+| N° | Action | Résultat attendu |
+|---|---|---|
+| U-1 | Installer par-dessus la 0.13.0 | Collections et œuvres conservées ; l'onglet Reco remplace Souhaits |
+| U-2 | Reco : écrire une demande → « 1. Demander à Claude » | Le menu de partage propose l'application Claude ; elle reçoit la demande et la collection |
+| U-3 | Dans Claude, copier la réponse, revenir → « 2. Coller la réponse » | Dix propositions avec leur raison ; les couvertures arrivent une à une, en 20 s environ |
+| U-4 | Toucher une proposition trouvée, l'enregistrer | Fiche remplie ; au retour, « Déjà dans… » |
+| U-5 | Toucher une proposition introuvable | Recherche ouverte avec le titre et l'auteur |
+| U-6 | Copier un texte quelconque → « 2. Coller la réponse » | Message clair, propositions précédentes gardées |
+| U-7 | Fermer l'application et la rouvrir | Demande et propositions toujours là |
+| U-8 | Changer de collection dans Reco | Chaque collection garde ses propositions |
+| U-9 | Mode avion → « 2. Coller la réponse » | Propositions affichées, « Un catalogue n'a pas répondu », puis « Réessayer les catalogues » |
+| U-10 | Demander sans rien écrire | Propositions fondées sur la collection seule |
+
+Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.13.0 contenant une œuvre notée : U-1 et U-4 à U-9 conformes, avec
+quatre propositions écrites à la main. U-2 : le menu de partage reçoit la demande et la collection, mais l'application Claude
+n'y est pas installée. U-3 et U-10 : essayés hors application, avec les réponses réelles de Claude passées au même code :
+40 propositions sur 40 lues et retrouvées. **L'Oppo reste à tester**, surtout l'aller-retour avec l'application Claude.
+
+## 19. Liste de contrôle sur appareil, version 0.15.0
+
+| N° | Action | Résultat attendu |
+|---|---|---|
+| V-1 | Installer par-dessus la 0.14.0 | Collections, œuvres et propositions conservées |
+| V-2 | Accueil | Vide sous le logo ; bouton rond « + » en bas à droite, qui ouvre « Nouvelle collection » |
+| V-3 | Nouvelle œuvre | Dans l'ordre : ISBN et « Remplir » à sa droite, photo de couverture, collection (s'il y en a plusieurs), titre |
+| V-4 | Photo de couverture : appareil photo, galerie, corbeille | Icônes à côté de l'image ; la corbeille n'apparaît qu'avec une image |
+| V-5 | Reco → « 1. Demander à votre IA » | Le message demande des œuvres similaires à la collection et ayant eu du succès |
+| V-6 | Refaire l'aller-retour avec chaque IA utilisée | Dix propositions lues |
+| V-7 | Appui long sur une collection → « Importer ou exporter » → Exporter, dans chaque format | Menu de partage avec un fichier au nom de la collection et à la date du jour |
+| V-8 | Ouvrir le CSV dans un tableur | Une colonne par champ, accents justes |
+| V-9 | Importer ce fichier dans la même collection | « 0 œuvre à ajouter », doublons comptés |
+| V-10 | L'importer dans une collection vide | Toutes les œuvres, avec leurs notes |
+| V-11 | Importer un fichier quelconque | Message clair, rien n'est ajouté |
+
+Résultats sur émulateur Android 15 (x86_64), par-dessus une 0.14.0 contenant deux collections vides : V-1 à V-3, V-5, V-7 et
+V-9 à V-11 conformes. V-4 : corbeille essayée, ni l'appareil photo ni la galerie. V-8 : contenu des fichiers contrôlé, sans
+tableur. Un CSV enregistré dans l'encodage de Windows, avec un ISBN arrondi et une ligne fausse, est lu comme prévu. Import de
+3 000 œuvres : 6 s sur ordinateur, non mesuré sur téléphone. V-6 non essayé. **L'Oppo reste à tester.**
+
+## 20. Liste de contrôle sur appareil, version 0.16.0
+
+| N° | Action | Résultat attendu |
+|---|---|---|
+| W-1 | Installer par-dessus la 0.15.0 | Collections, œuvres, notes et couvertures conservées |
+| W-2 | Ouvrir l'application | Le logo s'assemble morceau par morceau, en moins de 3 s ; un appui passe l'animation |
+| W-3 | Paramètres → Adresse de contact → saisir et enregistrer | « Adresse enregistrée » ; toujours là après un redémarrage |
+| W-4 | Importer environ 250 œuvres | Les œuvres puis les séries se mettent à jour toutes seules, avancement sur l'accueil |
+| W-5 | Pendant ce temps, changer d'écran, ouvrir une fiche, défiler | La mise à jour continue, l'application reste fluide |
+| W-6 | Mettre le téléphone en veille quelques minutes, puis revenir | La mise à jour reprend où elle en était |
+| W-7 | Fermer l'application pendant la mise à jour, puis la rouvrir | Même chose |
+| W-8 | Onglet Séries, à la fin | Une barre de progression pour chaque série dont le nombre d'albums est trouvé |
+| W-9 | Paramètres : « Non » aux deux mises à jour après un import, puis importer | Rien n'est lancé |
+| W-10 | Paramètres → Mettre à jour les œuvres | Les collections sont demandées ; les champs déjà remplis ne changent pas |
+| W-11 | Œuvres : toucher une lettre, glisser sur la barre, remonter | Accès à la bonne section ; la liste ne saute pas en remontant |
+| W-12 | Trier par auteur, puis par année ; inverser ; réunir les séries | Noms de famille, puis années ; la barre suit |
+| W-13 | Onglet Séries : barre d'accès rapide | Même comportement |
+| W-14 | Accueil : appui long sur une collection, puis glisser | L'ordre change et reste après un redémarrage |
+| W-15 | Accueil : crayon à droite d'une collection | « Modifier la collection », sans la carte « Ordre » |
+| W-16 | Modifier une œuvre | « Photographier », « Choisir une image », « Retirer » à côté des icônes |
+| W-17 | Importer ou exporter | CSV, Texte et JSON sur une seule ligne |
+
+**Résultats sur émulateur (Android 15, 25 décembre 2026)**, import de 250 œuvres réelles réparties dans 62 séries, avec une adresse de contact :
+
+- Conformes : W-2 à W-5, W-7 à W-9, W-12 pour les tris (ordre inversé et séries réunies non essayés), W-15 à W-17, W-10 pour le choix des collections.
+- W-1 : mise à niveau essayée sur une collection vide seulement. W-6 : essayé 20 secondes en arrière-plan, pas la veille.
+- W-11 : toucher une lettre et remonter, conformes ; glisser sur la barre, non essayé. W-13 : barre affichée, non touchée.
+- W-14 : ordre changé par glissement et gardé après redémarrage.
+- Rythme : environ 2 s par œuvre, soit 8 à 10 minutes pour 250. Wikipédia n'a pas bloqué.
+- La BnF a coupé les connexions du Codespace pendant une partie de l'essai : les autres sources ont pris le relais, et une seconde mise à
+  jour a complété des œuvres une fois la BnF revenue.
+- Reste à essayer sur l'Oppo : toute la liste, avec les vraies collections.

@@ -8,18 +8,26 @@ import { createCatalogRepository } from '@/database/repositories/catalogReposito
 import { createCollectionRepository } from '@/database/repositories/collectionRepository';
 import { createImageRepository } from '@/database/repositories/imageRepository';
 import { createSettingsRepository, type AppSettings } from '@/database/repositories/settingsRepository';
+import { fillAuthorKeys } from '@/database/search/authorKey';
 import { createTransactionRunner } from '@/database/transaction';
 import { createCatalogService } from '@/features/catalog/services/catalogService';
 import { createCollectionService } from '@/features/collections/collectionService';
+import { createUpdater } from '@/features/updates/updater';
+import { createActivity } from '@/services/activity';
 import { clearTemporaryPhotos } from '@/services/images/camera';
 import { createLibraryFiles, createThumbnailCache, expoImageProcessor } from '@/services/images/expoImages';
 import { createImageStorage } from '@/services/images/imageStorage';
 import { createBookLookup } from '@/services/lookup/bookLookup';
 import { createSeriesLookup } from '@/services/lookup/seriesLookup';
-import { downloadToCache, getText } from '@/services/lookup/network';
+import { downloadToCache, fetchText, getText, hasContact, setContact } from '@/services/lookup/network';
+import { createPatientAccess } from '@/services/lookup/patient';
 import { createTextSearch } from '@/services/lookup/textSearch';
 import { locateActiveLibrary, toNativePath } from '@/services/library/libraryLocator';
 import { createChangeSignal } from '@/utils/changeSignal';
+import { throttle } from '@/utils/throttle';
+
+/** Pendant une mise à jour, les écrans ne relisent la base que de temps en temps. */
+const QUIET_MS = 3000;
 
 const now = () => new Date().toISOString();
 
@@ -34,6 +42,7 @@ export async function createContainer() {
       await driver.run('VACUUM INTO ?', [toNativePath(copy.uri)]);
     },
   });
+  await fillAuthorKeys(driver);
 
   const transactions = createTransactionRunner(driver);
   const settingsRepository = createSettingsRepository(driver, now);
@@ -52,18 +61,36 @@ export async function createContainer() {
   });
 
   const changes = createChangeSignal();
-  const catalog = createCatalogService({
-    repository: createCatalogRepository(driver, randomUUID, now),
-    imageRepository,
-    images,
-    transactions,
-    onChange: changes.emit,
-  });
+  const catalogParts = { repository: createCatalogRepository(driver, randomUUID, now), imageRepository, images, transactions };
+  const catalog = createCatalogService({ ...catalogParts, onChange: changes.emit });
 
   const collections = createCollectionService({
     repository: createCollectionRepository(driver, randomUUID, now),
     transactions,
     onChange: changes.emit,
+  });
+
+  const settings = {
+    get: settingsRepository.get,
+    set: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) =>
+      transactions.run((tx) => settingsRepository.set(tx, key, value)),
+  };
+  setContact((await settings.get('contactEmail')) || null);
+
+  const updates = createUpdater({
+    catalog: createCatalogService({ ...catalogParts, onChange: throttle(changes.emit, QUIET_MS) }),
+    openSources(signal) {
+      const access = createPatientAccess({ fetchText, download: downloadToCache, identified: hasContact(), signal });
+      return { findMissing: createBookLookup(access).findMissing, findSeries: createSeriesLookup(access) };
+    },
+    storage: {
+      loadQueue: () => settings.get('updateQueue'),
+      saveQueue: (queue) => settings.set('updateQueue', queue),
+      loadCursor: () => settings.get('updateCursor'),
+      saveCursor: (cursor) => settings.set('updateCursor', cursor),
+    },
+    activity: createActivity(),
+    newId: randomUUID,
   });
 
   return {
@@ -72,13 +99,14 @@ export async function createContainer() {
     collections,
     lookup: createBookLookup({ getText, download: downloadToCache }),
     textSearch: createTextSearch({ getText }),
-    seriesLookup: createSeriesLookup({ getText, download: downloadToCache }),
+    updates,
     images,
     recentImages: (limit: number) => imageRepository.listRecent(limit),
-    settings: {
-      get: settingsRepository.get,
-      set: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) =>
-        transactions.run((tx) => settingsRepository.set(tx, key, value)),
+    settings,
+    /** Enregistre l'adresse de contact et l'utilise aussitôt ; vide pour n'en donner aucune. */
+    async saveContact(email: string) {
+      await settings.set('contactEmail', email);
+      setContact(email || null);
     },
     diagnostics: {
       async database() {

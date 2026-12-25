@@ -1,3 +1,4 @@
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -86,9 +87,12 @@ interface ButtonProps {
   /** Absent : action principale. Présent : choix retenu ou non, ou action secondaire si `false`. */
   selected?: boolean;
   tone?: 'primary' | 'danger';
+  icon?: Exclude<SymbolViewProps['name'], string>;
+  /** À donner si le texte affiché est abrégé. */
+  accessibilityLabel?: string;
 }
 
-export function Button({ label, onPress, busy = false, disabled = false, selected, tone = 'primary' }: ButtonProps) {
+export function Button({ label, onPress, busy = false, disabled = false, selected, tone = 'primary', icon, accessibilityLabel }: ButtonProps) {
   const theme = useTheme();
   const filled = selected !== false;
   const inactive = busy || disabled;
@@ -97,7 +101,7 @@ export function Button({ label, onPress, busy = false, disabled = false, selecte
   return (
     <Touchable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ busy, disabled: inactive, selected }}
       disabled={inactive}
       onPress={onPress}
@@ -108,7 +112,7 @@ export function Button({ label, onPress, busy = false, disabled = false, selecte
           : { backgroundColor: theme.surfaceAlt, borderColor: danger ? theme.danger : theme.border },
         selected === undefined && styles.main,
       ]}>
-      {busy ? <ActivityIndicator color={labelColor} /> : null}
+      {busy ? <ActivityIndicator color={labelColor} /> : icon ? <SymbolView name={icon} size={20} tintColor={labelColor} /> : null}
       <Text style={[styles.buttonLabel, filled && styles.onGradient, { color: labelColor }]}>{label}</Text>
     </Touchable>
   );

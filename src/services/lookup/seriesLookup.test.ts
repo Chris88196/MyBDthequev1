@@ -62,14 +62,14 @@ function setup(answers: { wikipedia: string | Error; bnf?: string | Error }, ima
 
 it('se passe de la BnF, lente, quand Wikipédia suffit', async () => {
   const { find, asked } = setup({ wikipedia: xiii });
-  expect(await find('XIII', false)).toEqual({ total: 30, atLeast: false, wikipediaUrl: expect.stringContaining('/wiki/XIII'), pictureUri: null });
+  expect(await find('XIII', false)).toEqual({ total: 30, atLeast: false, wikipediaUrl: expect.stringContaining('/wiki/XIII'), pictureUri: null, incomplete: false });
   expect(asked).toEqual(['wikipedia']);
 });
 
 it('prend à la BnF le dernier tome et la couverture du premier, en français d’abord', async () => {
   const { find, tried } = setup({ wikipedia: new Error('429'), bnf: blacksad }, ['9782205049657']);
   expect(await find('Blacksad', true)).toEqual({
-    total: 7, atLeast: true, wikipediaUrl: null, pictureUri: expect.stringContaining('9782205049657'),
+    total: 7, atLeast: true, wikipediaUrl: null, pictureUri: expect.stringContaining('9782205049657'), incomplete: true,
   });
   expect(tried).toHaveLength(2);
 });
@@ -80,7 +80,7 @@ it('passe aux tomes suivants, puis à l’image de Wikipédia', async () => {
 });
 
 it('distingue une série inconnue d’une panne', async () => {
-  expect(await setup({ wikipedia: '{}' }).find('Inconnue', true)).toEqual({ total: null, atLeast: true, wikipediaUrl: null, pictureUri: null });
+  expect(await setup({ wikipedia: '{}' }).find('Inconnue', true)).toEqual({ total: null, atLeast: true, wikipediaUrl: null, pictureUri: null, incomplete: false });
   const down = new Error('panne');
   await expect(setup({ wikipedia: down, bnf: down }).find('Inconnue', true)).rejects.toThrow('connexion');
 });
