@@ -9,8 +9,11 @@ export function LogoMark({ size }: { size: number }) {
   return <Image source={require('@/assets/images/logo-mark.png')} style={{ width: size, height: size }} contentFit="contain" accessible={false} />;
 }
 
-/** Logo complet, posé directement sur le fond de l'écran : le nom est foncé en thème clair. Remplit son parent. */
-export function Logo() {
+/**
+ * Logo complet, posé directement sur le fond de l'écran : le nom est foncé en thème clair. Remplit son parent.
+ * `compact` : nom moins large, pour laisser sa place au symbole quand la hauteur manque.
+ */
+export function Logo({ compact = false }: { compact?: boolean }) {
   const theme = useTheme();
   const rule = [styles.sloganRule, { backgroundColor: theme.accent }];
   return (
@@ -18,7 +21,7 @@ export function Logo() {
       <Image source={require('@/assets/images/logo-mark.png')} style={styles.logoMark} contentFit="contain" accessible={false} />
       <Image
         source={theme.dark ? require('@/assets/images/logo-word.png') : require('@/assets/images/logo-word-light.png')}
-        style={styles.logoWord}
+        style={[styles.logoWord, compact && styles.compactWord]}
         contentFit="contain"
         accessible={false}
       />
@@ -74,6 +77,7 @@ const styles = StyleSheet.create({
   logo: { flex: 1, gap: 6, justifyContent: 'center', alignItems: 'center' },
   logoMark: { width: '62%', aspectRatio: 478 / 480, flexShrink: 1 },
   logoWord: { width: '72%', aspectRatio: 570 / 141, flexShrink: 0 },
+  compactWord: { width: '52%' },
   sloganRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
   sloganRule: { width: 28, height: 1.5, opacity: 0.7 },
   slogan: { flexShrink: 1, fontSize: 14, lineHeight: 20, letterSpacing: 3, fontFamily: fonts.semiBold },

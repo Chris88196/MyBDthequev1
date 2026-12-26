@@ -1,13 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import WorksScreen from '@/app/(tabs)/works';
 
 const base = { series: null, volume: null, authors: null, publisher: null, year: null, rating: null, cover: null };
 const mockItems = [{ ...base, id: 's', title: 'Blacksad', authors: 'Juan Díaz Canales', grouped: 3 }, { ...base, id: 'b', title: 'Abel', grouped: null }];
 const mockPush = jest.fn();
+const mockSaved: Record<string, unknown> = {};
 const mockContainer = {
   catalog: { list: jest.fn(async (_query: object, _offset: number, _limit: number) => mockItems), sections: async () => [{ label: 'A', count: 1 }, { label: 'B', count: 1 }] },
-  settings: { get: async () => null, set: jest.fn(async () => undefined) },
+  settings: { get: async (key: string) => mockSaved[key] ?? null, set: jest.fn(async () => undefined) },
   images: { uri: () => 'file:///c.jpg' }, changes: { subscribe: () => () => undefined },
 };
 jest.mock('@/bootstrap/AppProvider', () => ({ useContainer: () => mockContainer }));
@@ -63,4 +65,16 @@ it('réunit les séries pour le tri par série, sans changer le choix habituel',
   await waitFor(() => expect(lastQuery()).toMatchObject({ sort: 'SERIES', collapsed: true }));
   expect(mockContainer.settings.set).not.toHaveBeenCalled();
   expect(screen.queryByText('(Juan Díaz Canales)')).toBeNull();
+});
+
+it('suit la hauteur de barre choisie dans les Paramètres', async () => {
+  const height = () => StyleSheet.flatten(screen.getByLabelText('Rechercher').props.style).minHeight;
+  const { unmount } = await render(<WorksScreen />);
+  await screen.findByLabelText('Abel');
+  expect(height()).toBe(34);
+  await unmount();
+  mockSaved.barHeight = 'wide';
+  await render(<WorksScreen />);
+  await waitFor(() => expect(height()).toBe(44));
+  delete mockSaved.barHeight;
 });

@@ -51,11 +51,12 @@ export default function HomeScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <Backdrop />
-      <View style={[styles.top, { paddingTop: insets.top + 12 }]}>
-        <Logo />
-        <View style={[styles.settings, { top: insets.top + 8 }]}>
-          <IconButton icon={{ ios: 'gearshape', android: 'settings' }} label="Paramètres" onPress={() => router.push('/settings')} />
-        </View>
+      <View style={[styles.logo, { marginTop: insets.top + 12 }]}>
+        <Logo compact />
+      </View>
+      <View style={styles.space} />
+      <View style={[styles.settings, { top: insets.top + 8 }]}>
+        <IconButton icon={{ ios: 'gearshape', android: 'settings' }} label="Paramètres" onPress={() => router.push('/settings')} />
       </View>
       <View style={styles.bottom}>
         {error ? (
@@ -109,9 +110,10 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  /** Le vide sous le logo le détache des collections. */
-  top: { flex: 3, paddingBottom: 44 },
-  bottom: { flex: 2 },
+  logo: { height: '30%' },
+  /** Détache le logo des collections. */
+  space: { height: '10%' },
+  bottom: { flex: 1 },
   settings: { position: 'absolute', right: 16 },
   error: { gap: 16, paddingHorizontal: 16 },
   banner: { paddingHorizontal: 16 },

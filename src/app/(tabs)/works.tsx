@@ -12,7 +12,7 @@ import { listMargins, SectionedList } from '@/components/SectionedList';
 import { brand, fonts, useTheme } from '@/components/theme';
 import { Touchable } from '@/components/Touchable';
 import { Body, Button, Figure } from '@/components/ui';
-import { DEFAULT_GRID_COLUMNS, type AppSettings } from '@/database/repositories/settingsRepository';
+import { DEFAULT_BAR_HEIGHT, DEFAULT_GRID_COLUMNS, type AppSettings } from '@/database/repositories/settingsRepository';
 import { BookListItem, describe, GroupBadge } from '@/features/catalog/ui/BookListItem';
 import { useCollection } from '@/features/catalog/ui/useCollection';
 import { CollectionHeader } from '@/features/collections/CollectionHeader';
@@ -28,6 +28,10 @@ const SORTS: { value: CollectionQuery['sort']; label: string }[] = [
   { value: 'ADDED_AT', label: 'Ajout récent' },
 ];
 const TYPING_PAUSE_MS = 150;
+/** Hauteur de la barre de recherche, puis de celle du tri. */
+const BARS: Record<AppSettings['barHeight'], { search: number; tools: number }> = {
+  narrow: { search: 34, tools: 30 }, wide: { search: 44, tools: 39 },
+};
 /** Espace entre deux colonnes. */
 const GAP = 12;
 const LIST_GAP = { column: GAP, row: 16 };
@@ -51,6 +55,8 @@ export default function WorksScreen() {
   const sortLabel = SORTS.find(({ value }) => value === sort)!.label;
   const { data, error, reload, listKey, loadNext, loadPrevious, jumpTo } = useCollection({ collectionId: useCollectionId(), search, sort, reversed, collapsed });
   const [gridColumns, setGridColumns] = useState<AppSettings['gridColumns']>(DEFAULT_GRID_COLUMNS);
+  const [barHeight, setBarHeight] = useState<AppSettings['barHeight']>(DEFAULT_BAR_HEIGHT);
+  const bars = BARS[barHeight];
   const columns = layout === 'grid' ? gridColumns : 1;
   const itemWidth = (width - listMargins(data?.sections) - (columns - 1) * GAP) / columns;
 
@@ -59,10 +65,11 @@ export default function WorksScreen() {
     settings.get('collapseSeries').then((value) => setUsualCollapsed(value ?? false), () => undefined);
   }, [settings]);
 
-  // L'onglet reste ouvert pendant qu'on change ce réglage dans les Paramètres : il est relu à chaque retour.
+  // L'onglet reste ouvert pendant qu'on change ces réglages dans les Paramètres : ils sont relus à chaque retour.
   useFocusEffect(
     useCallback(() => {
       settings.get('gridColumns').then((value) => value && setGridColumns(value), () => undefined);
+      settings.get('barHeight').then((value) => value && setBarHeight(value), () => undefined);
     }, [settings]),
   );
 
@@ -104,9 +111,9 @@ export default function WorksScreen() {
           onChangeText={setText}
           autoCorrect={false}
           returnKeyType="search"
-          style={[styles.search, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border }]}
+          style={[styles.search, { minHeight: bars.search, borderRadius: bars.search / 2, color: theme.text, backgroundColor: theme.surface, borderColor: theme.border }]}
         />
-        {text ? <IconButton small icon={{ ios: 'xmark', android: 'close' }} label="Effacer la recherche" onPress={() => setText('')} /> : null}
+        {text ? <IconButton size={bars.tools} icon={{ ios: 'xmark', android: 'close' }} label="Effacer la recherche" onPress={() => setText('')} /> : null}
       </View>
       <View style={[styles.bar, styles.lastBar]}>
         <Text style={[styles.barLabel, { color: theme.text }]}>Tri</Text>
@@ -116,26 +123,26 @@ export default function WorksScreen() {
             choices={SORTS}
             value={sort}
             onChange={changeSort}
-            style={[styles.sortButton, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
+            style={[styles.sortButton, { minHeight: bars.tools, borderRadius: bars.tools / 2, backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
             <Text numberOfLines={1} style={[styles.sortLabel, { color: theme.text }]}>{`${sortLabel} ▾`}</Text>
           </Dropdown>
         </View>
         <IconButton
-          small
+          size={bars.tools}
           icon={{ ios: 'arrow.up.arrow.down', android: 'swap_vert' }}
           label="Inverser l’ordre"
           selected={reversed}
           onPress={() => setReversed(!reversed)}
         />
         <IconButton
-          small
+          size={bars.tools}
           icon={{ ios: 'square.stack.3d.up', android: 'stacks' }}
           label="Réunir les séries"
           selected={collapsed}
           onPress={toggleCollapsed}
         />
         <IconButton
-          small
+          size={bars.tools}
           icon={layout === 'grid' ? { ios: 'list.bullet', android: 'view_list' } : { ios: 'square.grid.2x2', android: 'grid_view' }}
           label={layout === 'grid' ? 'Afficher en liste' : 'Afficher en grille'}
           onPress={toggleLayout}
@@ -229,10 +236,10 @@ const styles = StyleSheet.create({
   lastBar: { paddingBottom: 8 },
   barLabel: { fontSize: 14, fontFamily: fonts.semiBold },
   search: {
-    flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 17, paddingHorizontal: 14, paddingVertical: 0, fontSize: 15, fontFamily: fonts.regular,
+    flex: 1, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 0, fontSize: 15, fontFamily: fonts.regular,
   },
   sort: { flex: 1 },
-  sortButton: { minHeight: 30, borderRadius: 15, borderWidth: 1, paddingHorizontal: 12, justifyContent: 'center' },
+  sortButton: { borderWidth: 1, paddingHorizontal: 12, justifyContent: 'center' },
   sortLabel: { fontSize: 14, fontFamily: fonts.semiBold },
   edge: { height: 3, marginHorizontal: 8, marginBottom: 1, borderTopLeftRadius: 3, borderTopRightRadius: 3, opacity: 0.7 },
   backEdge: { marginHorizontal: 16, opacity: 0.4 },

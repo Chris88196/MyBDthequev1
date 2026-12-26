@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useContainer } from '@/bootstrap/AppProvider';
+import { IconButton } from '@/components/IconButton';
 import { useTheme } from '@/components/theme';
 import { Touchable } from '@/components/Touchable';
 import { Body, Card } from '@/components/ui';
@@ -38,6 +39,8 @@ export function CoverPicker({ current, change, onChange }: Props) {
   return (
     <Card title="Photo de couverture">
       <View style={styles.row}>
+        {/* Aussi large que les boutons : l'image reste au centre. */}
+        <View style={styles.side} />
         {uri ? (
           <Touchable
             accessibilityRole="imagebutton"
@@ -50,10 +53,10 @@ export function CoverPicker({ current, change, onChange }: Props) {
             <SymbolView name={{ ios: 'photo', android: 'image' }} size={36} tintColor={theme.textFaint} />
           </View>
         )}
-        <View style={styles.actions}>
-          <CoverAction icon={{ ios: 'camera', android: 'photo_camera' }} label="Photographier" onPress={() => pick('camera')} />
-          <CoverAction icon={{ ios: 'photo.on.rectangle', android: 'photo_library' }} label="Choisir une image" onPress={() => pick('library')} />
-          {uri ? <CoverAction icon={{ ios: 'trash', android: 'delete' }} label="Retirer" onPress={() => onChange({ kind: 'remove' })} /> : null}
+        <View style={[styles.side, styles.actions]}>
+          <IconButton icon={{ ios: 'camera', android: 'photo_camera' }} label="Photographier" onPress={() => pick('camera')} />
+          <IconButton icon={{ ios: 'photo.on.rectangle', android: 'photo_library' }} label="Choisir une image" onPress={() => pick('library')} />
+          {uri ? <IconButton icon={{ ios: 'trash', android: 'delete' }} label="Retirer" onPress={() => onChange({ kind: 'remove' })} /> : null}
         </View>
       </View>
       {error ? <Body tone="danger">{error}</Body> : null}
@@ -61,27 +64,10 @@ export function CoverPicker({ current, change, onChange }: Props) {
   );
 }
 
-/** Icône et son nom, cliquables ensemble. */
-function CoverAction({ icon, label, onPress }: { icon: Exclude<SymbolViewProps['name'], string>; label: string; onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Touchable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4} style={styles.action}>
-      <View style={[styles.icon, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
-        <SymbolView name={icon} size={22} tintColor={theme.text} />
-      </View>
-      <View style={styles.label}>
-        <Body>{label}</Body>
-      </View>
-    </Touchable>
-  );
-}
-
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 20 },
+  row: { flexDirection: 'row' },
+  side: { flex: 1 },
   preview: { width: 120, height: 170, borderRadius: 8 },
   empty: { borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
-  actions: { flex: 1, gap: 14, justifyContent: 'center' },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  icon: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  label: { flex: 1 },
+  actions: { gap: 14, alignItems: 'flex-end', justifyContent: 'center' },
 });

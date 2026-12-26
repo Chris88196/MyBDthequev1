@@ -5,6 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { useContainer } from '@/bootstrap/AppProvider';
 import { CoverImage } from '@/components/CoverImage';
+import { IconButton } from '@/components/IconButton';
 import { Touchable } from '@/components/Touchable';
 import { Body, Button, Screen } from '@/components/ui';
 import { seriesLabel } from '@/features/catalog/series';
@@ -79,8 +80,12 @@ export default function BookScreen() {
       </Animated.View>
       <RatingStars rating={book.rating} onRate={rate} />
       {book.summary ? <Summary text={book.summary} /> : null}
-      <Button label="Modifier" selected={!added} onPress={() => router.push({ pathname: '/books/[id]/edit', params: { id } })} />
-      <Button label="Supprimer" tone="danger" selected={false} disabled={deleting} onPress={confirmRemoval} />
+      <View style={styles.buttons}>
+        <View style={styles.main}>
+          <Button label="Modifier" selected={!added} onPress={() => router.push({ pathname: '/books/[id]/edit', params: { id } })} />
+        </View>
+        <IconButton danger size={50} icon={{ ios: 'trash', android: 'delete' }} label="Supprimer" disabled={deleting} onPress={confirmRemoval} />
+      </View>
       {added ? <Button label="Ajouter une autre œuvre" onPress={() => router.dismissTo('/add')} /> : null}
     </Screen>
   );
@@ -89,5 +94,7 @@ export default function BookScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', gap: 16 },
   cover: { width: 130 },
+  buttons: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  main: { flex: 1 },
   facts: { flex: 1, gap: 4 },
 });

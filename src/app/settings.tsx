@@ -8,7 +8,7 @@ import { Logo } from '@/components/Brand';
 import { Chip, ChoiceField } from '@/components/form';
 import { Body, Button, Card, Screen } from '@/components/ui';
 import { UpdateSettings } from '@/features/updates/UpdateSettings';
-import { DEFAULT_GRID_COLUMNS, DEFAULT_SEARCH, DEFAULT_SUMMARY_LINES, type AppSettings } from '@/database/repositories/settingsRepository';
+import { DEFAULT_BAR_HEIGHT, DEFAULT_GRID_COLUMNS, DEFAULT_SEARCH, DEFAULT_SUMMARY_LINES, type AppSettings } from '@/database/repositories/settingsRepository';
 
 const THEMES: { value: AppSettings['theme']; label: string }[] = [
   { value: 'system', label: 'Comme le téléphone' },
@@ -17,6 +17,8 @@ const THEMES: { value: AppSettings['theme']; label: string }[] = [
 ];
 
 const COLUMNS: AppSettings['gridColumns'][] = [2, 3, 4, 5];
+
+const BAR_HEIGHTS: { value: AppSettings['barHeight']; label: string }[] = [{ value: 'narrow', label: 'Étroit' }, { value: 'wide', label: 'Large' }];
 
 const SUMMARY_LINES = [
   ...[5, 10, 20].map((value) => ({ value: String(value), label: String(value) })),
@@ -38,11 +40,13 @@ export default function SettingsScreen() {
   const [theme, setTheme] = useState<AppSettings['theme'] | null>(null);
   const [columns, setColumns] = useState<AppSettings['gridColumns'] | null>(null);
   const [summaryLines, setSummaryLines] = useState<AppSettings['summaryLines'] | null>(null);
+  const [barHeight, setBarHeight] = useState<AppSettings['barHeight'] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([settings.get('theme'), settings.get('gridColumns'), settings.get('summaryLines')]).then(
-      ([savedTheme, savedColumns, savedLines]) => {
+    Promise.all([settings.get('theme'), settings.get('gridColumns'), settings.get('summaryLines'), settings.get('barHeight')]).then(
+      ([savedTheme, savedColumns, savedLines, savedHeight]) => {
+        setBarHeight(savedHeight ?? DEFAULT_BAR_HEIGHT);
         setSummaryLines(savedLines ?? DEFAULT_SUMMARY_LINES);
         setTheme(savedTheme ?? 'system');
         setColumns(savedColumns ?? DEFAULT_GRID_COLUMNS);
@@ -66,6 +70,16 @@ export default function SettingsScreen() {
     try {
       await settings.set('gridColumns', value);
       setColumns(value);
+      setError(null);
+    } catch {
+      setError("Le réglage n'a pas pu être enregistré.");
+    }
+  };
+
+  const chooseBarHeight = async (value: AppSettings['barHeight']) => {
+    try {
+      await settings.set('barHeight', value);
+      setBarHeight(value);
       setError(null);
     } catch {
       setError("Le réglage n'a pas pu être enregistré.");
@@ -100,6 +114,12 @@ export default function SettingsScreen() {
             />
           ))}
         </View>
+        <ChoiceField
+          label="Hauteur des barres de recherche et de tri"
+          choices={BAR_HEIGHTS}
+          value={barHeight ?? ''}
+          onChange={(value) => chooseBarHeight(value as AppSettings['barHeight'])}
+        />
         <ChoiceField
           label="Lignes de résumé affichées"
           choices={SUMMARY_LINES}

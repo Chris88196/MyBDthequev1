@@ -8,7 +8,7 @@ import { Body, Button, Card, Screen } from '@/components/ui';
 import { useUpdates } from '@/features/updates/useUpdates';
 import { useQuery } from '@/hooks/useQuery';
 
-/** Choix des collections avant la mise à jour des œuvres ; toutes au départ. */
+/** Choix des collections avant la mise à jour des œuvres. Aucune au départ, sauf s'il n'y en a qu'une : toucher une collection la choisit. */
 export default function BooksUpdateScreen() {
   const { catalog, collections, syncedSince } = useContainer();
   const { start } = useUpdates();
@@ -19,8 +19,9 @@ export default function BooksUpdateScreen() {
       [catalog, collections, syncedSince],
     ),
   );
-  const [excluded, setExcluded] = useState<string[]>([]);
-  const ids = (data?.incomplete ?? []).filter(({ collectionId }) => !excluded.includes(collectionId)).map(({ id }) => id);
+  const [touched, setTouched] = useState<string[] | null>(null);
+  const chosen = touched ?? (data?.all.length === 1 ? [data.all[0]!.id] : []);
+  const ids = (data?.incomplete ?? []).filter(({ collectionId }) => chosen.includes(collectionId)).map(({ id }) => id);
   const countIn = (collection: string) => data!.incomplete.filter(({ collectionId }) => collectionId === collection).length;
 
   const launch = () => {
@@ -35,9 +36,10 @@ export default function BooksUpdateScreen() {
           {data?.all.map(({ id, name }) => (
             <Chip
               key={id}
-              label={`${name} (${countIn(id)})`}
-              selected={!excluded.includes(id)}
-              onPress={() => setExcluded(excluded.includes(id) ? excluded.filter((other) => other !== id) : [...excluded, id])}
+              label={`${chosen.includes(id) ? '✓ ' : ''}${name} (${countIn(id)})`}
+              accessibilityLabel={`${name} (${countIn(id)})`}
+              selected={chosen.includes(id)}
+              onPress={() => setTouched(chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id])}
             />
           ))}
         </View>
@@ -46,7 +48,9 @@ export default function BooksUpdateScreen() {
           remplacé.
         </Body>
         <Button
-          label={ids.length ? `Mettre à jour ${ids.length} œuvre${ids.length > 1 ? 's' : ''}` : 'Rien à mettre à jour'}
+          label={
+            ids.length ? `Mettre à jour ${ids.length} œuvre${ids.length > 1 ? 's' : ''}` : chosen.length ? 'Rien à mettre à jour' : 'Choisissez une collection'
+          }
           disabled={!ids.length}
           onPress={launch}
         />
